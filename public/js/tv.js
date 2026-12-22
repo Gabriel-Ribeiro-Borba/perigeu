@@ -1,5 +1,5 @@
 // Assistir: o globo vira um canal de notícias. Passa pelos destaques do dia e, quando algo sai, interrompe para mostrar.
-import { D } from './data.js'; import { W } from './live.js'; import { TAGS } from './topics.js'; import { varre } from './trad.js';
+import { D } from './data.js'; import { W } from './live.js'; import { TAGS } from './topics.js'; import { T, varre } from './trad.js';
 import { $, C, ago, esc, flag, icon, tag, the, title, tt } from './util.js';
 const el = $('#tv'); let ctx, on = false, fila = [], hist = [], pos = -1, t = 0, len = 9000, iv, roda = true, voz = false; const vistos = new Set();
 export const ligada = () => on;
@@ -9,7 +9,7 @@ const acao = { sai: () => ctx.casa(), prev: () => vai(pos - 1), prox: () => vai(
 export function liga(primeira) { on = true; fila = base(); hist = []; pos = -1; vistos.clear(); roda = !ctx.calmo; el.hidden = false; document.body.classList.add('tv'); if (primeira) hist.push(primeira), pos = 0, mostra(primeira); else vai(0); clearInterval(iv); iv = setInterval(tick, 100); }
 export function desliga() { if (!on) return; on = false; clearInterval(iv); el.hidden = true; document.body.classList.remove('tv'); try { speechSynthesis.cancel(); } catch {} if (document.fullscreenElement) document.exitFullscreen(); }
 export function chegou(a) { if (on) { fila.unshift(a); if (roda && t > 5000) vai(pos + 1); } }
-function vai(p) { if (p < 0) return; if (p < hist.length) { pos = p; return mostra(hist[p], true); } let x; while ((x = fila.shift()) && vistos.has(x.i)); if (!x) { x = W.list.find(a => !vistos.has(a.i)); if (!x) { vistos.clear(); fila = base(); x = fila.shift(); } } vistos.add(x.i); hist.push(x); pos = hist.length - 1; mostra(x); }
+function vai(p) { if (p < 0) return; if (p < hist.length) { pos = p; return mostra(hist[p], true); } let x; while ((x = fila.shift()) && vistos.has(x.i)); if (!x) { x = (!T.on && W.list.find(a => a.l === 'pt' && !vistos.has(a.i))) || W.list.find(a => !vistos.has(a.i)); if (!x) { vistos.clear(); fila = base(); x = fila.shift(); } } vistos.add(x.i); hist.push(x); pos = hist.length - 1; mostra(x); }
 function tick() { if (!roda || document.hidden || (voz && speechSynthesis.speaking && t > len - 400)) return; t += 100; const b = $('.prog i', el); if (b) b.style.width = Math.min(100, t / len * 100) + '%'; if (t >= len) vai(pos + 1); }
 function mostra(x) {
   t = 0; const c = C(x.c[0]), txt = x.txt || TAGS[x.g[0]]?.q || ''; len = 7500 + title(x).length * 45 + txt.length * 22; ctx.voa(x);
