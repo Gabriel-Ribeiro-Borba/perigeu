@@ -4,7 +4,7 @@ const URL_NO_TEXTO = /\s*(https?:\/\/\S+|\b[\w-]+(\.[\w-]+)+\/\S*)…?/g, COMECO
 const FORA = /\b(crossword|podcast|newsletter|wordle|quiz|horoscope|recipe|best (books|movies|gifts)|gift guide|what to watch|obituar\w*|subscribe|assine|suscr[ií]bete|abonnez|la portada|bom dia|good morning|buenos d[ií]as)\b/i;
 export function toItem(rec, did, rkey, src, countriesIn) {
   if (!rec || rec.reply || !src) return null; const x = rec.embed?.external || rec.embed?.media?.external, texto = (rec.text || '').replace(URL_NO_TEXTO, '').replace(/\s+/g, ' ').trim();
-  let t = cleanTitle((x?.title || texto.split(/(?<=[.!?])\s/)[0] || '').replace(COMECO, ''), src.s); if (t.length < 24) t = cleanTitle(texto.replace(COMECO, ''), src.s); if (t.length < 24) return null; if (t.length > 200) t = t.slice(0, 197).replace(/\s+\S*$/, '') + '…';
+  let t = cleanTitle((x?.title?.replace(URL_NO_TEXTO, '').trim() || texto.split(/(?<=[.!?])\s/)[0] || '').replace(COMECO, ''), src.s); if (t.length < 24) t = cleanTitle(texto.replace(COMECO, ''), src.s); if (t.length < 24) return null; if (t.length > 200) t = t.slice(0, 197).replace(/\s+\S*$/, '') + '…';
   const link = [x?.uri, ...(rec.facets || []).flatMap(f => f.features || []).map(f => f.uri)].find(u => /^https?:\/\//.test(u || '')), desc = `${x?.description || ''} ${x?.title ? texto : ''}`.slice(0, 500), l = rec.langs?.[0]?.slice(0, 2) && src.l === 'en' && !/^(en|pt|es)$/.test(rec.langs[0].slice(0, 2)) ? src.l : src.l;
   if (FORA.test(t)) return null; const c1 = classify(t, link || ''), c2 = c1 || classify(`${t}. ${desc}`, link || ''); if (!c2) return null;
   let c = countriesIn(t, l); if (!c.length) c = countriesIn(desc, l).slice(0, 2); if (src.h) { if (!c.length && c1) c = [src.h]; } if (!c.length) return null;

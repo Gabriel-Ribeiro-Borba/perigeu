@@ -5,3 +5,4 @@ data/*.tmp
 public/data/version.json
 public/data/tempo.json
 public/data/busca.json
+public/data/checagem.json

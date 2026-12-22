@@ -42,3 +42,16 @@ export function pullCountry(store, id, maxAge = 240000) {
     seen.set(id, Date.now()); health.google = { ok: 1 }; } catch (e) { health.google = { ok: 0, err: e.message }; seen.set(id, Date.now() - maxAge + 60000); } finally { busy.delete(id); } return n; })();
   busy.set(id, p); return p;
 }
+
+// Agências de checagem, por idioma, lidas pelo Google Notícias (e o Fato ou Fake direto do g1).
+const CHECA = { pt: ['aosfatos.org', 'lupa.uol.com.br', 'projetocomprova.com.br', 'checamos.afp.com'], en: ['fullfact.org', 'politifact.com', 'factcheck.org', 'factcheck.afp.com', 'snopes.com'], es: ['maldita.es', 'newtral.es', 'chequeado.com', 'factual.afp.com', 'verifica.efe.com'], fr: ['factuel.afp.com'], de: ['correctiv.org/faktencheck', 'faktencheck.afp.com', 'dpa-factchecking.com'], it: ['pagellapolitica.it', 'facta.news'], tr: ['teyit.org', 'dogrulukpayi.com'], id: ['turnbackhoax.id', 'cekfakta.com'], ar: ['misbar.com', 'fatabyyano.net'], hi: ['hindi.boomlive.in', 'altnews.in/hindi'], ru: ['provereno.media'], ja: ['factcheckcenter.jp'], ko: ['factcheck.afp.com'], zh: ['tfc-taiwan.org.tw', 'mygopen.com'] };
+const ED = { pt: 'hl=pt-BR&gl=BR&ceid=BR:pt-419', en: 'hl=en-US&gl=US&ceid=US:en', es: 'hl=es-419&gl=MX&ceid=MX:es-419', zh: 'hl=zh-TW&gl=TW&ceid=TW:zh-Hant', ar: 'hl=ar&gl=EG&ceid=EG:ar', hi: 'hl=hi&gl=IN&ceid=IN:hi', ja: 'hl=ja&gl=JP&ceid=JP:ja', ko: 'hl=ko&gl=KR&ceid=KR:ko', id: 'hl=id&gl=ID&ceid=ID:id' };
+const LISTA = /^(\d+ |our top|top \d|looking back|últimas notícias|what we checked|week in|quiz)|\b(quiz|newsletter|podcast)\b/i;
+/** Checagens recentes que tratam de política, economia ou de outros países. */
+export async function pullChecagem() {
+  const o = [], ls = Object.entries(CHECA), um = async ([l, sites]) => { const v = [];
+    if (l === 'pt') try { for (const r of parseRss(await xml('https://g1.globo.com/rss/g1/fato-ou-fake/')).slice(0, 25)) v.push({ t: r.title, u: r.link, s: 'g1 Fato ou Fake', d: r.date }); } catch {}
+    try { for (const r of parseRss(await xml(`https://news.google.com/rss/search?q=${encodeURIComponent(`(${sites.map(s => 'site:' + s).join(' OR ')}) when:6d`)}&${ED[l] || `hl=${l}&gl=${l.toUpperCase()}&ceid=${l.toUpperCase()}:${l}`}`))) v.push({ t: r.title.replace(` - ${r.sourceName}`, ''), u: r.link, s: r.sourceName || new URL(r.source).hostname, d: r.date }); } catch {}
+    const n = {}, t = new Set(); for (const x of v.sort((a, b) => b.d - a.d)) { const k = x.t.toLowerCase().slice(0, 50); if (x.t.length < (/zh|ja|ko/.test(l) ? 12 : 28) || t.has(k) || LISTA.test(x.t) || !/^https:/.test(x.u) || !(x.d > Date.now() - 7 * 864e5) || !(classify(x.t, '') || countriesIn(x.t, l).length) || (n[x.s] = (n[x.s] || 0) + 1) > 4) continue; t.add(k); o.push({ ...x, l, d: Math.round(Math.min(x.d, Date.now()) / 1000) }); if (t.size >= 12) break; } };
+  while (ls.length) await Promise.all(ls.splice(0, 5).map(um)); return o;
+}

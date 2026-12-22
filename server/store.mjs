@@ -1,8 +1,13 @@
 // Memória do Perigeu: guarda as notícias, junta repetidas, agrupa histórias e mede conexões entre países.
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
+import { COUNTRIES } from './geo.mjs';
 
 const H = 3600, D = 86400;
+const fold = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+// o que o GDELT às vezes confunde com nome de gente
+const LUGAR = new Set(Object.values(COUNTRIES).flatMap(c => [c.n, c.en, c.es, c.cap]).filter(Boolean).map(fold));
+const NAO_NOME = /latin|states|united|american|minister|president|sabha|linkedin|whatsapp|facebook|instagram|youtube|wikimedia|commons|nino|nina|bolivar|street|times|news|press|bank|court|university|party|house|gaddafi|hussein|jr$|street|soprado|getty|reuters/i;
 const TOP = new Set(('reuters.com apnews.com bbc.com bbc.co.uk theguardian.com nytimes.com washingtonpost.com ft.com bloomberg.com wsj.com economist.com aljazeera.com dw.com france24.com lemonde.fr elpais.com elmundo.es ' +
   'g1.globo.com globo.com oglobo.globo.com valor.globo.com folha.uol.com.br uol.com.br estadao.com.br cnnbrasil.com.br agenciabrasil.ebc.com.br bbc.com/portuguese rfi.fr publico.pt expresso.pt observador.pt dn.pt poder360.com.br nexojornal.com.br correiobraziliense.com.br veja.abril.com.br exame.com infomoney.com.br gazetadopovo.com.br metropoles.com jn.pt rtp.pt lusa.pt euronews.com ' +
   'cnn.com cnbc.com npr.org politico.com politico.eu axios.com abcnews.go.com cbsnews.com nbcnews.com foreignpolicy.com spiegel.de zeit.de faz.net tagesschau.de sueddeutsche.de corriere.it repubblica.it ansa.it lefigaro.fr ' +
@@ -168,7 +173,15 @@ export class Store {
     const st = this.stats(now), all = [...this.items.values()];
     const live = all.filter(a => now - a.d < 8 * H && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => (b.d + rank(b) * 60) - (a.d + rank(a) * 60)).slice(0, 90).map(slim);
     const points = all.filter(a => a.p && now - a.d < D).sort((a, b) => rank(b) - rank(a)).slice(0, 1400).map(a => ({ i: a.i, p: a.p, k: a.k, d: a.d, c: a.c[0], t: a.t.slice(0, 120), s: a.s }));
-    return { gen: Math.round(now), slot: this.lastSlot, tags: this.subjects(now), stats: st, rel: this.relations(now).slice(0, 140), stories: this.worldStories(now), live, points, total24: Object.values(st).reduce((s, x) => s + x.n, 0) };
+    return { gen: Math.round(now), slot: this.lastSlot, tags: this.subjects(now), stats: st, rel: this.relations(now).slice(0, 140), stories: this.worldStories(now), live, points, nomes: this.names(now), total24: Object.values(st).reduce((s, x) => s + x.n, 0) };
+  }
+  /** Pessoas que mais aparecem nas manchetes das últimas 24 horas: [nome, manchetes, sobrenome para a busca]. */
+  names(now, limit = 16) {
+    const rec = [...this.items.values()].filter(a => now - a.d < D), full = {}, chave = p => fold(p).replace(/[^a-z]/g, '').slice(0, 7);
+    for (const a of rec) { const es = a.e || []; for (const e of es) { const w = e.split(' ').filter(x => !/^jr\.?$/i.test(x)); if (w.length < 2 || w.length > 4 || es.some(x => x !== e && x.startsWith(e + ' ')) || NAO_NOME.test(e) || [...LUGAR].some(x => (' ' + fold(e) + ' ').includes(' ' + x + ' '))) continue; const k = chave(w.at(-1)); if (k.length < 4) continue; (a._n ||= new Set()).add(k); const o = (full[k] ||= {}); o[w.join(' ')] = (o[w.join(' ')] || 0) + 1; } }
+    const vale = Object.fromEntries(Object.entries(full).map(([k, o]) => [k, Object.entries(o).sort((a, b) => b[1] - a[1])[0]]).filter(x => x[1][1] >= 6)), cont = {}, forma = {};
+    for (const a of rec) { const v = new Set(); for (const w of a.t.match(/\p{Lu}[\p{L}'’-]{3,}/gu) || []) { const k = chave(w); if (!vale[k] || v.has(k) || !a._n?.has(k)) continue; v.add(k); inc(cont, k, Math.min(4, a.n || 1)); inc((forma[k] ||= {}), w); } delete a._n; }
+    return Object.entries(cont).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([k, n]) => { const f = vale[k][0].split(' '), g = Object.entries(forma[k]).filter(x => x[0] !== x[0].toUpperCase()).sort((a, b) => b[1] - a[1]).find(x => fold(x[0]).length === fold(f.at(-1)).length || chave(x[0]) === chave(f.at(-1)))?.[0]; if (g) f[f.length - 1] = g; return [f.join(' '), n, f.at(-1)]; });
   }
   /** Assuntos do dia: quanto cada um rendeu, em que países, e as melhores manchetes. */
   subjects(now) {

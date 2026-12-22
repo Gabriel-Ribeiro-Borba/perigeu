@@ -48,6 +48,7 @@ const gdp = csv('gdp.csv'), inf = csv('inflation.csv'), pop = csv('population.cs
 const dn = { pt: new Intl.DisplayNames(['pt-BR'], { type: 'region' }), en: new Intl.DisplayNames(['en'], { type: 'region' }), es: new Intl.DisplayNames(['es'], { type: 'region' }), fr: new Intl.DisplayNames(['fr'], { type: 'region' }) }, cur = new Intl.DisplayNames(['pt-BR'], { type: 'currency' });
 const fix = { BY:'Belarus', CD:'República Democrática do Congo', CG:'Congo', CZ:'República Tcheca', PS:'Palestina', HK:'Hong Kong', MO:'Macau', MM:'Mianmar', KP:'Coreia do Norte', VA:'Vaticano', FK:'Ilhas Malvinas', RU:'Rússia', US:'Estados Unidos', AE:'Emirados Árabes Unidos', CI:'Costa do Marfim', KN:'São Cristóvão e Névis', FM:'Micronésia', EH:'Saara Ocidental', SG:'Singapura' };
 const REG = { Africa:'África', Americas:'Américas', Asia:'Ásia', Europe:'Europa', Oceania:'Oceania', Antarctic:'Antártida' };
+const CAPS = JSON.parse(readFileSync(new URL('../content/capitais.json', import.meta.url)));
 const FX = {}; for (const [k, d] of [['now', 'fx-now'], ['m1', 'fx-m1'], ['y1', 'fx-y1']]) if (existsSync(`${A}/${d}.json`)) { const j = JSON.parse(R(d + '.json')); FX[k] = j.usd; FX[k + 'd'] = j.date; }
 const list = [];
 for (const line of readFileSync(new URL('../content/paises.txt', import.meta.url), 'utf8').trim().split('\n')) {
@@ -57,6 +58,7 @@ for (const line of readFileSync(new URL('../content/paises.txt', import.meta.url
   const o = { id, n: fix[id] || dn.pt.of(id), en: dn.en.of(id), es: dn.es.of(id), art, cap, dem, nota, ll: [+L[0].toFixed(2), +L[1].toFixed(2)], reg: w ? REG[w.region] : '', area: w?.area };
   if (P) o.pop = P; if (G) { o.gdp = [G[0], Math.round(G[1] / 1e6)]; o.gdpH = (gdp[i3] || []).slice(-15).map(x => [x[0], Math.round(x[1] / 1e6)]); } if (I) { o.inf = [I[0], +I[1].toFixed(1)]; o.infH = (inf[i3] || []).slice(-10).map(x => [x[0], +x[1].toFixed(1)]); }
   if (cc) { o.cur = [cc, cur.of(cc), w.currencies[cc].symbol]; if (FX.now?.[lc]) o.fx = [FX.now[lc], FX.m1?.[lc] ?? null, FX.y1?.[lc] ?? null].map(x => x && +x.toPrecision(6)); }
+  if (CAPS[id]) { o.cll = CAPS[id].slice(0, 2); o.tz = CAPS[id][2]; }
   o.bl = blocos.filter(b => b.c.split(' ').includes(id)).map(b => b.id); list.push(o);
 }
 const rk = [...list].filter(c => c.gdp).sort((a, b) => b.gdp[1] - a.gdp[1]); rk.forEach((c, i) => c.gr = i + 1);

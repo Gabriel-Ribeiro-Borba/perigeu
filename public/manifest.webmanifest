@@ -1,0 +1,20 @@
+{
+  "name": "Perigeu: o mundo em notícias",
+  "short_name": "Perigeu",
+  "description": "Gire o planeta, clique em um país e entenda o que está acontecendo lá.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060708",
+  "theme_color": "#0b0c0e",
+  "categories": ["news", "education"],
+  "icons": [
+    { "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Primeira página", "url": "./#capa" },
+    { "name": "Quiz do dia", "url": "./#quiz" }
+  ]
+}

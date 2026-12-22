@@ -8,6 +8,7 @@ import { Store } from '../server/store.mjs';
 import { plan } from '../server/ingest.mjs';
 import { GLOSSARY, termsIn } from '../public/js/glossary.js';
 import { TAGS } from '../public/js/topics.js';
+import { NATIVAS, OUTRAS } from '../public/js/i18n.js';
 import { TAGS as ST } from '../server/themes.mjs';
 import { of, inn, the } from '../public/js/util.js';
 import { toItem } from '../public/js/core/wire.js';
@@ -50,7 +51,7 @@ test('dados do globo estão completos', () => {
   assert.ok(sh.UA && sh.RU && !sh['-99']); assert.deepEqual(Object.keys(TAGS).sort(), Object.keys(ST).sort());
 });
 test('artigos em português', () => { const c = id => COUNTRIES[id]; assert.equal(of(c('BR')), 'do Brasil'); assert.equal(inn(c('US')), 'nos Estados Unidos'); assert.equal(the(c('CU')), 'Cuba'); assert.equal(of(c('CU')), 'de Cuba'); });
-test('glossário encontra termos nas manchetes', () => { assert.ok(GLOSSARY.length >= 40); assert.equal(termsIn('Copom mantém Selic')[0].t, 'Selic'); assert.equal(termsIn('Trump imposes tariffs')[0].t, 'Tarifas'); });
+test('glossário encontra termos nas manchetes', () => { assert.ok(GLOSSARY.length >= 40); assert.equal(termsIn('Copom mantém Selic')[0].id, 'selic'); assert.equal(termsIn('Trump imposes tariffs')[0].id, 'tarifas'); });
 
 test('postagem de jornal vira notícia, e o que não é notícia fica de fora', () => {
   const src = { s: 'reuters.com', l: 'en' }, post = (title, extra = {}) => ({ text: title, createdAt: new Date().toISOString(), embed: { external: { uri: 'https://reut.rs/x', title, description: '', thumb: { ref: { $link: 'bafy' } } } }, ...extra });
@@ -67,3 +68,11 @@ test('assuntos, máquina do tempo e busca', () => {
   const s = st.subjects(now); assert.ok(s.guerra.n >= 1 && s.guerra.a.length >= 1); const t = st.timeline(now); assert.equal(t.days.length, 20); assert.equal(t.days.find(d => d.top.some(x => x.c === 'CU'))?.d, Math.floor((now - 3 * 86400) / 86400)); assert.ok(st.search(now).length >= 2);
 });
 test('fontes do fio ao vivo têm endereço e idioma', () => { const f = JSON.parse(readFileSync(new URL('../public/data/fontes.json', import.meta.url))); assert.ok(Object.keys(f).length >= 60); for (const [d, x] of Object.entries(f)) { assert.match(d, /^did:/); assert.ok(x.s && x.l); } });
+
+test('idiomas: mesmas chaves, mesmos marcadores e textos completos', () => {
+  const le = l => Object.fromEntries(readFileSync(new URL(`../public/i18n/${l}.txt`, import.meta.url), 'utf8').split('\n').filter(x => x.includes('=')).map(x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)])), pt = le('pt'), marca = s => (s.match(/\{\w\}/g) || []).sort().join();
+  assert.deepEqual(OUTRAS.filter(l => NATIVAS[l]), []);
+  for (const l of Object.keys(NATIVAS)) { const o = le(l); for (const k in o) { assert.ok(k in pt, `${l}: ${k} não existe em português`); assert.ok(o[k].trim(), `${l}: ${k} vazio`); assert.equal(marca(o[k]), marca(pt[k]), `${l}: ${k}`); } for (const k in pt) if (!/^(g|ia)\.|^b\..+\.[fd]$|^gl\.|^quiz\.termo|^d\.entender|^lerem/.test(k) || l === 'en' || l === 'es') assert.ok(k in o, `${l}: falta ${k}`); assert.equal(o.rumo.split('|').length, 8); }
+  for (const k in TAGS) for (const f of ['', '.o', '.q']) assert.ok(pt[`tag.${k}${f}`]); for (const g of GLOSSARY) assert.ok(pt[`g.${g.id}`] && pt[`g.${g.id}.d`]);
+});
+test('nomes do dia vêm de pessoas, não de lugares', () => { const s = new Store(null); for (let i = 0; i < 8; i++) s.add({ ...mk('n' + i, `Sánchez anuncia medida número ${i} para o país`, 'es', ['ES'], ['Pedro Sanchez', 'New Delhi'], `s${i}.com`), d: Date.now() / 1000 - 60 }); assert.deepEqual(s.names(Date.now() / 1000)[0].slice(0, 1), ['Pedro Sánchez']); });

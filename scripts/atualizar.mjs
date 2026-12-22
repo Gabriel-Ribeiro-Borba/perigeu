@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Store } from '../server/store.mjs';
 import { backfill } from '../server/ingest.mjs';
-import { feedHealth, pullCountry, pullFeeds } from '../server/rss.mjs';
+import { feedHealth, pullChecagem, pullCountry, pullFeeds } from '../server/rss.mjs';
 import { COUNTRIES, countriesIn } from '../server/geo.mjs';
 import { toItem } from '../public/js/core/wire.js';
 
@@ -16,21 +16,27 @@ const st = s.stats(), peso = id => (Date.now() - (s.google[id] || 0)) * (1 + Mat
 const fila = Object.keys(COUNTRIES).sort((a, b) => peso(b) - peso(a)).slice(0, 45); let novas = 0;
 await tenta('Manchetes do Google Notícias', async () => { await Promise.all(Array.from({ length: 3 }, async () => { while (fila.length) { const id = fila.shift(), k = await pullCountry(s, id); if (feedHealth.google?.ok) s.google[id] = Date.now(); novas += k; } })); return novas + (feedHealth.google?.ok ? '' : ` (${feedHealth.google?.err})`); });
 // Fio ao vivo: tudo o que os jornais do Bluesky publicaram desde a última rodada
-await tenta('Notícias do fio ao vivo', () => new Promise((ok, no) => {
-  const src = JSON.parse(readFileSync(new URL('../public/data/fontes.json', import.meta.url))), desde = Math.max(s.google._fio || 0, Date.now() - 20 * 36e5) - 6e4; let n = 0, ult = Date.now(), fim;
-  const ws = new WebSocket(`wss://jetstream2.us-east.bsky.network/subscribe?requireHello=true&cursor=${desde * 1000}`), acaba = () => { clearInterval(fim); s.google._fio = ult; ws.close(); ok(n); }; const t0 = Date.now(); let visto = Date.now();
-  ws.onopen = () => ws.send(JSON.stringify({ type: 'options_update', payload: { wantedCollections: ['app.bsky.feed.post'], wantedDids: Object.keys(src), maxMessageSizeBytes: 15000 } })); ws.onerror = e => no(Error(e.message || 'conexão recusada'));
-  ws.onmessage = e => { const m = JSON.parse(e.data); visto = Date.now(); ult = m.time_us / 1000; if (m.commit?.operation === 'create') { const a = toItem(m.commit.record, m.did, m.commit.rkey, src[m.did], countriesIn); if (a && s.add({ ...a, e: [], w: a.w + 4 })) n++; } if (Date.now() - ult < 8000) acaba(); };
-  fim = setInterval(() => { if (Date.now() - t0 > 75000 || Date.now() - visto > 25000) acaba(); }, 1000);
-}));
+await tenta('Notícias do fio ao vivo', async () => {
+  const src = JSON.parse(readFileSync(new URL('../public/data/fontes.json', import.meta.url))), desde = Math.max(s.google._fio || 0, Date.now() - 20 * 36e5) - 6e4;
+  for (const h of ['jetstream2.us-west', 'jetstream2.us-east', 'jetstream1.us-west', 'jetstream1.us-east']) { const r = await ouve(h, src, desde).catch(e => ({ erro: e.message })); if (r.msgs) return `${r.n} (${h})`; console.log(`::warning::${h} mudo ${r.erro || ''}`); }
+  throw Error('nenhum servidor respondeu');
+});
+function ouve(h, src, desde) { return new Promise((ok, no) => {
+  let n = 0, msgs = 0, ult = desde, fim; const ws = new WebSocket(`wss://${h}.bsky.network/subscribe?requireHello=true&cursor=${Math.round(desde) * 1000}`), t0 = Date.now(); let visto = Date.now(); const acaba = () => { clearInterval(fim); if (msgs) s.google._fio = ult; ws.close(); ok({ n, msgs }); };
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'options_update', payload: { wantedCollections: ['app.bsky.feed.post'], wantedDids: Object.keys(src), maxMessageSizeBytes: 15000 } })); ws.onerror = e => { clearInterval(fim); no(Error(e.message || 'conexão recusada')); };
+  ws.onmessage = e => { const m = JSON.parse(e.data); msgs++; visto = Date.now(); ult = m.time_us / 1000; if (m.commit?.operation === 'create') { const a = toItem(m.commit.record, m.did, m.commit.rkey, src[m.did], countriesIn); if (a && s.add({ ...a, e: [], w: a.w + 4 })) n++; } if (Date.now() - ult < 8000) acaba(); };
+  fim = setInterval(() => { if (Date.now() - t0 > 75000 || Date.now() - visto > (msgs ? 25000 : 12000)) acaba(); }, 1000);
+}); }
 // Câmbio do dia, de um mês e de um ano atrás
 await tenta('Câmbio', async () => {
   const dia = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10), pega = async v => { const r = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${v}/v1/currencies/usd.json`, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error('câmbio ' + r.status); return r.json(); };
-  const [a, m, y] = await Promise.all([pega('latest'), pega(dia(30).replaceAll('-0', '-').replaceAll('-', '.')), pega(dia(365).replaceAll('-0', '-').replaceAll('-', '.'))]);
+  const [a, o, m, y] = await Promise.all([pega('latest'), pega(dia(1).replaceAll('-0', '-').replaceAll('-', '.')).catch(() => ({ usd: {} })), pega(dia(30).replaceAll('-0', '-').replaceAll('-', '.')), pega(dia(365).replaceAll('-0', '-').replaceAll('-', '.'))]);
   const f = new URL('../public/data/countries.json', import.meta.url), g = JSON.parse(readFileSync(f)); g.fxd = [a.date, m.date, y.date];
-  for (const c of g.list) { const k = c.cur?.[0].toLowerCase(); if (k && a.usd[k]) c.fx = [a, m, y].map(x => x.usd[k] ? +x.usd[k].toPrecision(6) : null); }
+  for (const c of g.list) { const k = c.cur?.[0].toLowerCase(); if (k && a.usd[k]) c.fx = [a, m, y, o].map(x => x.usd[k] ? +x.usd[k].toPrecision(6) : null); }
   writeFileSync(f, JSON.stringify(g)); return a.date;
 });
+// Checagem de fatos: vai direto para o site, não entra no acervo
+await tenta('Checagens', async () => { const l = await pullChecagem(); writeFileSync(new URL('../public/data/checagem.json', import.meta.url), JSON.stringify(l)); return l.length; });
 if (!s.items.size) { console.error('Nenhuma notícia no acervo; nada para publicar.'); process.exit(1); }
 s.updated = Date.now();
 s.prune(); s.save();

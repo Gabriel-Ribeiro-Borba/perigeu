@@ -32,22 +32,22 @@ vec3 surface(vec2 uv, vec3 n, vec3 view, float boost){
   float ndl=dot(n,uSun), nd=dot(bn,uSun);
   float lit=smoothstep(-.16,.28,ndl);
   float water=smoothstep(.45,.12,rel.g);
-  day=pow(day,vec3(.92)); day=mix(vec3(dot(day,vec3(.3,.59,.11))),day,1.22);
-  day=mix(day,day*vec3(.72,.95,1.22),water*.55);
+  day=pow(day,vec3(.92)); day=mix(vec3(dot(day,vec3(.3,.59,.11))),day,.98);
+  day=mix(day,dot(day,vec3(.3,.59,.11))*vec3(.5,1.12,1.62)+vec3(.0,.008,.014),water*.8*(1.-smoothstep(.22,.5,dot(day,vec3(.3,.59,.11)))));
   vec3 c=day*(max(nd,0.)*1.18+.12)*lit;
   vec3 h=normalize(uSun+view);
   c+=vec3(1.,.96,.88)*pow(max(dot(bn,h),0.),140.)*water*.42*lit;
   float relief=.75+.5*clamp(dot(bn,normalize(view+e*.6+no*.5)),0.,1.);
-  vec3 dark=day*vec3(.2,.29,.5)*(boost)*relief+vec3(1.,.72,.4)*pow(night.r,1.5)*(boost>2.?.14:1.7);
+  vec3 dark=day*vec3(.25,.3,.4)*(boost)*relief+vec3(1.,.72,.4)*pow(night.r,1.5)*(boost>2.?.14:1.7);
   c+=dark*(1.-lit);
   c+=vec3(.95,.36,.12)*.11*(1.-water*.65)*exp(-pow((ndl-.01)*14.,2.));
   return c; }`;
 
-export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, onProgress, lowPower }) {
+export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, onProgress, lowPower, calma }) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.outputColorSpace = T.SRGBColorSpace; renderer.setClearColor(0x04060d, 1);
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.setClearColor(0x060708, 1);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(35, 1, .01, 200);
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = calma ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
   const small = lowPower || renderer.capabilities.maxTextureSize < 4096, sfx = small ? '-2k' : '';
   const sun = vec(...subsolar(Date.now()));
 
@@ -76,7 +76,7 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
       c=mix(c,o.rgb*(.5+lum*1.5),o.a);
       c*=1.-uDim;
       float fr=pow(1.-max(dot(n,v),0.),3.2); float s=smoothstep(-.35,.5,dot(n,uSun));
-      c+=mix(vec3(.05,.1,.26),vec3(.28,.55,1.),s)*fr*(.35+.8*s);
+      c+=mix(vec3(.03,.06,.14),vec3(.34,.56,.86),s)*fr*(.25+.7*s);
       gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
     }` });
@@ -96,13 +96,18 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   const air = new T.Mesh(new T.SphereGeometry(1.35, 64, 48), new T.ShaderMaterial({ side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uSun: { value: sun } },
     vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `varying vec3 vP; uniform vec3 uSun; void main(){ vec3 d=normalize(vP-cameraPosition); vec3 c=cameraPosition-d*dot(cameraPosition,d); float r=length(c), h=max(r-1.,0.); vec3 n=c/r; float s=dot(n,uSun);
-      float g=exp(-h*24.)*.85+exp(-h*7.)*.24; float day=smoothstep(-.35,.45,s); vec3 col=mix(vec3(.07,.13,.36),vec3(.3,.6,1.),day); col=mix(col,vec3(1.,.46,.2),.55*exp(-pow((s+.02)*5.,2.))*exp(-h*30.));
+      float g=exp(-h*52.)*.7+exp(-h*14.)*.15; float day=smoothstep(-.3,.45,s); vec3 col=mix(vec3(.05,.08,.18),vec3(.42,.66,.95),day); col=mix(col,vec3(1.,.46,.2),.55*exp(-pow((s+.02)*5.,2.))*exp(-h*30.));
       gl_FragColor=vec4(col*g*(.28+.9*day)*smoothstep(.35,.18,h),1.); }` })); scene.add(air);
 
   // fronteiras
   const seg = (list, r) => { const p = [], a = new T.Vector3(), b = new T.Vector3(); for (const l of list) { const c = decode(l); for (let i = 1; i < c.length; i++) { vec(...c[i - 1], r, a); vec(...c[i], r, b); p.push(a.x, a.y, a.z, b.x, b.y, b.z); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); return g; };
-  const coastM = new T.LineBasicMaterial({ color: 0xbfd6ff, transparent: true, opacity: .34, depthWrite: false }), borderM = new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .42, depthWrite: false });
+  const coastM = new T.LineBasicMaterial({ color: 0xf0ead9, transparent: true, opacity: .34, depthWrite: false }), borderM = new T.LineBasicMaterial({ color: 0xf4efe2, transparent: true, opacity: .42, depthWrite: false });
   const coast = new T.LineSegments(seg(lines.coast, 1.0012), coastM), border = new T.LineSegments(seg(lines.border, 1.0012), borderM); coast.renderOrder = border.renderOrder = 1; scene.add(coast, border);
+
+  // grade de atlas: linhas a cada 15 graus, com equador, trópicos e círculos polares em destaque
+  { const fina = [], forte = [], lin = (o, f, n) => { for (let i = 0; i < n; i++) { const a = f(i / n), b = f((i + 1) / n); o.push(a.x, a.y, a.z, b.x, b.y, b.z); } }, R = 1.0009;
+    for (let lo = -180; lo < 180; lo += 15) lin(fina, k => vec(lo, -75 + 150 * k, R), 60); for (let la = -75; la <= 75; la += 15) if (la) lin(fina, k => vec(-180 + 360 * k, la, R), 144); for (const la of [0, 23.44, -23.44, 66.56, -66.56]) lin(forte, k => vec(-180 + 360 * k, la, R), 180);
+    for (const [p, op] of [[fina, .085], [forte, .2]]) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); const m = new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xf4efe2, transparent: true, opacity: op, depthWrite: false })); m.renderOrder = 1; scene.add(m); } }
 
   // céu: estrelas reais (posição, brilho e cor do catálogo) + Via Láctea
   const sky = new T.Group(); scene.add(sky);
@@ -114,15 +119,15 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uPx: { value: 1 } }, vertexShader: `attribute float size; attribute vec3 color; varying vec3 vC; uniform float uPx; void main(){ vC=color; gl_PointSize=size*uPx; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vC*pow(max(1.-d,0.),1.6)*1.5,1.); }` });
     const pts = new T.Points(g, m); pts.frustumCulled = false; sky.add(pts); sky.userData.px = m.uniforms.uPx;
     // Via Láctea pintada uma única vez numa textura
-    const rt = new T.WebGLRenderTarget(small ? 1024 : 2048, small ? 512 : 1024), bs = new T.Scene(), bc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const rt = new T.WebGLRenderTarget(small ? 1024 : 2048, small ? 512 : 1024, renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') ? { type: T.HalfFloatType } : {}), bs = new T.Scene(), bc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     bs.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { gp: { value: gp }, gc: { value: gc }, gy: { value: gy } }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
       fragmentShader: `varying vec2 vUv; uniform vec3 gp,gc,gy; float h(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); } float n(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
       float fb(vec3 p){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
       void main(){ float lo=(vUv.x*2.-1.)*3.14159265, la=(vUv.y-.5)*3.14159265; vec3 d=vec3(cos(la)*sin(lo),sin(la),cos(la)*cos(lo)); float b=dot(d,gp), c=dot(d,gc), y=dot(d,gy);
         float w=fb(d*3.+2.), w2=fb(d*8.+w*2.5); float core=exp(-b*b*(26.-14.*smoothstep(.2,1.,c)))*(.32+.85*smoothstep(-.6,1.,c)); float dust=smoothstep(.42,.72,fb(d*6.+9.)+.32*exp(-b*b*240.)-.02);
-        vec3 col=mix(vec3(.16,.2,.42),vec3(.62,.46,.42),smoothstep(-.1,1.,c))*core*(.35+1.1*w2)*(1.-.82*dust); col+=vec3(.05,.03,.12)*pow(w,2.2)*1.1+vec3(.0,.035,.06)*pow(fb(d*2.-4.),2.)*.9; gl_FragColor=vec4(col*.62,1.); }` })));
+        vec3 col=mix(vec3(.2,.22,.27),vec3(.55,.49,.42),smoothstep(-.1,1.,c))*core*(.35+1.1*w2)*(1.-.86*dust); gl_FragColor=vec4(col*.05,1.); }` })));
     renderer.setRenderTarget(rt); renderer.render(bs, bc); renderer.setRenderTarget(null);
-    const mw = new T.Mesh(sphere(90, 48, 32), new T.MeshBasicMaterial({ map: rt.texture, side: T.BackSide, depthWrite: false, toneMapped: false })); mw.renderOrder = -2; sky.add(mw); }
+    const mw = new T.Mesh(sphere(90, 48, 32), new T.MeshBasicMaterial({ map: rt.texture, side: T.BackSide, depthWrite: false, toneMapped: false, dithering: true })); mw.renderOrder = -2; sky.add(mw); }
 
   const near = { value: 1 };
   // auroras: cortinas de luz em volta dos polos magnéticos, só no lado da noite
@@ -130,7 +135,7 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   for (const [plon, plat] of [[-72.7, 80.7], [107.3, -80.7]]) { const pole = vec(plon, plat), a = new T.Vector3(0, 1, 0).cross(pole).normalize(), b = pole.clone().cross(a), p = [], u = [], x = [], N = 260; for (let i = 0; i <= N; i++) { const th = i / N * Math.PI * 2, r = (21 + 2.2 * Math.sin(th * 3) + 1.3 * Math.sin(th * 7 + 1)) * RAD, d = pole.clone().multiplyScalar(Math.cos(r)).addScaledVector(a, Math.sin(r) * Math.cos(th)).addScaledVector(b, Math.sin(r) * Math.sin(th)); for (const h of [1.006, 1.075]) p.push(d.x * h, d.y * h, d.z * h); u.push(i / N, 0, i / N, 1); if (i < N) { const q = i * 2; x.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(x);
     const m = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: auroraU, vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv=uv; vN=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `varying vec2 vUv; varying vec3 vN; uniform float uT; uniform vec3 uSun; float h(float n){return fract(sin(n)*43758.5453);} float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);} void main(){ float x=vUv.x*90.; float r=n1(x+uT*.35)*.6+n1(x*3.1-uT*.6)*.4; float ray=.45+.55*n1(x*9.+uT*1.4); float y=vUv.y; float a=smoothstep(0.,.08,y)*pow(1.-y,1.7)*smoothstep(.3,.8,r)*ray; vec3 c=mix(vec3(.15,1.,.52),vec3(.62,.25,.95),smoothstep(.15,.8,y)); gl_FragColor=vec4(c*a*.95*smoothstep(.18,-.2,dot(vN,uSun)),1.); }` })); m.renderOrder = 4; scene.add(m); }
+      fragmentShader: `varying vec2 vUv; varying vec3 vN; uniform float uT; uniform vec3 uSun; float h(float n){return fract(sin(n)*43758.5453);} float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);} void main(){ float x=vUv.x*90.; float r=n1(x+uT*.35)*.6+n1(x*3.1-uT*.6)*.4; float ray=.45+.55*n1(x*9.+uT*1.4); float y=vUv.y; float a=smoothstep(0.,.08,y)*pow(1.-y,1.7)*smoothstep(.3,.8,r)*ray; vec3 c=mix(vec3(.3,.9,.55),vec3(.62,.32,.42),smoothstep(.3,.95,y)); gl_FragColor=vec4(c*a*.6*smoothstep(.18,-.2,dot(vN,uSun)),1.); }` })); m.renderOrder = 4; scene.add(m); }
 
   // estrela cadente de vez em quando, ao fundo
   const meteor = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uA: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec2 vUv; uniform float uA; void main(){ float w=1.-abs(vUv.y-.5)*2.; gl_FragColor=vec4(vec3(.85,.93,1.)*pow(vUv.x,3.)*w*w*uA,1.); }` })); meteor.visible = false; scene.add(meteor); let mNext = 6, mT = -1; const mA = new T.Vector3(), mB = new T.Vector3();
@@ -211,9 +216,9 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   const arcs = new T.Group(); scene.add(arcs); const arcTime = { value: 0 };
   function setArcs(list) { // [{a:[lon,lat], b, w:0..1, color}]
     arcs.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); arcs.clear();
-    for (const x of list) { const a = vec(...x.a), b = vec(...x.b), ang = a.angleTo(b); if (ang < .01) continue; const R = .002 + .0045 * x.w, pts = [], n = 40, axis = a.clone().cross(b).normalize(), H = .05 + ang * .2; for (let i = 0; i <= n; i++) { const t = i / n; pts.push(a.clone().applyAxisAngle(axis, ang * t).multiplyScalar(1.004 + H * Math.sin(Math.PI * t) ** .85)); }
+    for (const x of list) { const a = vec(...x.a), b = vec(...x.b), ang = a.angleTo(b); if (ang < .01) continue; const R = .0012 + .0022 * x.w, pts = [], n = 40, axis = a.clone().cross(b).normalize(), H = .05 + ang * .2; for (let i = 0; i <= n; i++) { const t = i / n; pts.push(a.clone().applyAxisAngle(axis, ang * t).multiplyScalar(1.004 + H * Math.sin(Math.PI * t) ** .85)); }
       const g = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 56, R, 6), col = new T.Color(x.color).convertLinearToSRGB();
-      const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: arcTime, uC: { value: col }, uB: { value: performance.now() / 1000 }, uR: { value: R }, uW: near }, vertexShader: `varying float vU; uniform float uR,uW; void main(){ vU=uv.x; gl_Position=projectionMatrix*modelViewMatrix*vec4(position-normal*uR*(1.-uW),1.); }`, fragmentShader: `varying float vU; uniform float uT,uB; uniform vec3 uC; void main(){ float g=clamp((uT-uB)*1.1,0.,1.); if(vU>g) discard; float f=fract(vU*2.2-uT*.32); float p=smoothstep(.0,.9,f)*smoothstep(1.,.93,f); gl_FragColor=vec4(mix(uC,vec3(1.),p*.55),.5+.5*p); }` })); m.renderOrder = 5; arcs.add(m); }
+      const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: arcTime, uC: { value: col }, uB: { value: performance.now() / 1000 }, uR: { value: R }, uW: near }, vertexShader: `varying float vU; uniform float uR,uW; void main(){ vU=uv.x; gl_Position=projectionMatrix*modelViewMatrix*vec4(position-normal*uR*(1.-uW),1.); }`, fragmentShader: `varying float vU; uniform float uT,uB; uniform vec3 uC; void main(){ float g=clamp((uT-uB)*1.1,0.,1.); if(vU>g) discard; float f=fract(vU*2.2-uT*.32); float p=smoothstep(.0,.9,f)*smoothstep(1.,.93,f); gl_FragColor=vec4(mix(uC,vec3(1.),p*.35),.62+.38*p); }` })); m.renderOrder = 5; arcs.add(m); }
   }
 
   // câmera: orbita, aproxima, inclina
@@ -245,15 +250,15 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
 
   // nomes sobre o globo
   let labels = []; const tmp = new T.Vector3();
-  function setLabels(list) { labelsEl.textContent = ''; labels = list.map(l => { const el = document.createElement('span'); el.textContent = l.t; if (l.hot) el.className = 'hot'; labelsEl.append(el); return { ...l, el, v: vec(...l.ll, 1.004), w: 0, on: false }; }); labels.forEach(l => { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }); }
+  function setLabels(list) { labelsEl.textContent = ''; labels = list.map(l => { const el = document.createElement('span'); el.textContent = l.t; el.className = l.cls || (l.hot ? 'hot' : ''); labelsEl.append(el); return { ...l, el, v: vec(...l.ll, 1.004), w: 0, on: false }; }); labels.forEach(l => { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }); }
   function drawLabels() {
-    if (labelsEl.hidden) return; const boxes = [], cap = view.d > 5 ? 0 : view.d > 2.8 ? 20 : view.d > 1.8 ? 34 : 60, cd = cam.position; let shown = 0;
-    for (const l of labels) { let ok = shown < cap || l.id === api.selected; if (ok) { tmp.copy(cd).sub(l.v).normalize(); ok = tmp.dot(l.v) > .3 && l.id !== api.selected; } let x, y; if (ok) { tmp.copy(l.v).project(cam); x = (tmp.x + 1) / 2 * W; y = (1 - tmp.y) / 2 * HH; ok = x > 0 && x < W && y > 70 && y < HH * api.piso && !boxes.some(b => Math.abs(b[0] - x) < (b[2] + l.w) / 2 + 8 && Math.abs(b[1] - y) < (b[3] + l.h) / 2 + 3); }
+    if (labelsEl.hidden) return; const boxes = [], cap = view.d > 5 ? 0 : view.d > 2.8 ? 22 : view.d > 1.8 ? 36 : 60, cd = cam.position; let shown = 0;
+    for (const l of labels) { let ok = shown < cap || l.id === api.selected; if (ok) { tmp.copy(cd).sub(l.v).normalize(); ok = tmp.dot(l.v) > .3 && l.id !== api.selected; } let x, y; if (ok) { tmp.copy(l.v).project(cam); x = (tmp.x + 1) / 2 * W; y = (1 - tmp.y) / 2 * HH; ok = x > 0 && x < W && y > api.topo + 12 && y < HH * api.piso && !boxes.some(b => Math.abs(b[0] - x) < (b[2] + l.w) / 2 + 8 && Math.abs(b[1] - y) < (b[3] + l.h) / 2 + 3); }
       if (ok) { shown++; boxes.push([x, y, l.w, l.h]); l.el.style.transform = `translate(${(x - l.w / 2).toFixed(1)}px,${(y - l.h / 2).toFixed(1)}px)`; } if (ok !== l.on) { l.on = ok; l.el.classList.toggle('on', ok); } }
   }
 
   const pins = new Set(); const pin = (el, ll) => { const p = { el, v: vec(ll[0], ll[1], 1.01) }; pins.add(p); return () => { pins.delete(p); el.remove(); }; };
-  function drawPins() { for (const p of pins) { tmp.copy(cam.position).sub(p.v).normalize(); const front = tmp.dot(p.v) > .12, lim = W - api.margem; tmp.copy(p.v).project(cam); const x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * HH, w = p.el.offsetWidth, h = p.el.offsetHeight, ok = front && x > 0 && x < lim && y > 60 && y < HH, px = x + 16 + w > lim - 6 ? x - w - 12 : x + 16; p.el.classList.toggle('on', ok); if (ok) p.el.style.transform = `translate(${Math.max(8, px).toFixed(1)}px,${Math.max(72, y - h - 14).toFixed(1)}px)`; } }
+  function drawPins() { for (const p of pins) { tmp.copy(cam.position).sub(p.v).normalize(); const front = tmp.dot(p.v) > .12, lim = W - api.margem; tmp.copy(p.v).project(cam); const x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * HH, w = p.el.offsetWidth, h = p.el.offsetHeight, ok = front && x > api.margemE && x < lim && y > api.topo && y < HH, px = x + 16 + w > lim - 6 ? x - w - 12 : x + 16; p.el.classList.toggle('on', ok); if (ok) p.el.style.transform = `translate(${Math.max(api.margemE + 8, px).toFixed(1)}px,${(y - h - 14 < api.topo + 4 ? y + 14 : y - h - 14).toFixed(1)}px)`; } }
 
   // cores por país (mapa de calor, blocos, destaque ao passar o mouse)
   const want = new Float32Array(1024), have = new Float32Array(1024); let idIndex = {};
@@ -277,6 +282,6 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
     near.value = Math.max(.14, Math.min(1, (view.d - 1) / 2.1)); arcTime.value = needles.material.uniforms.uTime.value = now / 1000; cloudMat.uniforms.uShift.value = still ? 0 : -now / 1000 * .00016; const z = Math.min(1, 1.6 / view.d); coastM.opacity = .2 + z * .3; borderM.opacity = .2 + z * .42;
     auroraU.uT.value = still ? 0 : now / 1000; meteors(real); drawPulses(real); place(); renderer.render(scene, cam); if (pins.size) drawPins(); if (frames % 2 === 0 || real > .04) drawLabels();
   }
-  const api = { margem: 0, piso: 1, view, selected: null, pulse, pin, showLabels: v => { labelsEl.hidden = !v; }, hoverPaint: id => { hoverId = id; }, setIds, paint, setPoints, setArcs, setLabels, flyTo, zoom, select, setCenters: (c, a) => { centers = c; alias = a; }, offset: (x, y) => { oxT = x; oyT = y; }, spin: v => { spin = v && !still; idle = 0; }, mood: ({ dim = 0, clouds = .9, needles: n = 1 }) => { dimT = dim; cloudT = clouds; needleT = n; }, pause: v => { paused = v; last = performance.now(); }, liftInfo: () => lifted?.userData, extent: id => { const p = S[id]?.polys; if (!p) return 2; const m = p.reduce((a, b) => a.area > b.area ? a : b); return Math.max((m.x1 - m.x0) * Math.cos((m.y0 + m.y1) / 2 * RAD), m.y1 - m.y0); }, still };
+  const api = { margem: 0, margemE: 0, piso: 1, topo: 60, view, selected: null, pulse, pin, showLabels: v => { labelsEl.hidden = !v; }, hoverPaint: id => { hoverId = id; }, setIds, paint, setPoints, setArcs, setLabels, flyTo, zoom, select, setCenters: (c, a) => { centers = c; alias = a; }, offset: (x, y) => { oxT = x; oyT = y; }, spin: v => { spin = v && !still; idle = 0; }, mood: ({ dim = 0, clouds = .9, needles: n = 1 }) => { dimT = dim; cloudT = clouds; needleT = n; }, pause: v => { paused = v; last = performance.now(); }, liftInfo: () => lifted?.userData, extent: id => { const p = S[id]?.polys; if (!p) return 2; const m = p.reduce((a, b) => a.area > b.area ? a : b); return Math.max((m.x1 - m.x0) * Math.cos((m.y0 + m.y1) / 2 * RAD), m.y1 - m.y0); }, still };
   view.d = still ? 3.35 : 9; onReady?.(api); requestAnimationFrame(frame); return api;
 }

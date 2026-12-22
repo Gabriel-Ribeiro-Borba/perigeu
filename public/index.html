@@ -3,78 +3,59 @@
 <head>
 <meta charset="utf-8">
 <title>Perigeu</title>
-<meta name="claude:search" content="Perigeu: globo terrestre 3D de notícias. A pessoa gira o planeta, clica em um país e lê as notícias recentes de geopolítica, política e economia, com explicações simples, conexões entre países, indicadores e links para os jornais. Fundo de espaço com estrelas reais e painel claro de leitura. Mapa-múndi interativo, atlas de notícias em português.">
+<meta name="claude:search" content="Perigeu: atlas vivo de notícias. Um globo 3D em que cada país abre as notícias de geopolítica, política e economia, com fio ao vivo, primeira página, comparação de coberturas, dados dos países, terremotos em tempo real, jogos e vários idiomas. Mapa-múndi interativo, jornal internacional.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Um planeta em 3D onde cada país abre as notícias de geopolítica, política e economia do momento.">
+<meta name="description" content="Gire o planeta, clique em um país e entenda o que está acontecendo lá, com notícias ao vivo de jornais do mundo inteiro.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Perigeu: o mundo em notícias, visto do espaço">
-<meta property="og:description" content="Gire o planeta em 3D, clique em um país e entenda o que está acontecendo lá em geopolítica, política e economia.">
+<meta property="og:description" content="Gire o planeta, clique em um país e entenda o que está acontecendo lá, com notícias ao vivo de jornais do mundo inteiro.">
 <meta property="og:url" content="https://gabriel-ribeiro-borba.github.io/perigeu/">
 <meta property="og:image" content="https://gabriel-ribeiro-borba.github.io/perigeu/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#04060d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304060d'/%3E%3Ccircle cx='13' cy='17' r='6.5' fill='%236E93FF'/%3E%3Cellipse cx='17' cy='15' rx='13' ry='8.5' fill='none' stroke='white' stroke-width='1.6' transform='rotate(-24 17 15)'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icone-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
-<canvas id="globe" tabindex="0" aria-label="Globo terrestre. Arraste para girar, use a roda para aproximar e clique em um país. Você também pode usar a busca."></canvas>
-<div id="labels" aria-hidden="true"></div>
+<body data-modo="home">
+<a class="pular" href="#capa" id="pular" data-t="n.pular">Pular para as notícias</a>
 
-<header id="top">
-  <a class="brand" href="#" id="brand" aria-label="Perigeu, voltar ao início">
-    <svg viewBox="0 0 40 32" aria-hidden="true"><circle cx="15" cy="18" r="8"/><ellipse cx="20" cy="16" rx="17" ry="10.5" transform="rotate(-22 20 16)"/><circle class="sat" cx="7.2" cy="25.6" r="2.6"/></svg>
-    <span>Perigeu</span></a>
-  <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Buscar país" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="qlist" aria-label="Buscar país"><ul id="qlist" role="listbox" hidden></ul></div>
-  <div class="status"><span id="live"><b></b><span id="livet">Conectando</span></span><time id="clock"></time><claude-share></claude-share></div>
+<header id="topo">
+  <div class="faixa1">
+    <a class="marca" href="#" id="marca" aria-label="Perigeu">Per<span>ı</span>geu</a>
+    <time id="data"></time>
+    <span id="estado" role="status"><b></b><span></span></span>
+    <div class="busca"><input id="q" type="search" data-ta="placeholder:busca,aria-label:busca" placeholder="Buscar país ou notícia" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="qlist"><ul id="qlist" role="listbox" hidden></ul></div>
+    <button id="bidioma" data-vai="ajustes" translate="no">PT</button>
+    <button id="bajustes" data-vai="ajustes" data-t="n.ajustes">Ajustes</button>
+    <claude-share></claude-share>
+  </div>
+  <nav id="menu" aria-label="Seções"></nav>
 </header>
 
-<nav id="dock" aria-label="Camadas e seções"></nav>
-<div id="zoom"><button data-z=".68" aria-label="Aproximar"><svg class="i"><use href="#i-plus"/></svg></button><button data-z="1.45" aria-label="Afastar"><svg class="i"><use href="#i-minus"/></svg></button></div>
+<canvas id="globe" tabindex="0" aria-label="Globo terrestre. Arraste para girar, use a roda para aproximar e clique em um país."></canvas>
+<div id="labels" aria-hidden="true"></div>
 
 <main id="home">
-  <div class="lead">
-    <h1>O que o mundo está noticiando agora</h1>
-    <p id="legend">Cada agulha de luz é um lugar citado nas notícias das últimas 24 horas. Toque em um país para entender o que acontece lá.</p>
-    <div class="key" role="group" aria-label="Filtrar o globo por editoria"><button class="g" data-k="g" aria-pressed="false">Geopolítica</button><button class="p" data-k="p" aria-pressed="false">Política</button><button class="e" data-k="e" aria-pressed="false">Economia</button></div>
-  </div>
-  <button id="ticker" hidden aria-label="Última notícia"></button>
-  <section class="hot" aria-labelledby="hoth"><h2 id="hoth">Mais falados que o normal hoje</h2><div id="hot"></div></section>
+  <article id="manchete" aria-live="off"></article>
+  <div id="linha"></div>
 </main>
+<div id="legenda"></div>
+<div id="zoom"><button data-z=".68" aria-label="+">+</button><button data-z="1.45" aria-label="-">−</button></div>
 
-<aside id="fio" aria-label="Fio ao vivo" hidden><header><b class="ponto"></b><div><h2>Ao vivo</h2><span id="fion"></span></div><button id="fiot" aria-pressed="false" hidden>Traduzir</button><button id="fiop" aria-label="Pausar o fio"><svg class="i"><use href="#i-pause"/></svg></button></header><ol id="fiol"></ol></aside>
+<aside id="fio" aria-label="Ao vivo" hidden><header><h2 data-t="n.vivo">Ao vivo</h2><span id="fion"></span><button id="fiot" aria-pressed="false" data-t="vivo.traduzir" hidden>Traduzir</button><button id="fiop" data-t="vivo.pausar">Pausar</button><button id="fiol0"></button></header><ol id="fiol"></ol></aside>
 
-<aside id="sheet" aria-label="Painel de notícias" hidden></aside>
-<section id="tv" aria-label="Assistir às notícias" hidden></section>
-<section id="palco" aria-live="polite" hidden></section>
-<div id="aviso" role="status" hidden></div>
+<section id="folha" tabindex="-1" hidden></section>
+<section id="tv" hidden></section>
+<section id="palco" tabindex="-1" aria-live="polite" hidden></section>
+<nav id="abas" aria-label="Navegação principal"></nav>
 <div id="tip" role="status" hidden></div>
 <div id="chart-tip" hidden></div>
-<div id="boot"><div><svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="48" cy="44" r="20"/><ellipse id="orb" cx="60" cy="40" rx="46" ry="29" transform="rotate(-22 60 40)" pathLength="100"/></svg><p id="boott">Carregando o planeta</p></div></div>
+<div id="aviso" role="status" hidden></div>
+<div id="boot"><p class="marca">Per<span>ı</span>geu</p><div class="escala"><i id="orb"></i></div><p id="boott">Carregando o planeta</p></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></symbol>
-<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
-<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-<symbol id="i-g" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 7.9 7.5 9.5 4.300-1.600 7.500-4.900 7.500-9.500V6z"/><path d="M8 12h8M13.500 9.500 16 12l-2.500 2.500M10.500 9.500 8 12l2.500 2.500"/></symbol>
-<symbol id="i-p" viewBox="0 0 24 24"><path d="m3.500 9 8.500-5 8.500 5zM5.500 9v8M10 9v8M14 9v8M18.500 9v8M3.500 20h17M4.500 17h15"/></symbol>
-<symbol id="i-e" viewBox="0 0 24 24"><path d="M3.500 20.500h17M6 17v-4M11 17V9M16 17v-6"/><path d="m4.500 9 5.500-5 5 4 5-4.500M16.500 3.500H20V7"/></symbol>
-<symbol id="i-now" viewBox="0 0 24 24"><path d="M3 12h4l2.500-7 5 14 2.500-7h4"/></symbol>
-<symbol id="i-net" viewBox="0 0 24 24"><circle cx="5.500" cy="17" r="2.500"/><circle cx="18.500" cy="17" r="2.500"/><circle cx="12" cy="5.500" r="2.500"/><path d="M6.700 14.800 10.800 7.700M17.300 14.800l-4.100-7.100M8 17h8"/></symbol>
-<symbol id="i-bloc" viewBox="0 0 24 24"><path d="m12 3 7.800 4.500v9L12 21l-7.800-4.500v-9z"/><circle cx="12" cy="12" r="3"/></symbol>
-<symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.500" rx="2.500"/><path d="M10 9.500v5.500l5-2.750zM8 21.500h8"/></symbol>
-<symbol id="i-temas" viewBox="0 0 24 24"><path d="M4 5h7v6H4zM13.500 5H20v4h-6.500zM4 13.500h5V19H4zM11.500 13.500H20V19h-8.500z"/></symbol>
-<symbol id="i-tempo" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.600-5.900L4 8.500M4 4v4.500h4.500M12 7.500V12l3 2"/></symbol>
-<symbol id="i-jogo" viewBox="0 0 24 24"><path d="M12 21s-6.500-5.800-6.500-11a6.500 6.500 0 0 1 13 0c0 5.200-6.500 11-6.500 11z"/><path d="M10.300 8.500a1.800 1.800 0 1 1 2.500 1.700c-.5.2-.8.600-.8 1.100M12 13.400v.1"/></symbol>
-<symbol id="i-meu" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10.500" r="3.500"/><path d="M8.500 10.500h7M12 7v7M9 17.500h6"/></symbol>
-<symbol id="i-marca" viewBox="0 0 24 24"><path d="M6.500 3.500h11v17L12 16.500l-5.500 4z"/></symbol>
-<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.500M8 7l4-3.500L16 7M6 11H4.500v9.500h15V11H18"/></symbol>
-<symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4"/></symbol>
-<symbol id="i-som" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
-<symbol id="i-cheia" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
-<symbol id="i-tour" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.500"/><path d="M19.500 5.500c2.800 2.300-1.200 8-6.500 11.500S2.500 21.500 3.500 18c.4-1.300 1.300-2.700 2.600-4.100M16.500 4.700l3 .8-.8 3"/></symbol>
-<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.500v14c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2v-14c-3.500 0-6.500.5-8.500 2zM12 6.500v14"/></symbol>
-<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 5.200 3.300 8.100 9 9-5.700.9-8.400 3.800-9 9-.6-5.200-3.300-8.100-9-9 5.700-.9 8.400-3.800 9-9z"/></symbol>
-<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 5H5v14h14v-4M13 4h7v7M20 4l-9 9"/></symbol>
 <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14.500 5-7 7 7 7"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="m9.500 5 7 7-7 7"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.500v15l12.500-7.500z"/></symbol>
 </svg>
 <script type="module" src="js/main.js"></script>
