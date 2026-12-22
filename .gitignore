@@ -3,3 +3,5 @@ data/*.log
 data/*.tmp
 .env
 public/data/version.json
+public/data/tempo.json
+public/data/busca.json

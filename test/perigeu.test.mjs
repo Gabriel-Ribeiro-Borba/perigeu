@@ -10,6 +10,7 @@ import { GLOSSARY, termsIn } from '../public/js/glossary.js';
 import { TAGS } from '../public/js/topics.js';
 import { TAGS as ST } from '../server/themes.mjs';
 import { of, inn, the } from '../public/js/util.js';
+import { toItem } from '../public/js/core/wire.js';
 
 test('decodifica entidades e tira o nome do site', () => {
   assert.equal(decode('S&#xE3;o &amp; &quot;x&quot;'), 'São & "x"');
@@ -50,3 +51,19 @@ test('dados do globo estão completos', () => {
 });
 test('artigos em português', () => { const c = id => COUNTRIES[id]; assert.equal(of(c('BR')), 'do Brasil'); assert.equal(inn(c('US')), 'nos Estados Unidos'); assert.equal(the(c('CU')), 'Cuba'); assert.equal(of(c('CU')), 'de Cuba'); });
 test('glossário encontra termos nas manchetes', () => { assert.ok(GLOSSARY.length >= 40); assert.equal(termsIn('Copom mantém Selic')[0].t, 'Selic'); assert.equal(termsIn('Trump imposes tariffs')[0].t, 'Tarifas'); });
+
+test('postagem de jornal vira notícia, e o que não é notícia fica de fora', () => {
+  const src = { s: 'reuters.com', l: 'en' }, post = (title, extra = {}) => ({ text: title, createdAt: new Date().toISOString(), embed: { external: { uri: 'https://reut.rs/x', title, description: '', thumb: { ref: { $link: 'bafy' } } } }, ...extra });
+  const a = toItem(post('BREAKING: Ukraine and Russia agree to ceasefire talks in Geneva'), 'did:plc:x', 'r1', src, countriesIn);
+  assert.equal(a.k, 'g'); assert.deepEqual(a.c.slice(0, 2), ['UA', 'RU']); assert.ok(!a.t.startsWith('BREAKING')); assert.ok(a.m.includes('did:plc:x/bafy')); assert.equal(a.vivo, 1);
+  assert.equal(toItem(post('Ten best Christmas recipes from Italy to try at home'), 'd', 'r', src, countriesIn), null);
+  assert.equal(toItem(post('Ukraine and Russia agree to ceasefire talks', { reply: {} }), 'd', 'r', src, countriesIn), null);
+  assert.deepEqual(toItem(post('Parliament passes budget bill after long debate on taxes'), 'd', 'r', { ...src, h: 'CA' }, countriesIn).c, ['CA']);
+});
+test('nomes de países em outros idiomas', () => { assert.deepEqual(countriesIn('Deutschland und Frankreich', 'de'), ['DE', 'FR']); assert.deepEqual(countriesIn('日本とロシア', 'ja'), ['JP', 'RU']); assert.deepEqual(countriesIn('Albanese visits Tokyo'), ['JP']); assert.deepEqual(countriesIn('Victoria Villarruel fala'), []); });
+test('assuntos, máquina do tempo e busca', () => {
+  const st = new Store(null), now = 1797950000, f = (n, c, g, d = now - 3000) => ({ i: n, u: 'https://x.com/' + n, t: 'Notícia de teste número ' + n, s: n + '.com', l: 'pt', d, k: 'g', g: [g], w: 20, c: [c], o: 0, e: [] });
+  for (let k = 0; k < 20; k++) { const t = now - k * 86400; st.ingest('s' + k, 'a', t * 1000, { items: [f('a' + k, 'BR', 'guerra', t - 60), ...(k === 3 ? Array.from({ length: 9 }, (_, i) => f('c' + i, 'CU', 'militar', t - 60)) : [f('c' + (20 + k), 'CU', 'militar', t - 60)])] }); }
+  const s = st.subjects(now); assert.ok(s.guerra.n >= 1 && s.guerra.a.length >= 1); const t = st.timeline(now); assert.equal(t.days.length, 20); assert.equal(t.days.find(d => d.top.some(x => x.c === 'CU'))?.d, Math.floor((now - 3 * 86400) / 86400)); assert.ok(st.search(now).length >= 2);
+});
+test('fontes do fio ao vivo têm endereço e idioma', () => { const f = JSON.parse(readFileSync(new URL('../public/data/fontes.json', import.meta.url))); assert.ok(Object.keys(f).length >= 60); for (const [d, x] of Object.entries(f)) { assert.match(d, /^did:/); assert.ok(x.s && x.l); } });

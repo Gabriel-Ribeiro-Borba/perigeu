@@ -2,7 +2,9 @@
 // servidor ao vivo (/api) ou, sem nenhum dos dois, a edição salva em /data.
 const get = async (u, ms = 12000) => { const r = await fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(r.status); return r.json(); };
 export const D = { live: false, auto: false, v: '', world: null, geo: null, byId: {}, flags: null, editorial: null, ai: false };
-export const now = () => D.live ? Date.now() / 1000 : D.world.gen;      // referência dos filtros de tempo
+// referência dos filtros de tempo: agora mesmo, ou a hora da edição quando ela é antiga
+export const now = () => { const t = Date.now() / 1000; return D.live || (D.auto && t - D.world.gen < 21600) ? t : D.world.gen; };
+export const extra = n => { D.x ||= {}; return D.x[n] ||= get(D.live ? `api/${n}` : `data/${n}.json${D.v}`, 30000).catch(e => { delete D.x[n]; throw e; }); };
 const cache = new Map(), packs = new Map();
 // na edição salva, os países vêm em 24 pacotes (ver scripts/snapshot.mjs)
 async function packed(id) { const k = D.geo.list.findIndex(c => c.id === id) % 24; if (!packs.has(k)) packs.set(k, get(`data/c/${k}.json${D.v}`, 30000)); try { return (await packs.get(k))[id]; } catch (e) { packs.delete(k); throw e; } }
@@ -26,7 +28,7 @@ export function listen(cb) {
     let es; const open = () => { es = new EventSource('api/stream'); es.onmessage = async e => { const m = JSON.parse(e.data); if (m.type === 'world') { try { D.world = await get('api/world'); cache.clear(); } catch {} } cb(m); }; }; open();
     document.addEventListener('visibilitychange', () => { if (!document.hidden && es.readyState === 2) open(); });
   } else if (D.auto) {
-    let at = Date.now(); const look = async () => { if (document.hidden) return; at = Date.now(); try { const { gen } = await get(`data/version.json?t=${at}`, 8000); if (gen > D.world.gen) { const w = await get(`data/world.json?v=${gen}`, 25000); D.v = `?v=${gen}`; D.world = w; cache.clear(); packs.clear(); cb({ type: 'world', gen }); } } catch {} };
+    let at = Date.now(); const look = async () => { if (document.hidden) return; at = Date.now(); try { const { gen } = await get(`data/version.json?t=${at}`, 8000); if (gen > D.world.gen) { const w = await get(`data/world.json?v=${gen}`, 25000); D.v = `?v=${gen}`; D.world = w; cache.clear(); packs.clear(); D.x = {}; cb({ type: 'world', gen }); } } catch {} };
     setInterval(look, 120000); document.addEventListener('visibilitychange', () => { if (Date.now() - at > 60000) look(); });
   }
 }

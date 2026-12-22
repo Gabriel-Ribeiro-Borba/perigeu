@@ -168,8 +168,28 @@ export class Store {
     const st = this.stats(now), all = [...this.items.values()];
     const live = all.filter(a => now - a.d < 8 * H && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => (b.d + rank(b) * 60) - (a.d + rank(a) * 60)).slice(0, 90).map(slim);
     const points = all.filter(a => a.p && now - a.d < D).sort((a, b) => rank(b) - rank(a)).slice(0, 1400).map(a => ({ i: a.i, p: a.p, k: a.k, d: a.d, c: a.c[0], t: a.t.slice(0, 120), s: a.s }));
-    return { gen: Math.round(now), slot: this.lastSlot, stats: st, rel: this.relations(now).slice(0, 140), stories: this.worldStories(now), live, points, total24: Object.values(st).reduce((s, x) => s + x.n, 0) };
+    return { gen: Math.round(now), slot: this.lastSlot, tags: this.subjects(now), stats: st, rel: this.relations(now).slice(0, 140), stories: this.worldStories(now), live, points, total24: Object.values(st).reduce((s, x) => s + x.n, 0) };
   }
+  /** Assuntos do dia: quanto cada um rendeu, em que países, e as melhores manchetes. */
+  subjects(now) {
+    const { by } = this.last24(now), o = {}; for (const iso in by) for (const t in by[iso].t) { const x = (o[t] ||= { n: 0, c: {} }), v = Math.round(by[iso].t[t]); if (v) { x.n += v; x.c[iso] = v; } }
+    const rec = [...this.items.values()].filter(a => now - a.d < 1.4 * D && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => rank(b) - rank(a));
+    for (const t in o) { const used = {}, a = []; for (const x of rec) { if (x.g[0] !== t || (used[x.c[0]] = (used[x.c[0]] || 0) + 1) > 2) continue; a.push(slim(x)); if (a.length >= 14) break; } o[t].a = a; o[t].c = Object.fromEntries(Object.entries(o[t].c).sort((x, y) => y[1] - x[1]).slice(0, 60)); }
+    return o;
+  }
+  /** Máquina do tempo: em cada um dos 30 dias, quem foi mais notícia que o próprio normal. */
+  timeline(now = Date.now() / 1000) {
+    const dk = Math.floor(now / D), ds = []; for (let k = dk - 29; k <= dk; k++) if (this.days[k]) ds.push(k);
+    const isos = [...new Set(ds.flatMap(k => Object.keys(this.days[k].c).map(x => x.slice(0, 2))))], R = {}, tot = {}; for (const k of ds) { tot[k] = 0; for (const i of isos) { const r = this.dayRate(k, i); if (r?.n) { (R[i] ||= {})[k] = r; tot[k] += r.n; } } }
+    const mt = ds.reduce((s, k) => s + tot[k], 0) / ds.length, mean = {}; for (const i in R) mean[i] = ds.reduce((s, k) => s + (R[i][k]?.n || 0), 0) / ds.length;
+    const idx = this.index(), out = [];
+    for (const k of ds) { const c = {}, sc = [], f = tot[k] / mt || 1; for (const i in R) { const r = R[i][k]; if (!r || mean[i] < .12) continue; const x = r.n / f / mean[i], lead = r.g >= r.p && r.g >= r.e ? 'g' : r.p >= r.e ? 'p' : 'e'; if (x > 1.15) c[i] = [+Math.min(9, x).toFixed(1), lead]; sc.push([i, x, (x - 1) * Math.log(1 + r.n * 6), lead]); }
+      const top = []; for (const [i, x, , lead] of sc.sort((a, b) => b[2] - a[2])) { if (top.length >= 4 || x < 1.3) break; const a = (idx.get(i) || []).filter(a => Math.floor(a.d / D) === k && a.c[0] === i && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => rank(b) - rank(a))[0]; if (a) top.push({ c: i, r: +x.toFixed(1), k: lead, i: a.i, t: a.t, u: a.u, s: a.s, l: a.l }); }
+      out.push({ d: k, c, top }); }
+    return { gen: Math.round(now), days: out };
+  }
+  /** Índice enxuto para a busca de notícias dos últimos 3 dias. */
+  search(now = Date.now() / 1000, cap = 3500) { return [...this.items.values()].filter(a => now - a.d < 3 * D && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => rank(b) - rank(a)).slice(0, cap).map(a => ({ i: a.i, t: a.t, s: a.s, l: a.l, c: a.c[0], k: a.k, d: a.d, u: a.u })); }
   country(iso, now = Date.now() / 1000, idx) {
     const list = ((idx || this.index()).get(iso) || []), dk = Math.floor(now / D);
     const recent = list.filter(a => now - a.d < 1.6 * D).sort((a, b) => rank(b) - rank(a)).slice(0, 260);
@@ -185,4 +205,4 @@ export class Store {
   save() { if (!this.file) return; const tmp = this.file + '.tmp'; writeFileSync(tmp, gzipSync(JSON.stringify({ v: 1, items: [...this.items.values()], slots: [...this.slots], hours: this.hours, days: this.days, lastSlot: this.lastSlot, updated: this.updated, google: this.google }))); renameSync(tmp, this.file); }
   load() { try { const j = JSON.parse(gunzipSync(readFileSync(this.file))); for (const a of j.items) { if (a.d > j.updated / 1000) a.d = Math.round(j.updated / 1000) - 300; this.items.set(a.i, a); this.titles.set(norm(a.t), a.i); } Object.assign(this, { slots: new Set(j.slots), hours: j.hours, days: j.days, lastSlot: j.lastSlot || {}, updated: j.updated, google: j.google || {} }); } catch (e) { console.error('Memória ilegível, começando do zero:', e.message); } }
 }
-export const slim = a => ({ i: a.i, u: a.u, t: a.t, s: a.s, l: a.l, d: a.d, k: a.k, g: a.g.slice(0, 3), c: a.c, o: a.o, ...(a.n > 1 && { n: a.n }), ...(a.m && { m: a.m }), ...(a.x && { x: a.x.slice(0, 4) }), ...(isTop(a.s) && { top: 1 }) });
+export const slim = a => ({ i: a.i, u: a.u, t: a.t, s: a.s, l: a.l, d: a.d, k: a.k, g: a.g.slice(0, 3), c: a.c, o: a.o, ...(a.n > 1 && { n: a.n }), ...(a.m && { m: a.m }), ...(a.x && { x: a.x.slice(0, 4) }), ...(isTop(a.s) && { top: 1 }), ...(a.vivo && { vivo: 1 }) });

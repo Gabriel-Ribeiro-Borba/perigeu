@@ -8,6 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "fontes": "node scripts/fontes-ao-vivo.mjs",
     "start": "node --max-old-space-size=700 server/index.mjs",
     "coletar": "node --max-old-space-size=4000 scripts/backfill.mjs",
     "edicao": "node scripts/snapshot.mjs",

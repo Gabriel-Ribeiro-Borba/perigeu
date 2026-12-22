@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { Store } from '../server/store.mjs';
 import { backfill } from '../server/ingest.mjs';
 import { feedHealth, pullCountry, pullFeeds } from '../server/rss.mjs';
-import { COUNTRIES } from '../server/geo.mjs';
+import { COUNTRIES, countriesIn } from '../server/geo.mjs';
+import { toItem } from '../public/js/core/wire.js';
 
 const s = new Store(new URL('../data/store.json.gz', import.meta.url).pathname), t0 = Date.now(), antes = s.items.size;
 const tenta = async (nome, f) => { try { console.log(nome + ':', await f()); } catch (e) { console.log(`::warning::${nome} falhou: ${e.message}`); } };
@@ -14,6 +15,14 @@ await tenta('Notícias novas dos feeds', async () => (await pullFeeds(s)).length
 const st = s.stats(), peso = id => (Date.now() - (s.google[id] || 0)) * (1 + Math.log10(1 + (st[id]?.n || 0)));
 const fila = Object.keys(COUNTRIES).sort((a, b) => peso(b) - peso(a)).slice(0, 45); let novas = 0;
 await tenta('Manchetes do Google Notícias', async () => { await Promise.all(Array.from({ length: 3 }, async () => { while (fila.length) { const id = fila.shift(), k = await pullCountry(s, id); if (feedHealth.google?.ok) s.google[id] = Date.now(); novas += k; } })); return novas + (feedHealth.google?.ok ? '' : ` (${feedHealth.google?.err})`); });
+// Fio ao vivo: tudo o que os jornais do Bluesky publicaram desde a última rodada
+await tenta('Notícias do fio ao vivo', () => new Promise((ok, no) => {
+  const src = JSON.parse(readFileSync(new URL('../public/data/fontes.json', import.meta.url))), desde = Math.max(s.google._fio || 0, Date.now() - 20 * 36e5) - 6e4; let n = 0, ult = Date.now(), fim;
+  const ws = new WebSocket(`wss://jetstream2.us-east.bsky.network/subscribe?requireHello=true&cursor=${desde * 1000}`), acaba = () => { clearInterval(fim); s.google._fio = ult; ws.close(); ok(n); }; const t0 = Date.now(); let visto = Date.now();
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'options_update', payload: { wantedCollections: ['app.bsky.feed.post'], wantedDids: Object.keys(src), maxMessageSizeBytes: 15000 } })); ws.onerror = e => no(Error(e.message || 'conexão recusada'));
+  ws.onmessage = e => { const m = JSON.parse(e.data); visto = Date.now(); ult = m.time_us / 1000; if (m.commit?.operation === 'create') { const a = toItem(m.commit.record, m.did, m.commit.rkey, src[m.did], countriesIn); if (a && s.add({ ...a, e: [], w: a.w + 4 })) n++; } if (Date.now() - ult < 8000) acaba(); };
+  fim = setInterval(() => { if (Date.now() - t0 > 75000 || Date.now() - visto > 25000) acaba(); }, 1000);
+}));
 // Câmbio do dia, de um mês e de um ano atrás
 await tenta('Câmbio', async () => {
   const dia = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10), pega = async v => { const r = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${v}/v1/currencies/usd.json`, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error('câmbio ' + r.status); return r.json(); };
@@ -23,6 +32,6 @@ await tenta('Câmbio', async () => {
   writeFileSync(f, JSON.stringify(g)); return a.date;
 });
 if (!s.items.size) { console.error('Nenhuma notícia no acervo; nada para publicar.'); process.exit(1); }
-if (s.items.size !== antes || novas) s.updated = Date.now();
+s.updated = Date.now();
 s.prune(); s.save();
 console.log(`${antes} → ${s.items.size} notícias em ${Math.round((Date.now() - t0) / 1000)} s; GDELT até ${s.lastSlot.a}`, 'fontes:', Object.entries(feedHealth).map(([u, h]) => `${u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 34)} ${h.ok ? 'ok' : h.err}`).join(' | '));

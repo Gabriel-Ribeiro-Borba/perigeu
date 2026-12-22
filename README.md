@@ -6,7 +6,9 @@ Um planeta em 3D no meio das estrelas. Você gira, clica em um país e lê o que
 
 ## Como o site se atualiza
 
-O robô em `.github/workflows/publicar.yml` roda no GitHub a cada 15 minutos: busca notícias, monta os arquivos e publica no GitHub Pages. Quem está com o site aberto recebe a edição nova sem recarregar. O GitHub pode atrasar algumas rodadas em horários cheios.
+**Na hora:** o navegador de cada visitante ouve o canal público do Bluesky (Jetstream) só com 129 jornais verificados, como Reuters, AP, New York Times, O Globo, El País e Le Monde. A notícia aparece no segundo em que o jornal posta. A lista está em `scripts/fontes-ao-vivo.mjs`; o filtro, em `public/js/core/wire.js`.
+
+**A cada 15 minutos:** o robô em `.github/workflows/publicar.yml` roda no GitHub a cada 15 minutos: busca notícias, monta os arquivos e publica no GitHub Pages. Quem está com o site aberto recebe a edição nova sem recarregar. O GitHub pode atrasar algumas rodadas em horários cheios.
 
 Toda mudança enviada para a branch `main` também é publicada, depois de passar nos testes.
 
@@ -45,6 +47,7 @@ O site no GitHub Pages não precisa disto. O servidor serve para atualizar em se
 | Fonte | Frequência | O que traz |
 |---|---|---|
 | [GDELT](https://www.gdeltproject.org) | a cada 15 min | Portais do mundo todo, em dezenas de idiomas, com lugar, tema e tom |
+| Bluesky (Jetstream) | na hora | Postagens de jornais com conta verificada, com foto e link |
 | Feeds de jornais (`server/rss.mjs`) | a cada rodada; com servidor, a cada 2 min | G1, BBC, Folha, Agência Brasil, RFI, DW, ONU News, Al Jazeera, Guardian, El País e outros |
 | Google Notícias | 45 países por rodada; com servidor, quando alguém abre um país | Manchetes em português |
 

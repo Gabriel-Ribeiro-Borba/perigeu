@@ -1,0 +1,23 @@
+// Onde fica? Seis países que estão no noticiário de hoje, para achar no globo sem os nomes.
+import { D } from './data.js'; import { M } from './meu.js'; import { W } from './live.js'; import { varre } from './trad.js';
+import { $, C, esc, flag, icon, num, plural, the, title, tt } from './util.js';
+const el = $('#palco'), N = 6, fic = c => plural(c) ? 'ficam' : 'fica'; let ctx, l, i, pts, erros, espera, vivo = false;
+export const init = c => { ctx = c; }; export const ligado = () => vivo;
+const mix = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+const manchete = id => W.list.find(a => a.c[0] === id) || D.world.stories.find(s => s.c[0] === id) || D.world.live.find(a => a.c[0] === id) || Object.values(D.world.tags || {}).flatMap(t => t.a).find(a => a.c[0] === id);
+const R = Math.PI / 180, km = (a, b) => 6371 * Math.acos(Math.min(1, Math.sin(a[1] * R) * Math.sin(b[1] * R) + Math.cos(a[1] * R) * Math.cos(b[1] * R) * Math.cos((a[0] - b[0]) * R)));
+const rumo = (a, b) => { const y = Math.sin((b[0] - a[0]) * R) * Math.cos(b[1] * R), x = Math.cos(a[1] * R) * Math.sin(b[1] * R) - Math.sin(a[1] * R) * Math.cos(b[1] * R) * Math.cos((b[0] - a[0]) * R); return ['ao norte', 'a nordeste', 'a leste', 'a sudeste', 'ao sul', 'a sudoeste', 'a oeste', 'a noroeste'][Math.round(((Math.atan2(y, x) / R + 360) % 360) / 45) % 8]; };
+export function liga() {
+  const st = D.world.stats, bons = D.geo.list.filter(c => c.area > 24000 && c.id !== 'AQ' && st[c.id]?.n >= 6 && manchete(c.id)), porte = c => Math.log(c.area) + Math.log(st[c.id].n) * 1.3, o = bons.sort((a, b) => porte(b) - porte(a)), t = Math.ceil(o.length / 3); l = [...mix(o.slice(0, t)).slice(0, 2), ...mix(o.slice(t, 2 * t)).slice(0, 3), ...mix(o.slice(2 * t)).slice(0, 1)]; if (l.length < N) l = mix(bons).slice(0, N);
+  vivo = true; i = 0; pts = 0; el.hidden = false; ctx.nomes(false); rodada();
+}
+const cabeca = extra => `<div class="h"><span>${i + 1} de ${l.length}</span><span>${pts} pontos</span><button class="r x" aria-label="Sair do jogo">${icon('x')}</button></div>${extra}`;
+const sair = () => { $('.x', el).onclick = () => ctx.casa(); };
+function rodada() { erros = 0; espera = false; const c = l[i]; el.className = 'jogo'; el.innerHTML = cabeca(`<h2>${flag(c.id)}Onde ${fic(c)} ${esc(the(c))}?</h2><p id="jd">Gire o planeta e clique no país. Você tem três tentativas.</p><div class="ctl"><button class="btn line" id="jx">Pedir uma dica</button></div>`); sair(); $('#jx').onclick = () => { $('#jd').textContent = `Dica: ${fic(c)} na ${c.reg === 'Américas' ? 'América' : c.reg}, e a capital é ${c.cap}.`; $('#jx').remove(); erros = Math.max(erros, 1); }; ctx.pinta({}); ctx.solta(); }
+export function clicou(id, ll) {
+  if (espera || !ll) return; const c = l[i]; if (id === c.id) { const g = [100, 60, 30][Math.min(2, erros)]; pts += g; return fim(`Isso! Mais ${g} pontos.`, true); }
+  erros++; const d = Math.round(km(ll, c.ll) / 50) * 50, onde = `${esc(C(c.id).n)} ${fic(c)} uns ${num(d)} km ${rumo(ll, c.ll)}`; ctx.pinta(id ? { [id]: ['#f0614f', .7] } : {}); if (erros >= 3) return fim(`Era aqui. Você clicou em ${id ? the(C(id)) : 'alto-mar'}.`); $('#jd').innerHTML = `${id ? `Aí é ${esc(the(C(id)))}.` : 'Aí é mar.'} ${onde}. ${erros === 2 ? 'Última tentativa.' : ''}`;
+}
+function fim(msg, certo) { espera = true; const c = l[i], a = manchete(c.id); M.visita(c.id); ctx.mostra(c.id, certo); el.innerHTML = cabeca(`<h2>${flag(c.id)}${esc(msg)}</h2>${a ? `<p>Por que está nas notícias: <b ${tt(a)}>${esc(title(a))}</b></p>` : ''}<div class="ctl"><button class="btn" id="jn">${i + 1 < l.length ? 'Próximo país' : 'Ver resultado'}</button><button class="btn line" id="ja">Abrir ${esc(the(c))}</button></div>`); sair(); varre(el); $('#ja').onclick = () => ctx.pais(c.id); $('#jn').onclick = () => { if (++i < l.length) rodada(); else final(); }; $('#jn').focus({ preventScroll: true }); }
+function final() { i = l.length - 1; const novo = pts > M.recorde; if (novo) M.recorde = pts; el.innerHTML = `<div class="h"><span>Resultado</span><button class="r x" aria-label="Sair do jogo">${icon('x')}</button></div><h2>${pts} de ${l.length * 100} pontos</h2><p>${novo ? 'Seu melhor resultado até agora.' : `Seu recorde é ${M.recorde}.`} Os países mudam conforme o noticiário do dia.</p><div class="ctl"><button class="btn" id="jr">Jogar de novo</button><button class="btn line" id="js">Compartilhar</button></div>`; sair(); $('#jr').onclick = liga; $('#js').onclick = e => ctx.compartilha(`Fiz ${pts} de ${l.length * 100} pontos em "Onde fica?", o jogo de países do Perigeu.`, '', e.target); }
+export function desliga() { if (!vivo) return; vivo = false; el.hidden = true; ctx.nomes(true); }

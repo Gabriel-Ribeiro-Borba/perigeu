@@ -22,3 +22,6 @@ export const lead = st => st ? ['g', 'p', 'e'].reduce((a, b) => (st[b] > st[a] ?
 export const HEX = { g: '#f0614f', p: '#6e93ff', e: '#e0a820' };
 export const join = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a.at(-1);
 export const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const title = x => x.pt || x.t;
+/** Marca uma manchete para a tradução automática do navegador. */
+export const tt = x => `data-tt="${esc(x.i)}" data-tl="${x.pt ? 'pt' : esc(x.l || 'pt')}"`;

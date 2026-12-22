@@ -19,7 +19,7 @@ const lean = o => JSON.stringify(o, (k, v) => k === 'm' && !SITE ? undefined : t
 rmSync(out + 'c', { recursive: true, force: true }); mkdirSync(out + 'c', { recursive: true });
 const all = [...s.items.values()].filter(a => now - a.d < 1.6 * 86400 && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => (isTop(b.s) - isTop(a.s)) * 12 + rank(b) - rank(a));
 writeFileSync(out + 'editorial.json', JSON.stringify({ gen: FEITO, items: editorial.map(({ re, ...e }) => { const seen = new Set(), a = all.filter(x => re.test(x.t) && x.c.some(c => e.c.slice(0, 2).includes(c)) && !seen.has(x.s) && seen.add(x.s)).slice(0, 5).map(x => ({ s: x.s, u: x.u, t: x.t })); if (a.length < 2) console.log('poucas fontes:', e.t, a.length); return { ...e, a }; }) }));
-writeFileSync(out + 'world.json', lean(s.world(now))); let tot = 0;
+writeFileSync(out + 'world.json', lean(s.world(now))); writeFileSync(out + 'tempo.json', lean(s.timeline(now))); writeFileSync(out + 'busca.json', lean(s.search(now))); let tot = 0;
 const N = 24, packs = Array.from({ length: N }, () => []);
 ids.forEach((id, i) => { const j = lean(s.country(id, now, idx)); tot += j.length; packs[i % N].push(`"${id}":${j}`); });
 packs.forEach((p, i) => writeFileSync(`${out}c/${i}.json`, `{${p.join(',\n')}}`));

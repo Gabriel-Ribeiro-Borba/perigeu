@@ -21,7 +21,7 @@ async function countryPage(id, fresh) {
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
-const HEAD = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'content-security-policy': "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" };
+const HEAD = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'content-security-policy': "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' wss://*.bsky.network; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" };
 const files = new Map();
 async function file(path) { const full = normalize(join(ROOT, path)); if (!full.startsWith(ROOT)) return null; const s = await stat(full).catch(() => null); if (!s?.isFile()) return null; const k = files.get(full); if (k && k.m === s.mtimeMs) return k; const b = await readFile(full), ext = extname(full), z = /^\.(html|js|css|json|txt)$/.test(ext); const f = { m: s.mtimeMs, type: MIME[ext] || 'application/octet-stream', z, b: z ? await gzip(b) : b, tag: `"${s.size.toString(36)}-${Math.round(s.mtimeMs).toString(36)}"`, long: /^\.(jpg|png|webp|woff2)$/.test(ext) }; files.set(full, f); return f; }
 const json = (res, code, body, z) => { res.writeHead(code, { ...HEAD, 'content-type': 'application/json', 'cache-control': 'no-store', ...(z && { 'content-encoding': 'gzip' }) }); res.end(z ? body : JSON.stringify(body)); };
@@ -30,6 +30,7 @@ async function body(req) { let s = ''; for await (const c of req) { s += c; if (
 
 async function api(req, res, path, q) {
   if (path === 'world') { if (!worldGz) { dirty = true; await rebuild(); } return json(res, 200, worldGz, true); }
+  if (path === 'tempo' || path === 'busca') { const k = '*' + path, c = pages.get(k); if (c && Date.now() - c.at < 6e5) return json(res, 200, c.b, true); const b = await gzip(JSON.stringify(path === 'tempo' ? store.timeline() : store.search())); pages.set(k, { b, at: Date.now() }); return json(res, 200, b, true); }
   if (path === 'stream') { res.writeHead(200, { ...HEAD, 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' }); res.write('retry: 5000\n\n'); clients.add(res); req.on('close', () => clients.delete(res)); return; }
   const m = path.match(/^country\/([A-Za-z]{2})$/); if (m) { const id = m[1].toUpperCase(); if (!COUNTRIES[id]) return json(res, 404, { error: 'País não encontrado.' }); return json(res, 200, await countryPage(id, q.has('fresh')), true); }
   if (path === 'saude') return json(res, 200, { noticias: store.items.size, ultimoGdelt: store.lastSlot, atualizado: new Date(store.updated).toISOString(), feeds: feedHealth, ia: ia.ligada, conectados: clients.size });
