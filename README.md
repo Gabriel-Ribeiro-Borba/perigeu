@@ -2,6 +2,18 @@
 
 Um planeta em 3D no meio das estrelas. Você gira, clica em um país e lê o que está acontecendo lá em geopolítica, política e economia, com explicações simples, conexões entre países e link para o jornal original.
 
+**Site no ar:** https://gabriel-ribeiro-borba.github.io/perigeu/
+
+## Como o site se atualiza
+
+O robô em `.github/workflows/publicar.yml` roda no GitHub a cada 15 minutos: busca notícias, monta os arquivos e publica no GitHub Pages. Quem está com o site aberto recebe a edição nova sem recarregar. O GitHub pode atrasar algumas rodadas em horários cheios.
+
+Toda mudança enviada para a branch `main` também é publicada, depois de passar nos testes.
+
+- **Ver as rodadas:** aba Actions do repositório.
+- **Ligar o site pela primeira vez:** Settings > Pages > Source: GitHub Actions.
+- **Se parar sozinho:** o GitHub pausa robôs agendados depois de 60 dias sem mudanças no repositório. Qualquer mudança, ou o botão "Enable workflow" na aba Actions, religa.
+
 ## Rodar no seu computador
 
 Precisa do [Node.js](https://nodejs.org) 20 ou mais novo.
@@ -16,9 +28,9 @@ npm start
 
 Abra http://localhost:3000. O servidor já começa com o acervo salvo em `data/` e passa a buscar notícias novas sozinho.
 
-## Colocar no ar
+## Versão com servidor próprio (opcional)
 
-Qualquer hospedagem que rode Node ou Docker serve (Render, Railway, Fly.io, uma VPS). Reserve pelo menos 1 GB de memória. Há um `Dockerfile` pronto. Não use hospedagem só de arquivos estáticos: sem o servidor, o site mostra a última edição salva e não se atualiza.
+O site no GitHub Pages não precisa disto. O servidor serve para atualizar em segundos, buscar no Google Notícias na hora do clique e ligar as explicações por IA. Qualquer hospedagem que rode Node ou Docker serve (Render, Railway, Fly.io, uma VPS). Reserve pelo menos 1 GB de memória. Há um `Dockerfile` pronto.
 
 | Variável | Para que serve |
 |---|---|
@@ -33,8 +45,8 @@ Qualquer hospedagem que rode Node ou Docker serve (Render, Railway, Fly.io, uma 
 | Fonte | Frequência | O que traz |
 |---|---|---|
 | [GDELT](https://www.gdeltproject.org) | a cada 15 min | Portais do mundo todo, em dezenas de idiomas, com lugar, tema e tom |
-| Feeds de jornais (`server/rss.mjs`) | a cada 2 min | G1, BBC, Folha, Agência Brasil, RFI, DW, ONU News, Al Jazeera, Guardian, El País e outros |
-| Google Notícias | quando alguém abre um país | Manchetes em português daquele país |
+| Feeds de jornais (`server/rss.mjs`) | a cada rodada; com servidor, a cada 2 min | G1, BBC, Folha, Agência Brasil, RFI, DW, ONU News, Al Jazeera, Guardian, El País e outros |
+| Google Notícias | 45 países por rodada; com servidor, quando alguém abre um país | Manchetes em português |
 
 O site guarda manchete, link, fonte e horário, nunca o texto da reportagem. Antes de um uso comercial, leia os termos de cada fonte: o RSS do Google Notícias, por exemplo, é oferecido para uso pessoal.
 

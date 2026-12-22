@@ -22,7 +22,7 @@ const kTag = x => `<span class="k ${x.k}">${esc(tag(x.g[0]))}</span>`;
 const pt = x => tr.get(x.i) || x.pt, title = x => pt(x) || x.t;
 const orig = x => pt(x) ? `<p class="orig">Original em ${esc(lang(x.l))}: ${esc(x.t)}</p>` : '';
 const flags = ids => `<div class="flags">${ids.map(i => `<button data-act="go" data-id="${i}">${flag(i)}${esc(C(i).n)}</button>`).join('')}</div>`;
-const pic = x => D.live && x.m ? `<img class="pic" src="${safe(x.m)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+const pic = x => D.auto && x.m ? `<img class="pic" src="${safe(x.m)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
 const gt = u => `https://translate.google.com/translate?sl=auto&tl=pt&u=${encodeURIComponent(u)}`;
 function why(x, story) {
   const T = TAGS[x.g[0]], terms = termsIn([x.t, title(x), ...(x.a || []).map(a => a.t)].join(' ')), src = (x.a || []).slice(story ? 0 : 1), ai = aiX.get(x.i);
@@ -105,7 +105,7 @@ export async function refresh() { if (ctx?.type === 'country' && el.scrollTop < 
 export const stories = () => D.world.stories;
 export function openWorld(k, keep) {
   const open = keep ? ctx.open : new Set(), ed = (D.editorial?.items || []).filter(x => !k || x.k === k), st = D.world.stories.filter(s => !k || s.k === k), live = D.world.live.filter(x => !k || x.k === k), y = el.scrollTop;
-  show(`${band(k ? topic(k) : 'O mundo agora', k ? esc(TOPICS[k].d) : `${num(D.world.total24)} citações de países em notícias das últimas 24 horas`, { k: k || '', row: `<span>${D.live ? 'Atualizado ' + ago(D.world.gen) : 'Edição de ' + when(D.world.gen)}</span>` })}<div class="pad">
+  show(`${band(k ? topic(k) : 'O mundo agora', k ? esc(TOPICS[k].d) : `${num(D.world.total24)} citações de países em notícias das últimas 24 horas`, { k: k || '', row: `<span>${D.auto ? 'Atualizado ' + ago(D.world.gen) : 'Edição de ' + when(D.world.gen)}</span>` })}<div class="pad">
   ${ed.length ? `<section><h3 style="margin-bottom:10px">Para entender o dia</h3><div class="list">${ed.map((x, i) => edi(x, !i)).join('')}</div></section>` : ''}
   ${st.length ? `<section><h3 style="margin-bottom:10px">${ed.length ? 'Mais histórias em vários portais' : 'As histórias que mais circulam'}</h3><div class="list">${st.slice(0, 16).map((s, i) => news(s, { story: 1, first: !i && !ed.length, where: 1, open: open.has(s.i) })).join('')}</div></section>` : ''}
   <section><h3 style="margin-bottom:10px">Chegando agora</h3><div class="list">${live.slice(0, 30).map(x => news(x, { where: 1, open: open.has(x.i) })).join('')}</div></section></div>`, { type: 'world', k, open }); if (keep) el.scrollTop = y;
@@ -123,7 +123,7 @@ export function openBlocs(id) {
 function blocNews(b) { const s = new Set(b.c), l = D.world.stories.filter(x => x.c.filter(c => s.has(c)).length >= Math.min(2, x.c.length)).slice(0, 6); return l.length ? `<section><h3 style="margin-bottom:10px">Histórias que envolvem o grupo</h3><div class="list">${l.map(x => news(x, { story: 1, where: 1 })).join('')}</div></section>` : ''; }
 export function openGloss() {
   show(`${band('Entenda os termos', 'O que as palavras das manchetes querem dizer, sem economês nem diplomatês.')}<div class="pad"><input class="field" id="gq" type="search" placeholder="Buscar termo" aria-label="Buscar termo"><dl class="gl" id="gl" style="margin:0"></dl>
-  <section class="note"><h3 style="color:var(--ink)">De onde vêm as notícias</h3><p>As manchetes vêm do <a href="https://www.gdeltproject.org" target="_blank" rel="noopener">Projeto GDELT</a>, que acompanha portais do mundo todo em dezenas de idiomas a cada 15 minutos${D.live ? ', e de feeds de jornais e do Google Notícias' : ''}. O texto completo fica sempre no site de quem publicou.</p><p>Editoria, assunto, tom e conexões são calculados por computador e podem errar. Aparecer junto na mesma notícia não significa que um país causou algo no outro.</p><p>Fronteiras: Natural Earth, com a Crimeia como parte da Ucrânia, conforme as resoluções da ONU. Mapas do planeta: Solar System Scope (CC BY 4.0) e NASA. Estrelas: catálogo d3-celestial. Indicadores: Banco Mundial (CC BY 4.0).</p></section></div>`, { type: 'gloss' });
+  <section class="note"><h3 style="color:var(--ink)">De onde vêm as notícias</h3><p>As manchetes vêm do <a href="https://www.gdeltproject.org" target="_blank" rel="noopener">Projeto GDELT</a>, que acompanha portais do mundo todo em dezenas de idiomas a cada 15 minutos${D.auto ? ', e de feeds de jornais e do Google Notícias' : ''}. O texto completo fica sempre no site de quem publicou.</p><p>Editoria, assunto, tom e conexões são calculados por computador e podem errar. Aparecer junto na mesma notícia não significa que um país causou algo no outro.</p><p>Fronteiras: Natural Earth, com a Crimeia como parte da Ucrânia, conforme as resoluções da ONU. Mapas do planeta: Solar System Scope (CC BY 4.0) e NASA. Estrelas: catálogo d3-celestial. Indicadores: Banco Mundial (CC BY 4.0).</p></section></div>`, { type: 'gloss' });
   const put = q => { const f = fold(q), l = GLOSSARY.filter(g => fold(g.t + ' ' + g.d).includes(f)); $('#gl').innerHTML = l.map(g => `<div class="${g.k}"><dt>${esc(g.t)}</dt><dd>${esc(g.d)}</dd></div>`).join('') || '<p class="small" style="padding:14px 0">Esse termo ainda não está no glossário.</p>'; }; put(''); $('#gq').oninput = e => put(e.target.value);
 }
 

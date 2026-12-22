@@ -2,3 +2,4 @@ node_modules
 data/*.log
 data/*.tmp
 .env
+public/data/version.json

@@ -4,12 +4,18 @@
   "private": true,
   "description": "Um planeta em 3D onde cada país abre as notícias de geopolítica, política e economia do momento.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node --max-old-space-size=700 server/index.mjs",
     "coletar": "node --max-old-space-size=4000 scripts/backfill.mjs",
     "edicao": "node scripts/snapshot.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "geo": "node scripts/build-geo.mjs",
+    "site": "node scripts/atualizar.mjs && node scripts/snapshot.mjs --site"
   },
-  "optionalDependencies": { "@anthropic-ai/sdk": "^1.24.0" }
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "^1.24.0"
+  }
 }

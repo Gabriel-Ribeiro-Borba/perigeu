@@ -20,7 +20,7 @@ const inc = (o, k, v = 1) => { o[k] = (o[k] || 0) + v; };
 export class Store {
   constructor(file) {
     this.file = file; this.items = new Map(); this.titles = new Map(); this.slots = new Set();
-    this.hours = {}; this.days = {}; this.updated = 0; this.lastSlot = {};
+    this.hours = {}; this.days = {}; this.updated = 0; this.lastSlot = {}; this.google = {};
     if (file && existsSync(file)) this.load();
   }
   add(a) {
@@ -67,7 +67,7 @@ export class Store {
     const hk = Math.floor(now / H), dk = Math.floor(now / D);
     for (const k in this.hours) if (hk - k > 74) delete this.hours[k];
     for (const k in this.days) if (dk - k > 32) delete this.days[k];
-    this.slots = new Set([...this.slots].sort().slice(-1500));
+    this.slots = new Set([...this.slots].sort().slice(-9000));
   }
   index() {
     const m = new Map();
@@ -182,7 +182,7 @@ export class Store {
     const src = {}; for (const a of list) if (now - a.d < 7 * D && a.c[0] === iso) inc(src, a.s);
     return { iso, gen: Math.round(now), stat: this.stats(now)[iso] || null, sources: new Set(recent.flatMap(a => [a.s, ...(a.x || []).map(x => x.s)])).size, stories, items: pick.sort((a, b) => b.d - a.d).map(slim), daily, rel, src: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]) };
   }
-  save() { if (!this.file) return; const tmp = this.file + '.tmp'; writeFileSync(tmp, gzipSync(JSON.stringify({ v: 1, items: [...this.items.values()], slots: [...this.slots], hours: this.hours, days: this.days, lastSlot: this.lastSlot, updated: this.updated }))); renameSync(tmp, this.file); }
-  load() { try { const j = JSON.parse(gunzipSync(readFileSync(this.file))); for (const a of j.items) { if (a.d > j.updated / 1000) a.d = Math.round(j.updated / 1000) - 300; this.items.set(a.i, a); this.titles.set(norm(a.t), a.i); } Object.assign(this, { slots: new Set(j.slots), hours: j.hours, days: j.days, lastSlot: j.lastSlot || {}, updated: j.updated }); } catch (e) { console.error('Memória ilegível, começando do zero:', e.message); } }
+  save() { if (!this.file) return; const tmp = this.file + '.tmp'; writeFileSync(tmp, gzipSync(JSON.stringify({ v: 1, items: [...this.items.values()], slots: [...this.slots], hours: this.hours, days: this.days, lastSlot: this.lastSlot, updated: this.updated, google: this.google }))); renameSync(tmp, this.file); }
+  load() { try { const j = JSON.parse(gunzipSync(readFileSync(this.file))); for (const a of j.items) { if (a.d > j.updated / 1000) a.d = Math.round(j.updated / 1000) - 300; this.items.set(a.i, a); this.titles.set(norm(a.t), a.i); } Object.assign(this, { slots: new Set(j.slots), hours: j.hours, days: j.days, lastSlot: j.lastSlot || {}, updated: j.updated, google: j.google || {} }); } catch (e) { console.error('Memória ilegível, começando do zero:', e.message); } }
 }
 export const slim = a => ({ i: a.i, u: a.u, t: a.t, s: a.s, l: a.l, d: a.d, k: a.k, g: a.g.slice(0, 3), c: a.c, o: a.o, ...(a.n > 1 && { n: a.n }), ...(a.m && { m: a.m }), ...(a.x && { x: a.x.slice(0, 4) }), ...(isTop(a.s) && { top: 1 }) });
