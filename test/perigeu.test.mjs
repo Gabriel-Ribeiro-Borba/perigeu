@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { classify, cleanTitle, decode } from '../server/classify.mjs';
+import { countriesIn, COUNTRIES } from '../server/geo.mjs';
+import { parseRss } from '../server/rss.mjs';
+import { Store } from '../server/store.mjs';
+import { plan } from '../server/ingest.mjs';
+import { GLOSSARY, termsIn } from '../public/js/glossary.js';
+import { TAGS } from '../public/js/topics.js';
+import { TAGS as ST } from '../server/themes.mjs';
+import { of, inn, the } from '../public/js/util.js';
+
+test('decodifica entidades e tira o nome do site', () => {
+  assert.equal(decode('S&#xE3;o &amp; &quot;x&quot;'), 'São & "x"');
+  assert.equal(cleanTitle('Congresso aprova reforma tributária em segundo turno | Portal X', 'portalx.com'), 'Congresso aprova reforma tributária em segundo turno');
+  assert.equal(cleanTitle('Economia da China deve penar em 2027 - 21/12/2026 - Economia', 'uol.com.br'), 'Economia da China deve penar em 2027');
+  assert.equal(cleanTitle('Reino Unido - França: acordo sobre pesca sai do papel', 'x.com'), 'Reino Unido - França: acordo sobre pesca sai do papel');
+});
+test('separa as três editorias e descarta o resto', () => {
+  assert.equal(classify('Banco Central sobe juros para conter inflação').k, 'e');
+  assert.equal(classify('Senado aprova projeto de lei e envia ao presidente').k, 'p');
+  assert.equal(classify('Ceasefire talks collapse as airstrikes resume').k, 'g');
+  assert.equal(classify('Flamengo vence no futebol com gol no fim'), null);
+  assert.equal(classify('Confira dez receitas fáceis para a ceia'), null);
+});
+test('reconhece países em português, inglês e espanhol', () => {
+  assert.deepEqual(countriesIn('Brasil e Argentina fecham acordo com a China'), ['BR', 'AR', 'CN']);
+  assert.ok(countriesIn('Ukrainian drones hit Russian refinery').includes('UA') && countriesIn('Ukrainian drones hit Russian refinery').includes('RU'));
+  assert.deepEqual(countriesIn('Níger expulsa embaixador'), ['NE']); assert.deepEqual(countriesIn('Nigéria reage'), ['NG']);
+  assert.deepEqual(countriesIn('Ceia de Natal com peru assado sai mais cara'), []);
+});
+test('lê RSS e Atom', () => {
+  const r = parseRss(`<rss><item><title><![CDATA[Título & cia - G1]]></title><link>https://a.com/1</link><pubDate>Tue, 22 Dec 2026 12:00:00 GMT</pubDate><source url="https://g1.globo.com">G1</source></item></rss>`);
+  assert.equal(r.length, 1); assert.equal(r[0].link, 'https://a.com/1'); assert.equal(r[0].source, 'https://g1.globo.com'); assert.ok(r[0].date > 0);
+  assert.equal(parseRss('<feed><entry><title>Oi</title><link href="https://b.com/2"/><updated>2026-12-22T00:00:00Z</updated></entry></feed>')[0].link, 'https://b.com/2');
+});
+const mk = (i, t, l, c, e, s) => ({ i, u: 'https://' + s + '/' + i, t, s, l, d: 1797950000, k: 'g', g: ['guerra'], w: 20, c, o: -2, e });
+test('junta o mesmo fato em idiomas diferentes e separa fatos distintos', () => {
+  const st = new Store(null), noise = Array.from({ length: 40 }, (_, i) => mk('n' + i, `Assunto número${i} totalmente avulso${i} palavra${i}`, 'pt', ['BR'], ['pessoa fulano' + i], 's' + i));
+  const list = [mk('a', 'Zelensky afirma que míssil Neptuno atingiu Kerch', 'pt', ['UA', 'RU'], ['volodymyr zelensky'], 'x.com'), mk('b', 'Zelensky claims Neptune missile hit Kerch', 'en', ['UA', 'RU'], ['volodymyr zelensky'], 'y.com'), mk('c', 'Milei anuncia plano para Mendoza', 'es', ['AR'], ['javier milei'], 'z.com'), ...noise];
+  const cl = st.cluster(list), of = i => cl.find(c => c.some(a => a.i === i)); assert.equal(of('a'), of('b')); assert.notEqual(of('a'), of('c'));
+});
+test('manchete repetida vira contagem de portais', () => { const st = new Store(null); st.add(mk('1', 'Mesmo título em dois portais diferentes', 'pt', ['BR'], [], 'a.com')); assert.equal(st.add(mk('2', 'Mesmo título em dois portais diferentes', 'pt', ['BR'], [], 'b.com')), null); assert.equal([...st.items.values()][0].n, 2); });
+test('histórico cobre 30 dias sem repetir arquivo', () => { const p = plan(Date.UTC(2026, 11, 22, 15, 0)); assert.equal(new Set(p).size, p.length); assert.ok((Math.max(...p) - Math.min(...p)) / 864e5 > 27); });
+test('dados do globo estão completos', () => {
+  const g = JSON.parse(readFileSync(new URL('../public/data/countries.json', import.meta.url))), sh = JSON.parse(readFileSync(new URL('../public/data/shapes.json', import.meta.url)));
+  assert.ok(g.list.length >= 200); for (const c of g.list) { assert.ok(c.nota.length > 60, c.id); assert.ok(Math.abs(c.ll[1]) <= 90); } for (const b of g.blocs) for (const c of b.c) assert.ok(COUNTRIES[c], b.id + c);
+  assert.ok(sh.UA && sh.RU && !sh['-99']); assert.deepEqual(Object.keys(TAGS).sort(), Object.keys(ST).sort());
+});
+test('artigos em português', () => { const c = id => COUNTRIES[id]; assert.equal(of(c('BR')), 'do Brasil'); assert.equal(inn(c('US')), 'nos Estados Unidos'); assert.equal(the(c('CU')), 'Cuba'); assert.equal(of(c('CU')), 'de Cuba'); });
+test('glossário encontra termos nas manchetes', () => { assert.ok(GLOSSARY.length >= 40); assert.equal(termsIn('Copom mantém Selic')[0].t, 'Selic'); assert.equal(termsIn('Trump imposes tariffs')[0].t, 'Tarifas'); });
