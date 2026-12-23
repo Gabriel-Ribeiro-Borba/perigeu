@@ -19,13 +19,14 @@ Um atlas vivo de notícias. Você gira o planeta, clica em um país e lê o que 
 
 **Na hora:** o navegador de cada visitante ouve o canal público do Bluesky (Jetstream) só com 129 jornais verificados, como Reuters, AP, New York Times, O Globo, El País e Le Monde. A notícia aparece no segundo em que o jornal posta. A lista está em `scripts/fontes-ao-vivo.mjs`; o filtro, em `public/js/core/wire.js`. Se um dos quatro servidores do canal ficar mudo, a página passa sozinha para o seguinte.
 
-**A cada 15 minutos:** o robô em `.github/workflows/publicar.yml` roda no GitHub a cada 15 minutos: busca notícias, monta os arquivos e publica no GitHub Pages. Quem está com o site aberto recebe a edição nova sem recarregar. O GitHub pode atrasar algumas rodadas em horários cheios.
+**A cada 15 minutos, mais ou menos:** o robô em `.github/workflows/publicar.yml` busca notícias, monta os arquivos e publica no GitHub Pages. Ao terminar, ele espera 13 minutos e chama a si mesmo de novo, porque o agendamento do GitHub não vinha disparando. Quem está com o site aberto recebe a edição nova sem recarregar.
 
 Toda mudança enviada para a branch `main` também é publicada, depois de passar nos testes.
 
 - **Ver as rodadas:** aba Actions do repositório.
 - **Ligar o site pela primeira vez:** Settings > Pages > Source: GitHub Actions.
-- **Se parar sozinho:** o GitHub pausa robôs agendados depois de 60 dias sem mudanças no repositório. Qualquer mudança, ou o botão "Enable workflow" na aba Actions, religa.
+- **Desligar o robô:** aba Actions > Publicar > botão "..." > Disable workflow.
+- **Religar, ou se parar sozinho:** Enable workflow (se aparecer) e depois Run workflow. Qualquer mudança enviada para a `main` também religa.
 
 ## Rodar no seu computador
 

@@ -43,6 +43,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 
 ## Cuidados
 
+- O robô anda em cadeia, com autorização do dono (23/12/2026): a tarefa `proxima` de `publicar.yml` espera 13 minutos e chama a rodada seguinte. Todo envio para a `main` reinicia a cadeia. Se o site ficar mais de 30 minutos sem edição nova, veja a aba Actions; um envio ou o botão Run workflow religa.
 - O horário do robô (`cron`) precisa ser gravado pela conta do dono do repositório; quando outra conta grava, o GitHub não dispara. Só mexa nele com autorização do dono.
 - O site tem três modos, escolhidos em `public/js/data.js`: publicado (existe `data/version.json`), com servidor (`/api`) e edição salva. Não envie `public/data/version.json` para o repositório; o robô o cria.
 - `public/data/c`, `world.json` e `editorial.json` do repositório são só uma edição de reserva. O robô gera os novos a cada rodada, então não é preciso atualizá-los.

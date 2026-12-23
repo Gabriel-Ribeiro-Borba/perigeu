@@ -1,5 +1,7 @@
 # Busca notícias, monta o site e publica no GitHub Pages.
-# Roda a cada 15 minutos e sempre que algo muda na main.
+# Roda sempre que algo muda na main e, depois de cada rodada, chama a próxima (tarefa "proxima", no fim),
+# porque o horário agendado abaixo não vinha disparando. Fica sempre uma única sequência ativa.
+# Para desligar: aba Actions > Publicar > "..." > Disable workflow. Para religar: Enable workflow e Run workflow.
 name: Publicar
 
 on:
@@ -14,12 +16,11 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   publicar:
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 14
     environment:
@@ -78,3 +79,28 @@ jobs:
       - id: deploy
         if: steps.pages.outputs.ligado
         uses: actions/deploy-pages@v5
+
+  # Espera e chama a rodada seguinte. Uma espera nova cancela a anterior, então envios seguidos não criam sequências paralelas.
+  proxima:
+    needs: publicar
+    if: always() && needs.publicar.result != 'cancelled' && github.ref == 'refs/heads/main' && github.repository == 'Gabriel-Ribeiro-Borba/perigeu'
+    concurrency:
+      group: proxima
+      cancel-in-progress: true
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    permissions:
+      actions: write
+    steps:
+      - name: Esperar 13 minutos
+        run: sleep 780
+      - name: Chamar a próxima rodada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for espera in 5 15 30 0; do
+            gh workflow run publicar.yml --repo "$GITHUB_REPOSITORY" --ref main && exit 0
+            sleep "$espera"
+          done
+          echo "::error::Não consegui chamar a próxima rodada."
+          exit 1
