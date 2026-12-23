@@ -2,7 +2,6 @@
 import { barras, conta, procura } from './arquivo.js';
 import { D } from './data.js';
 import { I, t } from './i18n.js';
-import { sugestoes } from './pesquisa.js';
 import { varre } from './trad.js';
 import { acoes, app, cabecalho, curta, el, est, mostra, paises, resumoIA, textoIA } from './folha.js';
 import { $, C, esc, fold, join, leio, num, safe, tag } from './util.js';
@@ -33,7 +32,7 @@ async function gera(q) {
   await Promise.allSettled([parteWiki, parteNoticias]); if (vivo()) $('.dossie', el).setAttribute('aria-busy', 'false');
 }
 export function pagina(x) {
-  mostra(cabecalho(t('n.entenda'), t('en.d')) + `<div class="pag corpo"><form class="buscao" id="ef" role="search"><label class="oculto" for="eq">${t('en.rotulo')}</label><input id="eq" type="search" placeholder="${t('en.ex')}" autocomplete="off" enterkeyhint="search"><button class="bt cheio">${t('en.gerar')}</button></form><div id="er"><section><h4>${t('en.sugere')}</h4><div class="paises">${[...t('en.temas').split('|'), ...sugestoes().slice(0, 5)].map(s => `<button data-act="ens" data-x="${esc(s)}">${esc(s)}</button>`).join('')}</div></section></div><p class="small" style="margin-top:26px">${t('en.nota')}</p></div>`, { tipo: 'entenda' });
+  mostra(cabecalho(t('n.entenda'), t('en.d')) + `<div class="pag corpo"><form class="buscao" id="ef" role="search"><label class="oculto" for="eq">${t('en.rotulo')}</label><input id="eq" type="search" placeholder="${t('en.ex')}" autocomplete="off" enterkeyhint="search"><button class="bt cheio">${t('en.gerar')}</button></form><div id="er"></div><p class="small" style="margin-top:26px">${t('en.nota')}</p></div>`, { tipo: 'entenda' });
   $('#ef', el).onsubmit = e => { e.preventDefault(); gera($('#eq', el).value); $('#eq', el).blur(); }; if (x) gera(x); else if (innerWidth > 820) $('#eq', el).focus();
 }
 Object.assign(acoes, { ens: b => { el.scrollTop = 0; gera(b.dataset.x); } });

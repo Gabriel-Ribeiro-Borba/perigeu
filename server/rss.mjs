@@ -46,12 +46,6 @@ en|bbc.com|https://feeds.bbci.co.uk/news/health/rss.xml|GB
 en|bbc.com|https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml|GB
 en|bbc.com|https://feeds.bbci.co.uk/sport/rss.xml|GB
 en|aljazeera.com|https://www.aljazeera.com/xml/rss/all.xml|
-en|theguardian.com|https://www.theguardian.com/world/rss|
-en|theguardian.com|https://www.theguardian.com/sport/rss|GB
-en|theguardian.com|https://www.theguardian.com/technology/rss|GB
-en|theguardian.com|https://www.theguardian.com/environment/rss|GB
-en|theguardian.com|https://www.theguardian.com/culture/rss|GB
-en|theguardian.com|https://www.theguardian.com/science/rss|GB
 en|nytimes.com|https://rss.nytimes.com/services/xml/rss/nyt/World.xml|
 en|nytimes.com|https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml|US
 en|nytimes.com|https://rss.nytimes.com/services/xml/rss/nyt/Science.xml|US
@@ -78,9 +72,7 @@ en|dawn.com|https://www.dawn.com/feeds/home|PK
 en|en.yna.co.kr|https://en.yna.co.kr/RSS/news.xml|KR
 en|allafrica.com|https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf|
 en|premiumtimesng.com|https://www.premiumtimesng.com/feed|NG
-en|news24.com|https://feeds.24.com/articles/news24/World/rss|ZA
 en|middleeasteye.net|https://www.middleeasteye.net/rss|
-en|timesofisrael.com|https://www.timesofisrael.com/feed/|IL
 en|aa.com.tr|https://www.aa.com.tr/en/rss/default?cat=live|TR
 en|kyivindependent.com|https://kyivindependent.com/news-archive/rss/|UA
 en|themoscowtimes.com|https://www.themoscowtimes.com/rss/news|RU
@@ -138,7 +130,7 @@ export function parseRss(xml) {
     title: pick(x, 'title'), link: pick(x, 'link') || (x.match(/<link[^>]*href="([^"]+)"/i)?.[1] || ''), source: x.match(/<source[^>]*url="([^"]+)"/i)?.[1] || '', sourceName: pick(x, 'source'),
     date: Date.parse(pick(x, 'pubDate') || pick(x, 'dc:date') || pick(x, 'published') || pick(x, 'updated')), img: x.match(/<(?:media:content|media:thumbnail|enclosure)[^>]*url="(https:[^"]+?\.(?:jpe?g|png|webp)[^"]*)"/i)?.[1], desc: pick(x, 'description').replace(/<[^>]+>/g, ' ').slice(0, 400) }));
 }
-async function xml(u, ms = 9000) { const r = await fetch(u, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, text/xml' }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(`${r.status} ${new URL(u).host}`); return r.text(); }
+async function xml(u, ms = 9000) { const r = await fetch(u, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, text/xml, */*;q=0.5' }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(`${r.status} ${new URL(u).host}`); return r.text(); }
 
 const SOCIAL = /(instagram|facebook|youtube|tiktok|twitter|x|linkedin|threads|reddit)\.(com|net)$|cob\.org\.br/i;
 function toItem(r, l, s, home, dica) {
