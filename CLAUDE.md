@@ -64,6 +64,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - Os servidores do Bluesky às vezes aceitam a conexão e não mandam nada; `live.js` e `atualizar.mjs` trocam de servidor sozinhos. Mantenha essa troca.
 - As notícias de cada assunto ficam em `temas.json`, que chega depois da abertura; página nova que use `D.world.tags[x].a` precisa entrar na lista de espera em `app.vai()` (`main.js`).
 - A primeira página abre no modo essencial; o completo fica a um toque (`M.cfg('capa')`).
+- O globo economiza: para quando a página o cobre inteiro, desenha pouco quando ninguém mexe e baixa a qualidade sozinho em aparelho lento (`nivel` em `globe.js`). Animação nova precisa entrar em `mexendo()` se exigir velocidade máxima.
 - No endereço, `#br` abre um país e `#capa` uma página. Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.
 - Todo texto vindo de fora (manchetes, nomes de sites) passa por `esc()` e todo link por `safe()` antes de virar HTML.

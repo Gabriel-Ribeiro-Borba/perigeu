@@ -43,8 +43,10 @@ vec3 surface(vec2 uv, vec3 n, vec3 view, float boost){
   c+=vec3(.95,.36,.12)*.11*(1.-water*.65)*exp(-pow((ndl-.01)*14.,2.));
   return c; }`;
 
-export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, onProgress, lowPower, calma }) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, onProgress, lowPower, calma, leve }) {
+  // nível de economia: 0 completo, 1 e 2 menos pontos na tela, 3 sem nuvens nem auroras. Sobe sozinho se o aparelho engasgar e fica lembrado; a cada visita tenta um nível melhor.
+  let nivel = leve ? 3 : 0; try { if (!leve) nivel = Math.max(0, Math.min(3, +localStorage.getItem('perigeu:nivel') || 0) - 1); } catch {} if (nivel > 1) lowPower = true;
+  const renderer = new T.WebGLRenderer({ canvas, antialias: nivel < 2, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.setClearColor(0x060708, 1);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(35, 1, .01, 200);
   const still = calma ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -264,24 +266,31 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   const want = new Float32Array(1024), have = new Float32Array(1024); let idIndex = {};
   function setIds(list) { idIndex = {}; list.forEach((id, i) => { if (id) (idIndex[id] ||= []).push(i + 1); }); }
   function paint(map) { want.fill(0); const c = new T.Color(); for (const id in map) { const [hex, a] = map[id]; c.set(hex); for (const k of idIndex[id] || []) want.set([c.r * 255, c.g * 255, c.b * 255, a * 255], k * 4); } for (let k = 0; k < 256; k++) if (have[k * 4 + 3] < 1 && want[k * 4 + 3]) have.set(want.subarray(k * 4, k * 4 + 3), k * 4); }
-  let hov = 0;
+  let hov = 0, pintou = true;
 
-  let last = performance.now(), acc = 0, frames = 0, dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 2), dimT = 0, cloudT = .9, needleT = 1, paused = false;
-  function resize() { W = canvas.clientWidth || innerWidth; HH = canvas.clientHeight || innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = W < HH ? 35 * Math.min(1.55, HH / W * .78) : 35; cam.updateProjectionMatrix(); sky.userData.px.value = dpr; }
+  let last = performance.now(), acc = 0, frames = 0, dpr = 1, lentas = 0, boas = 0, ultimo = 0, dimT = 0, cloudT = .9, needleT = 1, paused = false;
+  const mexendo = () => ptr.size || fly || Math.abs(vel.x) + Math.abs(vel.y) > .002 || idle < .35 || (lifted && lifted.userData.t < 1) || dying.length || Math.abs(oxT - view.ox) + Math.abs(oyT - view.oy) > .002 || pintando;
+  let pintando = true; const economiza = () => { if (nivel >= 3 || leve) return; nivel++; lentas = 0; try { localStorage.setItem('perigeu:nivel', nivel); } catch {} resize(); };
+  function resize() { W = canvas.clientWidth || innerWidth; HH = canvas.clientHeight || innerHeight; { const teto = [3e6, 1.7e6, 1.1e6, 8e5][nivel]; dpr = Math.max(.5, Math.min([2, 1.25, .85, .65][nivel], devicePixelRatio || 1, small ? 1.5 : 2, Math.sqrt(teto / (W * HH)))); clouds.visible = nivel < 3; } renderer.setPixelRatio(dpr); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = W < HH ? 35 * Math.min(1.55, HH / W * .78) : 35; cam.updateProjectionMatrix(); sky.userData.px.value = dpr; }
   new ResizeObserver(resize).observe(canvas); resize();
   function frame(now) {
-    requestAnimationFrame(frame); if (paused) return; const real = Math.max(0, Math.min(.3, (now - last) / 1000)), dt = Math.min(.05, real); last = now; acc += dt; frames++;
-    if (acc > 2.5) { const fps = frames / acc; if (fps < 26 && dpr > 1) { dpr = Math.max(1, dpr - .4); resize(); } acc = frames = 0; heavens(); }
+    requestAnimationFrame(frame); if (paused) return;
+    // parado, desenha poucas vezes por segundo; girando devagar, 30; quando a pessoa mexe, tudo o que o aparelho der
+    const ativo = mexendo(), passo = ativo ? 0 : nivel > 2 ? 250 : spin || pulses.some(p => p.t < 1) ? (nivel > 1 ? 45 : 30) : 125; if (now - ultimo < passo) return; const intervalo = now - ultimo; ultimo = now;
+    if (intervalo < 700) { if (intervalo > passo + 36) { boas = 0; if (++lentas > 30) economiza(); } else if (++boas > 90) boas = lentas = 0; }
+    const real = Math.max(0, Math.min(.3, (now - last) / 1000)), dt = Math.min(.05, real); last = now; acc += dt; frames++;
+    if (acc > 2.5) { acc = frames = 0; heavens(); }
     if (fly) { fly.t = Math.min(1, fly.t + real * 1000 / fly.ms); const k = ease(fly.t), { from: a, to: b } = fly; view.lon = a.lon + (b.lon - a.lon) * k; view.lat = a.lat + (b.lat - a.lat) * k; view.tilt = a.tilt + (b.tilt - a.tilt) * k; view.d = Math.exp(Math.log(a.d) + (Math.log(b.d) - Math.log(a.d)) * k) + Math.sin(Math.PI * k) * fly.hop; if (fly.t >= 1) fly = null; }
     else if (!ptr.size) { view.lon += vel.x; view.lat = Math.max(-82, Math.min(82, view.lat + vel.y)); vel.x *= .93; vel.y *= .93; idle += dt; if (spin && idle > 1.2 && view.d > 2.2 && !api.selected) view.lon += dt * 1.5 * Math.min(1, (idle - 1.2) / 2); }
     const s = 1 - Math.exp(-real * 6); view.ox += (oxT - view.ox) * s; view.oy += (oyT - view.oy) * s; earthMat.uniforms.uDim.value += (dimT - earthMat.uniforms.uDim.value) * s; cloudMat.uniforms.uOp.value += (cloudT * Math.min(1, Math.max(.12, (view.d - 1.25) * .9)) - cloudMat.uniforms.uOp.value) * s; needles.material.uniforms.uOp.value += (needleT - needles.material.uniforms.uOp.value) * s;
-    let ch = false; for (let i = 0; i < 1024; i++) { const d = want[i] - have[i]; if (Math.abs(d) > .4) { have[i] += d * s; ch = true; } } hov = hoverId;
-    for (let i = 0; i < 1024; i++) lut[i] = have[i]; if (hov && hov !== api.selected) for (const k of idIndex[hov] || []) { const a = lut[k * 4 + 3], q = k * 4; if (a < 60) { lut[q] = 190; lut[q + 1] = 215; lut[q + 2] = 255; lut[q + 3] = 95; } else { lut[q + 3] = Math.min(255, a + 45); } } lutT.needsUpdate = true;
+    let ch = false; for (let i = 0; i < 1024; i++) { const d = want[i] - have[i]; if (Math.abs(d) > .4) { have[i] += d * s; ch = true; } } pintando = ch; if (hov !== hoverId) ch = true; hov = hoverId;
+    if (ch || pintou) { pintou = ch;
+    for (let i = 0; i < 1024; i++) lut[i] = have[i]; if (hov && hov !== api.selected) for (const k of idIndex[hov] || []) { const a = lut[k * 4 + 3], q = k * 4; if (a < 60) { lut[q] = 190; lut[q + 1] = 215; lut[q + 2] = 255; lut[q + 3] = 95; } else { lut[q + 3] = Math.min(255, a + 45); } } lutT.needsUpdate = true; }
     if (lifted && lifted.userData.t < 1) { const u = lifted.userData; u.t = Math.min(1, u.t + real / (still ? .01 : 1.1)); const k = 1 - (1 - u.t) ** 3; u.U.uLift.value = .0016 + u.h * k; }
     for (let i = dying.length; i--;) { const g = dying[i], u = g.userData; u.t -= real * 2.6; u.U.uLift.value = .0016 + u.h * Math.max(0, u.t) ** 2; if (u.t <= 0) { scene.remove(g); g.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); u.mask.dispose(); dying.splice(i, 1); } }
     near.value = Math.max(.14, Math.min(1, (view.d - 1) / 2.1)); arcTime.value = needles.material.uniforms.uTime.value = now / 1000; cloudMat.uniforms.uShift.value = still ? 0 : -now / 1000 * .00016; const z = Math.min(1, 1.6 / view.d); coastM.opacity = .2 + z * .3; borderM.opacity = .2 + z * .42;
-    auroraU.uT.value = still ? 0 : now / 1000; meteors(real); drawPulses(real); place(); renderer.render(scene, cam); if (pins.size) drawPins(); if (frames % 2 === 0 || real > .04) drawLabels();
+    auroraU.uT.value = still ? 0 : now / 1000; meteors(real); drawPulses(real); place(); renderer.render(scene, cam); if (pins.size) drawPins(); if (frames % 2 === 0 || !ativo || real > .04) drawLabels();
   }
-  const api = { margem: 0, margemE: 0, piso: 1, topo: 60, view, selected: null, pulse, pin, showLabels: v => { labelsEl.hidden = !v; }, hoverPaint: id => { hoverId = id; }, setIds, paint, setPoints, setArcs, setLabels, flyTo, zoom, select, setCenters: (c, a) => { centers = c; alias = a; }, offset: (x, y) => { oxT = x; oyT = y; }, spin: v => { spin = v && !still; idle = 0; }, mood: ({ dim = 0, clouds = .9, needles: n = 1 }) => { dimT = dim; cloudT = clouds; needleT = n; }, pause: v => { paused = v; last = performance.now(); }, liftInfo: () => lifted?.userData, extent: id => { const p = S[id]?.polys; if (!p) return 2; const m = p.reduce((a, b) => a.area > b.area ? a : b); return Math.max((m.x1 - m.x0) * Math.cos((m.y0 + m.y1) / 2 * RAD), m.y1 - m.y0); }, still };
+  const api = { margem: 0, margemE: 0, piso: 1, topo: 60, view, selected: null, pulse, pin, showLabels: v => { labelsEl.hidden = !v; }, hoverPaint: id => { hoverId = id; }, setIds, paint, setPoints, setArcs, setLabels, flyTo, zoom, select, setCenters: (c, a) => { centers = c; alias = a; }, offset: (x, y) => { oxT = x; oyT = y; }, spin: v => { spin = v && !still; idle = 0; }, mood: ({ dim = 0, clouds = .9, needles: n = 1 }) => { dimT = dim; cloudT = clouds; needleT = n; }, get nivel() { return nivel; }, pause: v => { if (paused === v) return; paused = v; last = performance.now(); }, liftInfo: () => lifted?.userData, extent: id => { const p = S[id]?.polys; if (!p) return 2; const m = p.reduce((a, b) => a.area > b.area ? a : b); return Math.max((m.x1 - m.x0) * Math.cos((m.y0 + m.y1) / 2 * RAD), m.y1 - m.y0); }, still };
   view.d = still ? 3.35 : 9; onReady?.(api); requestAnimationFrame(frame); return api;
 }

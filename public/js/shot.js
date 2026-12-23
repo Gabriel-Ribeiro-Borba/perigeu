@@ -1,6 +1,6 @@
 // Shot de informação (a "Edição Torrada"): o dia em poucos cartões. Cada um diz o que aconteceu e o que isso muda. A torrada vai dourando enquanto a pessoa avança.
 import { D, extra } from './data.js'; import { I, propria, t } from './i18n.js'; import { M } from './meu.js';
-import { acoes, app, ctx, el, mostra, reg } from './folha.js'; import { destaques, resumo } from './capa.js'; import { le, para } from './voz.js'; import { T, varre } from './trad.js';
+import { acoes, aoFechar, aoMostrar, app, ctx, el, mostra, reg } from './folha.js'; import { destaques, resumo } from './capa.js'; import { le, para } from './voz.js'; import { T, varre } from './trad.js';
 import { $, C, HEX, ago, esc, flag, fonte, join, leio, num, tag, title, tt, versao } from './util.js';
 const PONTOS = [['leve', 3], ['ponto', 6], ['bem', 10]]; let S = {}, l = [], pos = -1, fala = false;
 /** A torrada: v vai de 0 (crua) a 1 (bem torrada). */
@@ -9,9 +9,14 @@ const texto = (x, k) => { const s = S[x.i]; if (s) { if (s[I.l]?.[k]) return { t
 /** Escolhe as histórias: as principais, sem repetir país e assunto demais, com preferência para as que já têm shot. */
 function escolhe(n) { const v = {}, o = [], d = destaques().filter(x => !x.ed).sort((a, b) => (!!S[b.i] - !!S[a.i]) * 2 + (leio(b) >= 1.5) - (leio(a) >= 1.5)); for (const x of d) { const c = 'c' + x.c[0], g = 'g' + x.g[0]; if ((v[c] || 0) >= 1 || (v[g] || 0) >= 2) continue; v[c] = (v[c] || 0) + 1; v[g] = (v[g] || 0) + 1; o.push(x); if (o.length === n) return o; } for (const x of d) if (!o.includes(x) && o.length < n) o.push(x); return o; }
 const capa = () => `<div class="pag shot ini"><div class="tsaida">${torrada(.15)}</div><p class="txt">${t('sh.d')}</p><h3>${t('sh.escolha')}</h3><div class="pontos">${PONTOS.map(([k, n], i) => `<button data-act="shot" data-n="${n}">${torrada([.12, .5, 1][i])}<strong>${t('sh.' + k)}</strong><span class="small">${t('sh.tempo', { n, t: [30, 60, 120][i] < 60 ? '30 s' : [0, 1, 2][i] + ' min' })}</span></button>`).join('')}</div><p class="small">${t('sh.nota')}</p></div>`;
+// Saiu do meio do Shot por "Ler mais" ou "Entender": fica um botão no alto para voltar ao mesmo cartão.
+let guardado = null; const esquece = () => { guardado = null; };
+el.addEventListener('click', e => { if (ctx?.tipo === 'shot' && e.target.closest('#sh [data-act=historia], #sh [data-act=vai]:not([data-id=shot])')) guardado = { l: l.slice(), pos }; }, true);
+aoMostrar.push(c => { if (c.tipo === 'shot' || !guardado) return; el.insertAdjacentHTML('afterbegin', `<button class="voltashot" data-act="shotr">${torrada(.5)}<span>${t('sh.voltar')}${guardado.pos >= 0 ? ` (${t('jogo.de', { i: guardado.pos + 1, n: guardado.l.length })})` : ''}</span></button>`); });
+aoFechar.push(esquece); for (const s of ['#menu', '#abas', '#marca']) $(s)?.addEventListener('click', esquece, true);
 export async function pagina(x) {
   para(); const me = { tipo: 'shot' }; pos = -1; mostra(`<button class="fecha" data-act="fecha">${t('fechar')}</button><div class="cab"><p class="placa">${t('sh.placa')}</p><h2 tabindex="-1">${t('n.shot')}</h2></div><div id="sh"></div>`, me); $('#sh', el).innerHTML = capa();
-  try { S = Object.fromEntries((await extra('shot')).map(s => [s.id, s])); } catch { S = {}; } if (ctx === me && +x) comeca(+x);
+  try { S = Object.fromEntries((await extra('shot')).map(s => [s.id, s])); } catch { S = {}; } if (ctx !== me) return; if (guardado) { const g = guardado; esquece(); l = g.l; pos = g.pos; pos >= 0 ? cartao() : fim(); } else if (+x) comeca(+x);
 }
 function comeca(n) { l = escolhe(Math.min(10, n)); if (!l.length) return; pos = 0; cartao(); }
 function cartao() {
@@ -28,4 +33,4 @@ function fim() {
 }
 let tx = 0; el.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true }); el.addEventListener('touchend', e => { if (ctx?.tipo !== 'shot' || pos < 0) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 70) (d < 0) === (I.dir !== 'rtl') ? acoes.shotp() : acoes.shotv(); }, { passive: true });
 addEventListener('keydown', e => { if (ctx?.tipo !== 'shot' || pos < 0 || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); (e.key === 'ArrowRight') === (I.dir !== 'rtl') ? acoes.shotp() : acoes.shotv(); } }, true);
-Object.assign(acoes, { shot: b => comeca(+b.dataset.n), shotp: () => pos + 1 < l.length ? (pos++, cartao()) : fim(), shotv: () => { if (pos > 0) { pos--; cartao(); } }, shotf: b => { fala = !fala; b.setAttribute('aria-pressed', fala); fala ? diz() : para(); }, shotc: () => app.compartilha(`${t('n.shot')}\n${l.map(x => '· ' + title(x)).join('\n')}`, '#shot') });
+Object.assign(acoes, { shotr: () => app.vai('shot'), shot: b => comeca(+b.dataset.n), shotp: () => pos + 1 < l.length ? (pos++, cartao()) : fim(), shotv: () => { if (pos > 0) { pos--; cartao(); } }, shotf: b => { fala = !fala; b.setAttribute('aria-pressed', fala); fala ? diz() : para(); }, shotc: () => app.compartilha(`${t('n.shot')}\n${l.map(x => '· ' + title(x)).join('\n')}`, '#shot') });

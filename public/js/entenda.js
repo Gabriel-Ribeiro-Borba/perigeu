@@ -1,5 +1,5 @@
 // Entenda: a pessoa escreve qualquer palavra, frase ou tema e recebe um dossiê: o que é (Wikipédia), o que está acontecendo (arquivo de notícias) e por onde seguir.
-import { barras, conta, procura } from './arquivo.js';
+import { barras, conta, corrige, procura } from './arquivo.js';
 import { D } from './data.js';
 import { I, t } from './i18n.js';
 import { varre } from './trad.js';
@@ -25,7 +25,7 @@ async function gera(q) {
   })();
   const parteNoticias = (async () => {
     const box = () => B('agora'), hs = D.world.stories.filter(h => { const f = fold([h.t, ...(h.a || []).map(a => a.t), textoIA(h.r)?.t || ''].join(' ')); return fold(q).split(/\s+/).filter(w => w.length > 2).every(w => f.includes(w)); }); box().innerHTML = `<p class="small carregando">${t('en.noticias')}</p>`;
-    const { l } = await procura(q, { dias: 60, passo: (a, i, n) => { if (!vivo()) return false; const c = $('.carregando', box()); if (c) c.textContent = t('pq.lendo', { n: num(a.length), i, t: n }); } }); if (!vivo()) return; const c = conta(l), top = l.slice().sort((a, b) => (leio(b) * 4 + Math.log2(1 + b.n) * 2 + b.d / 259200) - (leio(a) * 4 + Math.log2(1 + a.n) * 2 + a.d / 259200)), vistos = new Set(), man = top.filter(a => !vistos.has(fold(a.t).slice(0, 34)) && vistos.add(fold(a.t).slice(0, 34))).slice(0, 8).sort((a, b) => b.d - a.d);
+    let { l } = await procura(q, { dias: 60, passo: (a, i, n) => { if (!vivo()) return false; const c = $('.carregando', box()); if (c) c.textContent = t('pq.lendo', { n: num(a.length), i, t: n }); } }); if (!vivo()) return; if (!l.length) { const z = corrige(q); if (z && z !== q) return gera(z); } const c = conta(l), top = l.slice().sort((a, b) => (leio(b) * 4 + Math.log2(1 + b.n) * 2 + b.d / 259200) - (leio(a) * 4 + Math.log2(1 + a.n) * 2 + a.d / 259200)), vistos = new Set(), man = top.filter(a => !vistos.has(fold(a.t).slice(0, 34)) && vistos.add(fold(a.t).slice(0, 34))).slice(0, 8).sort((a, b) => b.d - a.d);
     box().innerHTML = l.length ? `<h4>${t('en.agora')}</h4><p class="txt">${frase(q, c, l.length)}</p>${hs[0]?.r ? resumoIA(hs[0].r) : ''}<div id="en-local"></div><div class="pqg">${barras(c.por, I.loc, t('pq.grafico'))}</div><h4>${t('en.manchetes')}</h4><ul class="linhas">${man.map(curta).join('')}</ul><h4>${t('en.onde')}</h4>${paises(c.c.slice(0, 8).map(x => x[0]))}<div class="ac"><button data-act="vai" data-id="pesquisa" data-x="${esc(q)}">${t('en.todas', { n: num(l.length) })}</button></div>` : `<p class="txt">${t('en.semnoticia')}</p>`; varre(box()); if (l.length) app.calor(Object.fromEntries(c.c), 'p');
     if (l.length > 2) { const s = await local(man.map(a => a.t).join('\n'), I.l); if (s && vivo() && $('#en-local', el)) $('#en-local', el).innerHTML = `<div class="ia"><p class="txt">${esc(s)}</p><p class="small">${t('en.local')}</p></div>`; }
   })().catch(() => { if (vivo()) B('agora').innerHTML = `<p class="small">${t('erro.pais')}</p>`; });
