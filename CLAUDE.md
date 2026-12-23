@@ -32,7 +32,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Planeta, câmera, agulhas, arcos, luz | `public/js/globe.js` |
 | Fio ao vivo: conexão / tela | `public/js/live.js` / `public/js/fio.js` |
 | Assistir, 60 dias | `public/js/tv.js`, `tempo.js` |
-| Jogos | `public/js/jogos/`: `nucleo.js` (pontos, níveis, medalhas, sorteio da edição), `central.js`, `orbita.js`, `quiz.js`, `onde.js`, `mesa.js` (grupos, palavra, mais ou menos, linha do tempo). Material da edição: `server/jogos.mjs` |
+| Jogos | `public/js/jogos/`: `nucleo.js` (pontos, níveis, medalhas, sorteio da edição), `central.js`, `orbita.js`, `quiz.js`, `onde.js`, `mesa.js` (grupos, palavra, mais ou menos, linha do tempo), `rapidos.js` (silhueta, manchete incompleta). `daEdicao()` escolhe os seis da edição. Material da edição: `server/jogos.mjs` |
 | Ouvir as notícias | `public/js/voz.js`, `tocador.js`; gravação em `scripts/voz.py` |
 | Resumos por IA | `scripts/resumos.mjs`, conferência em `server/confere.mjs` |
 | Seguir, salvar e ajustes (só no navegador) | `public/js/meu.js` |

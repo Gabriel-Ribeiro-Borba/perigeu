@@ -56,7 +56,7 @@ const PAG = {
   jogos: () => simples('jogos', Jogo.pagina), meu: x => { troca('meu'); Minha.pagina(x); girar(3.8); G.paint(Object.fromEntries(M.seguindo.map(i => [i, [HEX.e, .7]]))); G.mood({ clouds: .4, needles: 0 }); }, fontes: () => simples('fontes', Pag.fontes), ajustes: () => simples('ajustes', Pag.ajustes), sobre: () => simples('sobre', Pag.sobre), privacidade: () => simples('privacidade', Pag.privacidade), lista: () => simples('lista', Pag.lista), menu: () => simples('menu', Pag.menuTela),
   tv: x => { troca('tv'); F.fecha(); camada = null; G.spin(false); Tv.liga(x); },
   tempo: () => { palco('tempo'); G.mood({ clouds: .1, needles: 0 }); G.flyTo([G.view.lon, 14], largo() ? 3.3 : 3.6); G.spin(true); Tempo.liga(); },
-  ...Object.fromEntries(['orbita', 'quiz', 'onde', 'grupos', 'palavra', 'maior', 'ordem'].map(k => [k, () => { palco('jogo'); G.paint({}); G.mood({ clouds: .2, needles: 0 }); G.spin(k !== 'onde' && k !== 'orbita'); Jogo.abre(k); }])),
+  ...Object.fromEntries(['orbita', 'quiz', 'onde', 'grupos', 'palavra', 'maior', 'ordem', 'silhueta', 'lacuna'].map(k => [k, () => { palco('jogo'); G.paint({}); G.mood({ clouds: .2, needles: 0 }); G.spin(k !== 'onde' && k !== 'orbita'); Jogo.abre(k); }])),
   vivo: () => { if (largo()) return app.home(); troca('vivo'); F.fecha(); }, globo: () => app.home(),
 };
 const simples = (m, f) => { troca(m); f(); girar(3.8); G.paint({}); G.mood({ clouds: .85, needles: .8 }); };

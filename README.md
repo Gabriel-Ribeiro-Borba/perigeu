@@ -12,7 +12,7 @@ Um atlas vivo de notícias. Você gira o planeta, clica em um país e lê o que 
 - **Conexões e Alianças**: todos os pares de países que apareceram juntos na semana e 24 blocos, com o motivo, um resumo e as notícias.
 - **60 dias**: todos os países citados em cada dia, do mais ao menos citado, com as notícias de cada um.
 - **Planeta**: terremotos, tsunamis, tempestades, enchentes, incêndios, vulcões, gás carbônico, ar das capitais, Lua, auroras, estação espacial, asteroides e lançamentos.
-- **Jogos**: sete jogos feitos com as notícias, edição nova a cada 12 horas, pontos, níveis e medalhas.
+- **Jogos**: nove jogos feitos com as notícias; a cada 12 horas muda a seleção de seis, o conteúdo, o modo do Órbita e o destaque, que vale o dobro, pontos, níveis e medalhas.
 - **Minha página**: países e pesquisas seguidos, notícias salvas e passaporte com carimbos.
 - **Ouvir**: as principais notícias gravadas com voz natural.
 - **11 idiomas** com tradução própria (`public/i18n`) e os demais pelo Google Tradutor.

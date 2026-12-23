@@ -27,7 +27,7 @@ export const rank = a => a.w * .5 + Math.log2(1 + (a.n || 1)) * 5 + (isTop(a.s) 
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 90);
 const inc = (o, k, v = 1) => { o[k] = (o[k] || 0) + v; };
 
-// grupos grandes demais: notícia entre dois membros quase nunca é sobre o grupo
+// grupos grandes demais para contar notícias entre membros
 const GERAL = new Set('g20 apec ocde csnu commonwealth g7 ua liga brics ue otan'.split(' '));
 
 export class Store {
@@ -118,7 +118,7 @@ export class Store {
     return Object.entries(m).map(([p, o]) => { const v = ant[p]?.n || 0; return { a: p.slice(0, 2), b: p.slice(2), n: +(o.n * 10).toFixed(1), t: Object.entries(o.t).sort((x, y) => y[1] - x[1]).slice(0, 3).map(x => x[0]), v: v > .02 ? +(o.n / v).toFixed(2) : null }; }).filter(r => r.n >= .1).sort((x, y) => y.n - x.n);
   }
   /** Todas as conexões da semana, com as manchetes que citam os dois países. Devolve [lista leve, manchetes por par]. */
-  conexoes(now = Date.now() / 1000, idx = this.index(), max = 2400) {
+  conexoes(now = Date.now() / 1000, idx = this.index(), max = 6000) {
     const rel = this.relations(now), TENSO = new Set(['guerra', 'militar', 'sancoes', 'terror', 'ciber', 'fronteiras']), COOP = new Set(['paz', 'diplomacia', 'comercio', 'turismo', 'espaco']), lista = [], man = {};
     for (const r of rel) {
       if (lista.length >= max) break; const A = idx.get(r.a) || [], B = new Set(idx.get(r.b) || []), v = [];
@@ -129,12 +129,12 @@ export class Store {
     }
     return [lista, man];
   }
-  /** Cenário de cada aliança: o que se diz dela e dos países dela na semana. */
+  /** Cenário de cada aliança. As manchetes são só as que citam o grupo pelo nome: notícia entre dois membros quase nunca é sobre ele. Com pouca coisa na semana, entram as anteriores. */
   aliancas(blocos, now = Date.now() / 1000) {
     const all = [...this.items.values()].filter(a => now - a.d < 7.5 * D), st = this.stats(now), rel = this.relations(now), o = {};
     for (const b of blocos) {
-      const S = new Set(b.c), re = new RegExp(b.re, 'i'), rc = b.rc && new RegExp(b.rc), nome = all.filter(a => re.test(a.t) || (rc && a.l !== 'pt' && rc.test(a.t))), dentro = GERAL.has(b.id) ? [] : all.filter(a => dura(a) && a.c.slice(0, 3).filter(c => S.has(c)).length >= 2 && a.c.slice(0, 4).every(c => S.has(c)));
-      const v = [...nome.map(a => [a, rank(a) + 40]), ...dentro.map(a => [a, rank(a)])].map(([a, r]) => [a, r - (now - a.d) / D * 2]).sort((x, y) => y[1] - x[1]), seen = new Set(), top = [], usos = {}; for (const [a] of v) { const k = norm(a.t).slice(0, 40); if (seen.has(k) || (usos[a.s] = (usos[a.s] || 0) + 1) > 2) continue; seen.add(k); top.push(a); if (top.length >= 12) break; }
+      const S = new Set(b.c), re = new RegExp(b.re, 'i'), rc = b.rc && new RegExp(b.rc), cita = a => re.test(a.t) || (rc && a.l !== 'pt' && rc.test(a.t)), nome = all.filter(cita), antes = nome.length < 6 ? [...this.items.values()].filter(a => now - a.d >= 7.5 * D && cita(a)) : [], dentro = GERAL.has(b.id) ? [] : all.filter(a => dura(a) && a.c.slice(0, 3).filter(c => S.has(c)).length >= 2 && a.c.slice(0, 4).every(c => S.has(c)));
+      const v = [...nome, ...antes].map(a => [a, rank(a) + 40]).map(([a, r]) => [a, r - (now - a.d) / D * 2]).sort((x, y) => y[1] - x[1]), seen = new Set(), top = [], usos = {}; for (const [a] of v) { const k = norm(a.t).slice(0, 40); if (seen.has(k) || (usos[a.s] = (usos[a.s] || 0) + 1) > 2) continue; seen.add(k); top.push(a); if (top.length >= 12) break; }
       const tg = {}; for (const [a] of v.slice(0, 400)) inc(tg, a.g[0]); const m = b.c.filter(c => st[c]).sort((x, y) => st[y].n - st[x].n);
       o[b.id] = { n: nome.length, d: dentro.length, h: nome.filter(a => now - a.d < D).length, t: Object.entries(tg).sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => x[0]), m: m.slice(0, 5), rel: rel.filter(r => S.has(r.a) && S.has(r.b)).slice(0, 5).map(r => [r.a, r.b, r.t.find(x => 'gpe'.includes(TAGS[x]?.k)) || r.t[0]]), alta: b.c.filter(c => st[c]?.r >= 1.4 && st[c].n > 30).sort((x, y) => st[y].r - st[x].r).slice(0, 4), a: top.map(slim) };
     }

@@ -8,11 +8,14 @@ export async function material() { let j = null; try { j = await extra('jogos');
 // ---------- pontuação ----------
 const NIV = [0, 150, 400, 800, 1400, 2300, 3600, 5400, 8000, 12000];
 export const nivel = (xp = M.jogos.xp) => { let n = 0; while (n < NIV.length - 1 && xp >= NIV[n + 1]) n++; return { n: n + 1, nome: t('jg.niveis').split('|')[n], de: NIV[n], ate: NIV[n + 1] || NIV[n], xp }; };
-export const JOGOS = ['orbita', 'quiz', 'grupos', 'onde', 'palavra', 'maior', 'ordem'], MEDALHAS = ['primeiro', 'completa', 'seq3', 'seq7', 'cem', 'orbita500', 'nivel5', 'todos'];
+export const JOGOS = ['orbita', 'quiz', 'grupos', 'onde', 'palavra', 'maior', 'ordem', 'silhueta', 'lacuna'], MEDALHAS = ['primeiro', 'completa', 'seq3', 'seq7', 'cem', 'orbita500', 'nivel5', 'todos'];
 export const hoje = () => { const j = M.jogos, e = String(edicao()); if (j.ed !== e) { j.ed = e; j.feito = {}; M.gravaJogos(); } return j; };
+/** Os jogos de hoje: Órbita, sempre em um modo diferente, e mais cinco. Um deles é o destaque, que vale o dobro. Os outros voltam nas próximas edições. */
+export function daEdicao(serve = () => true) { const l = JOGOS.slice(1).filter(serve), k = edicao() % l.length, r = [...l.slice(k), ...l.slice(0, k)]; return { destaque: r[0], lista: ['orbita', r[0], r[2], r[3], r[5], r[6]].filter(Boolean), depois: [r[1], r[4], r[7]].filter(Boolean) }; }
+export const DOBRO = { k: null }; // preenchido pela central
 /** Registra um resultado de 0 a 100. Na mesma edição só vale a melhora sobre o que já fez. */
 export function registra(jogo, pts) {
-  const j = hoje(), antes = nivel(), melhor = j.feito[jogo] ?? -1, ganho = Math.max(0, pts - Math.max(0, melhor)); j.feito[jogo] = Math.max(melhor, pts); j.xp += ganho; j.vezes[jogo] = (j.vezes[jogo] || 0) + 1; const rec = pts > M.rec(jogo); if (rec) M.setRec(jogo, pts);
+  const j = hoje(), antes = nivel(), melhor = j.feito[jogo] ?? -1, ganho = Math.max(0, pts - Math.max(0, melhor)) * (DOBRO.k === jogo ? 2 : 1); j.feito[jogo] = Math.max(melhor, pts); j.xp += ganho; j.vezes[jogo] = (j.vezes[jogo] || 0) + 1; const rec = pts > M.rec(jogo); if (rec) M.setRec(jogo, pts);
   const d = new Date(), dia = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); if (j.ult !== dia) { j.seq = j.ult === dia - 1 ? j.seq + 1 : 1; j.ult = dia; }
   const feitos = Object.keys(j.feito).length, nova = [], ganha = (k, v) => { if (v && !j.med.includes(k)) { j.med.push(k); nova.push(k); } }; ganha('primeiro', true); ganha('completa', feitos >= 5); ganha('seq3', j.seq >= 3); ganha('seq7', j.seq >= 7); ganha('cem', pts >= 100); ganha('orbita500', jogo === 'orbita' && pts >= 80); ganha('nivel5', nivel().n >= 5); ganha('todos', Object.keys(j.vezes).length >= JOGOS.length); M.gravaJogos();
   const dep = nivel(); return { ganho, rec, nova, subiu: dep.n > antes.n ? dep : null };

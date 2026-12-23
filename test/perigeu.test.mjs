@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { classify, cleanTitle, decode } from '../server/classify.mjs';
 import { countriesIn, COUNTRIES } from '../server/geo.mjs';
 import { parseRss } from '../server/rss.mjs';
+import { confere } from '../server/confere.mjs';
 import { Store } from '../server/store.mjs';
 import { plan } from '../server/ingest.mjs';
 import { GLOSSARY, termsIn } from '../public/js/glossary.js';
@@ -77,3 +78,5 @@ test('idiomas: mesmas chaves, mesmos marcadores e textos completos', () => {
   for (const k in TAGS) for (const f of ['', '.o', '.q']) assert.ok(pt[`tag.${k}${f}`]); for (const g of GLOSSARY) assert.ok(pt[`g.${g.id}`] && pt[`g.${g.id}.d`]);
 });
 test('nomes do dia vêm de pessoas, não de lugares', () => { const s = new Store(null); for (let i = 0; i < 8; i++) s.add({ ...mk('n' + i, `Sánchez anuncia medida número ${i} para o país`, 'es', ['ES'], ['Pedro Sanchez', 'New Delhi'], `s${i}.com`), d: Date.now() / 1000 - 60 }); assert.deepEqual(s.names(Date.now() / 1000)[0].slice(0, 1), ['Pedro Sánchez']); });
+test('resumo com idioma misturado ou número inventado é descartado', () => { const m = ['Mercosul fecha acordo com 4 países da Europa']; assert.equal(confere('O Mercosul fechou acordo com 4 países da Europa.', m, 'pt'), ''); assert.match(confere('Las bolsas caem no Mercosul.', m, 'pt'), /idioma/); assert.match(confere('O Mercosul fechou acordo com 9 países.', m, 'pt'), /número/); });
+test('notícia entre dois membros não vira notícia da aliança', () => { const s = new Store(null), n = Date.now() / 1000; s.add({ ...mk('z1', 'Brasil e Portugal ampliam voos diretos entre as capitais', 'pt', ['BR', 'PT'], [], 'a.com'), d: n - 60 }); s.add({ ...mk('z2', 'CPLP discute circulação de pessoas em reunião', 'pt', ['PT', 'BR'], [], 'b.com'), d: n - 60 }); const a = s.aliancas([{ id: 'cplp', re: '\\bcplp\\b', c: ['BR', 'PT'] }], n); assert.deepEqual(a.cplp.a.map(x => x.i), ['z2']); });
