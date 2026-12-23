@@ -5,14 +5,17 @@ Um atlas vivo de notícias. Você gira o planeta, clica em um país e lê o que 
 ## O que tem
 
 - **Globo**: cada agulha é um lugar citado nas últimas 24 horas. As dez principais notícias do dia aparecem numeradas no mapa e na lista; a coluna ao vivo mostra o que acabou de sair.
+- **Shot (Edição Torrada)**: o dia em 3, 6 ou 10 cartões, cada um com o que aconteceu e o que isso muda.
+- **Mercados**: bolsas por país, matérias-primas, moedas com conversor, cripto e fundos imobiliários.
+- **Jornais**: página de cada veículo, para ver o que publica e seguir.
 - **Primeira página**: o dia organizado como um jornal, com mercados, checagem de fatos, nomes do dia, "como cada país conta a mesma história" e efemérides.
-- **Pesquisa**: qualquer palavra ou frase em 60 dias de notícias do mundo, com gráfico, países e assuntos. Inclui o termo em outros idiomas.
+- **Pesquisa**: qualquer palavra, lugar ou assunto em 60 dias de notícias do mundo, com gráfico, países e assuntos. Inclui o termo em outros idiomas.
 - **Entenda**: a pessoa escreve um tema e recebe um dossiê: o que é, o que está acontecendo, onde e quais manchetes ler.
-- **Assuntos**: 41 temas em seis editorias, com o ritmo das últimas duas semanas.
+- **Assuntos**: 58 temas em seis editorias, com o ritmo das últimas duas semanas.
 - **Conexões e Alianças**: todos os pares de países que apareceram juntos na semana e 24 blocos, com o motivo, um resumo e as notícias.
 - **60 dias**: todos os países citados em cada dia, do mais ao menos citado, com as notícias de cada um.
 - **Planeta**: terremotos, tsunamis, tempestades, enchentes, incêndios, vulcões, gás carbônico, ar das capitais, Lua, auroras, estação espacial, asteroides e lançamentos.
-- **Jogos**: nove jogos feitos com as notícias; a cada 12 horas muda a seleção de seis, o conteúdo, o modo do Órbita e o destaque, que vale o dobro, pontos, níveis e medalhas.
+- **Jogos**: doze jogos feitos com as notícias; a cada 12 horas muda a seleção de seis, o conteúdo, o modo do Órbita e o destaque, que vale o dobro, pontos, níveis e medalhas.
 - **Minha página**: países e pesquisas seguidos, notícias salvas e passaporte com carimbos.
 - **Ouvir**: as principais notícias gravadas com voz natural.
 - **11 idiomas** com tradução própria (`public/i18n`) e os demais pelo Google Tradutor.
@@ -26,6 +29,8 @@ Um atlas vivo de notícias. Você gira o planeta, clica em um país e lê o que 
 **Na hora:** o navegador de cada visitante ouve o canal público do Bluesky (Jetstream) só com 129 jornais verificados, como Reuters, AP, New York Times, O Globo, El País e Le Monde. A notícia aparece no segundo em que o jornal posta. A lista está em `scripts/fontes-ao-vivo.mjs`; o filtro, em `public/js/core/wire.js`. Se um dos quatro servidores do canal ficar mudo, a página passa sozinha para o seguinte.
 
 **A cada 15 minutos, mais ou menos:** o robô em `.github/workflows/publicar.yml` busca notícias, monta os arquivos e publica no GitHub Pages. Ao terminar, uma segunda máquina usa os 13 minutos de espera para escrever resumos e gravar as vozes, e depois chama a rodada seguinte, porque o agendamento do GitHub falha com frequência. Quem está com o site aberto recebe a edição nova sem recarregar.
+
+**Tradução, sem custo:** três máquinas traduzem as manchetes para os 11 idiomas com os modelos abertos do Firefox (Bergamot), passando pelo inglês (`scripts/traduz.mjs`). A manchete original fica sempre visível, com um link para ler a reportagem traduzida.
 
 **Resumos e vozes, sem custo:** os resumos marcados como IA são escritos na própria máquina do robô por um modelo aberto (Gemma, da Google), só a partir das manchetes. `server/confere.mjs` descarta o texto que traz número ou nome que não esteja nelas. As vozes são do Supertonic, também aberto. Se um dos dois falhar, o site continua sem aquele bloco, e a leitura usa a voz do aparelho.
 
@@ -101,4 +106,4 @@ npm run coletar
 
 ## Créditos
 
-Fronteiras: Natural Earth, com a Crimeia como parte da Ucrânia, conforme as resoluções da ONU. Texturas do planeta: Solar System Scope (CC BY 4.0), via exemplos do three.js, e NASA. Estrelas: d3-celestial. Indicadores: Banco Mundial (CC BY 4.0). Câmbio: fawazahmed0/currency-api. Bandeiras: flag-icons (MIT). Letras: Besley, Literata e Libre Franklin (OFL). Capitais: Natural Earth. Textos de países: Wikipédia (CC BY-SA). Terremotos: USGS. Eventos naturais: NASA EONET. Tempo e ar: Open-Meteo (CC BY 4.0), com dados do Copernicus. Alertas: GDACS. Tsunamis, atividade solar e gás carbônico: NOAA. Vulcões: Smithsonian. Asteroides: NASA/JPL. Lançamentos: The Space Devs. Resumos: Gemma (Apache 2.0). Vozes: Supertonic (OpenRAIL-M). 3D: three.js (MIT).
+Fronteiras: Natural Earth, com a Crimeia como parte da Ucrânia, conforme as resoluções da ONU. Texturas do planeta: Solar System Scope (CC BY 4.0), via exemplos do three.js, e NASA. Estrelas: d3-celestial. Indicadores: Banco Mundial (CC BY 4.0). Câmbio: fawazahmed0/currency-api. Bandeiras: flag-icons (MIT). Letras: Besley, Literata e Libre Franklin (OFL). Capitais: Natural Earth. Textos de países: Wikipédia (CC BY-SA). Terremotos: USGS. Eventos naturais: NASA EONET. Tempo e ar: Open-Meteo (CC BY 4.0), com dados do Copernicus. Alertas: GDACS. Tsunamis, atividade solar e gás carbônico: NOAA. Vulcões: Smithsonian. Asteroides: NASA/JPL. Lançamentos: The Space Devs. Resumos: Gemma (Apache 2.0). Vozes: Supertonic (OpenRAIL-M). Tradução: modelos do Firefox (MPL-2.0). Mercados: OCDE, FMI e EIA pelo FRED, Banco Mundial (CC BY 4.0), Banco Central do Brasil, Binance e painéis da TradingView. 3D: three.js (MIT).

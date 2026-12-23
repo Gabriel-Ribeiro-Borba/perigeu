@@ -237,7 +237,7 @@ export class Store {
     return { gen: Math.round(now), days: out };
   }
   /** Arquivo pesquisável: um pacote por dia, com linhas enxutas [título, site, idioma, países, editoria, assunto, hora, endereço, portais]. */
-  arquivo(now = Date.now() / 1000) { const o = {}; for (const a of this.items.values()) { if (now - a.d > (DIAS + 1) * D) continue; const k = Math.floor(a.d / D); (o[k] ||= []).push(a); } for (const k in o) o[k] = equilibra(o[k].sort((a, b) => rank(b) - rank(a)), 7000).map(a => [a.t, a.s, a.l, a.c.slice(0, 4).join(''), a.k, a.g[0], a.d, a.u, a.n || 1]); return o; }
+  arquivo(now = Date.now() / 1000) { const o = {}; for (const a of this.items.values()) { if (now - a.d > (DIAS + 1) * D) continue; const k = Math.floor(a.d / D); (o[k] ||= []).push(a); } for (const k in o) o[k] = equilibra(o[k].sort((a, b) => rank(b) - rank(a)), 7000).map(a => [a.t, a.s, a.l, a.c.slice(0, 4).join(''), a.k, a.g[0], a.d, a.u, a.n || 1, a.i]); return o; }
   country(iso, now = Date.now() / 1000, idx) {
     const list = ((idx || this.index()).get(iso) || []), dk = Math.floor(now / D);
     const recent = list.filter(a => now - a.d < 1.6 * D).sort((a, b) => rank(b) - rank(a)).slice(0, 260);

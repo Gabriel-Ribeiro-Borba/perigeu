@@ -172,6 +172,19 @@ export async function pullChecagem() {
 // Seções do Google Notícias (cada uma reúne milhares de veículos), por idioma e país.
 const SECOES = { WORLD: '', BUSINESS: 'mercados', TECHNOLOGY: 'tecnologia', SCIENCE: 'ciencia', HEALTH: 'saude', SPORTS: 'esportes', ENTERTAINMENT: 'famosos' };
 const EDICOES = ['pt-BR|BR|BR:pt-419', 'en-US|US|US:en', 'es-419|MX|MX:es-419', 'pt-PT|PT|PT:pt-150', 'en-GB|GB|GB:en', 'en-IN|IN|IN:en', 'es|ES|ES:es', 'es-419|AR|AR:es-419', 'es-419|CO|CO:es-419', 'en-AU|AU|AU:en', 'en-NG|NG|NG:en', 'en-ZA|ZA|ZA:en', 'fr|FR|FR:fr', 'de|DE|DE:de', 'it|IT|IT:it', 'ja|JP|JP:ja', 'ko|KR|KR:ko', 'ru|RU|RU:ru', 'ar|EG|EG:ar', 'hi|IN|IN:hi', 'tr|TR|TR:tr', 'id|ID|ID:id', 'en-PH|PH|PH:en', 'en-KE|KE|KE:en', 'en-CA|CA|CA:en'];
+// Assuntos que não têm seção própria: busca por palavra, nos três idiomas com mais notícias.
+const BUSCAS = {
+  fofoca: ['fofoca famosos', 'celebrity gossip', 'farándula famosos'], tv: ['novela OR série OR "reality show"', '"TV series" OR "reality show"', 'serie OR telenovela OR reality'], pop: ['"cultura pop" OR k-pop OR anime', '"pop culture" OR k-pop OR anime', '"cultura pop" OR k-pop OR anime'], moda: ['moda OR "semana de moda"', 'fashion', 'moda tendencias'], internet: ['viralizou OR influenciador', 'viral OR influencer', 'viral OR influencer'], animais: ['animais OR pets', 'animals OR pets', 'animales OR mascotas'],
+  acoes: ['Ibovespa OR ações bolsa', '"stock market"', 'bolsa de valores acciones'], cripto: ['bitcoin OR criptomoedas', 'bitcoin OR crypto', 'bitcoin OR criptomonedas'], commodities: ['commodities OR "preço do petróleo" OR "preço do ouro"', '"oil prices" OR "gold price" OR commodities', '"precio del petróleo" OR "precio del oro"'], mineracao: ['mineração OR "terras raras"', 'mining OR "rare earths"', 'minería OR litio'], imoveis: ['"fundos imobiliários" OR imóveis', '"real estate" OR "housing market"', 'inmobiliario OR vivienda'], negocios: ['empresas negócios', 'company acquisition OR CEO', 'empresas negocios'], agro: ['agronegócio OR safra', 'farmers OR crops', 'agricultura OR cosecha'],
+  carros: ['carros elétricos OR montadora', '"electric cars" OR automaker', 'coches eléctricos OR automotriz'], motor: ['"Fórmula 1" OR MotoGP', '"Formula 1" OR MotoGP', '"Fórmula 1" OR MotoGP'], basquete: ['NBA basquete', 'NBA', 'NBA baloncesto'], lutas: ['UFC OR boxe', 'UFC OR boxing', 'UFC OR boxeo'],
+};
+export async function pullBuscas(store, quantas = 14) {
+  const fila = Object.keys(BUSCAS).flatMap(g => [0, 1, 2].map(i => `${g}|${i}`)).sort((a, b) => (store.google['?' + a] || 0) - (store.google['?' + b] || 0)).slice(0, quantas); let n = 0, ok = 0, err = '';
+  await Promise.all(Array.from({ length: 3 }, async () => { while (fila.length) { const k = fila.shift(), [g, i] = k.split('|'), [hl, gl, ceid] = EDICOES[i].split('|'), l = hl.slice(0, 2); try {
+    for (const r of parseRss(await xml(`https://news.google.com/rss/search?q=${encodeURIComponent(BUSCAS[g][i] + ' when:1d')}&hl=${hl}&gl=${gl}&ceid=${ceid}`)).slice(0, 60)) { const s = r.source ? new URL(r.source).hostname.replace(/^www\./, '') : 'news.google.com'; if (r.sourceName && r.title.endsWith(' - ' + r.sourceName)) r.title = r.title.slice(0, -r.sourceName.length - 3); r.desc = ''; const a = toItem(r, l, s, undefined, g) || toItem(r, l, s, gl, g); if (!a) continue; if (!a.g.includes(g) && TAGS[g].re.test(a.t)) a.g.unshift(g); if (store.add(a)) n++; }
+    store.google['?' + k] = Date.now(); ok++; } catch (e) { err = e.message; } } }));
+  health['google-buscas'] = { ok, n, err, nome: 'Google Notícias, por assunto' }; return n;
+}
 /** Lê algumas seções por rodada, começando pelas que estão há mais tempo sem leitura. */
 export async function pullTemas(store, quantas = 26) {
   const todas = EDICOES.flatMap(e => Object.keys(SECOES).map(s => `${e}|${s}`)), dono = k => { const i = EDICOES.findIndex(e => k.startsWith(e + '|')); return i < 3 ? 3 : i < 9 ? 1.6 : 1; };

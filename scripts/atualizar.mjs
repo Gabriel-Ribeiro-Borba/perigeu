@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pullCeu } from '../server/ceu.mjs';
 import { Store } from '../server/store.mjs';
 import { backfill } from '../server/ingest.mjs';
-import { feedHealth, saude, pullChecagem, pullCountry, pullFeeds, pullTemas } from '../server/rss.mjs';
+import { feedHealth, saude, pullChecagem, pullCountry, pullFeeds, pullBuscas, pullTemas } from '../server/rss.mjs';
 import { COUNTRIES, countriesIn } from '../server/geo.mjs';
 import { toItem } from '../public/js/core/wire.js';
 
@@ -13,6 +13,9 @@ const tenta = async (nome, f) => { try { console.log(nome + ':', await f()); } c
 await tenta('Arquivos do GDELT', () => backfill(s, { full: 12, hourly: 72, perDay: 4, concurrency: 4, max: 110 }));
 await tenta('Notícias novas dos feeds', async () => (await pullFeeds(s)).length);
 await tenta('Seções do Google Notícias', () => pullTemas(s, 26));
+await tenta('Assuntos do Google Notícias', () => pullBuscas(s, 14));
+// uma vez só: põe os 17 assuntos criados em 23/12/2026 nas notícias que já estavam guardadas
+if (!s.google['~57']) { const { classify } = await import('../server/classify.mjs'), novos = new Set('acoes cripto commodities mineracao imoveis negocios agro carros motor basquete lutas tv pop fofoca moda internet animais'.split(' ')); let n = 0; for (const a of s.items.values()) { const c = classify(a.t, a.u), g = c?.k === a.k ? c.tags.filter(x => novos.has(x)) : []; if (g.length) { a.g = [...new Set([...g, ...a.g])].slice(0, 4); n++; } } s.google['~57'] = Date.now(); console.log('assuntos novos em', n, 'notícias antigas'); }
 // Google Notícias: os 45 países há mais tempo sem consulta, com os mais noticiados voltando antes
 const st = s.stats(), peso = id => (Date.now() - (s.google[id] || 0)) * (1 + Math.log10(1 + (st[id]?.n || 0)));
 const fila = Object.keys(COUNTRIES).sort((a, b) => peso(b) - peso(a)).slice(0, 45); let novas = 0;
@@ -38,6 +41,7 @@ await tenta('Câmbio', async () => {
   writeFileSync(f, JSON.stringify(g)); return a.date;
 });
 // Planeta: alertas de desastres, tsunamis, vulcões, gás carbônico, asteroides e lançamentos
+await tenta('Mercados', async () => { const { pullMercado } = await import('../server/mercado.mjs'), f = new URL('../data/ia/mercado.json', import.meta.url); mkdirSync(new URL('../data/ia/', import.meta.url), { recursive: true }); const o = await pullMercado(existsSync(f) ? JSON.parse(readFileSync(f)) : {}); writeFileSync(f, JSON.stringify(o)); return `${Object.keys(o.s).length} séries ${o.erros.join(' ')}`; });
 await tenta('Planeta', async () => { const f = new URL('../data/ia/ceu.json', import.meta.url); mkdirSync(new URL('../data/ia/', import.meta.url), { recursive: true }); const o = await pullCeu(existsSync(f) ? JSON.parse(readFileSync(f)) : {}); writeFileSync(f, JSON.stringify(o)); return `${o.alertas?.length} alertas${o.erros.length ? '; falhas: ' + o.erros.join(', ') : ''}`; });
 // Checagem de fatos: vai direto para o site, não entra no acervo
 await tenta('Checagens', async () => { const l = await pullChecagem(); writeFileSync(new URL('../public/data/checagem.json', import.meta.url), JSON.stringify(l)); return l.length; });

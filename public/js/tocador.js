@@ -3,7 +3,7 @@ import { D } from './data.js'; import { I, t } from './i18n.js'; import { M } fr
 import { $, C, esc, flag, leio, title, tt } from './util.js';
 let l = [], pos = 0, bar = null; const roteiro = x => [{ t: `${C(x.c[0]).n}.`, l: I.loc }, x.r?.[I.l] ? { t: x.r[I.l], l: I.loc } : { t: title(x), l: I.loc }];
 /** As histórias que dá para ouvir no idioma da pessoa. */
-export const ouviveis = () => D.world.stories.filter(x => x.r?.[I.l] || leio(x) === 2 || (I.l !== 'pt' && leio(x))).slice(0, 12);
+export const ouviveis = () => D.world.stories.filter(x => x.r?.[I.l] || leio(x) >= 1.5 || (I.l !== 'pt' && leio(x))).slice(0, 12);
 async function roda(i, abre) { pos = i; const itens = [...(abre ? [{ id: 'abre', txt: t('vz.abre') }] : []), ...l.slice(i).map(x => ({ id: x.i, txt: roteiro(x) })), { id: 'fecha', txt: t('vz.fecha') }], d = abre ? 1 : 0; const fim = await le(itens, { abre, aoMudar: n => { const k = i + n - d; if (l[k]) { pos = k; mostra(); app.voa?.(l[k]); } } }); if (fim) fecha(); }
 function mostra() { const x = l[pos]; if (!bar || !x) return; reg.set(x.i, x); $('.tq', bar).innerHTML = `<span class="small">${t('vz.noar', { i: pos + 1, n: l.length })}</span><button data-t="abre">${flag(x.c[0])}<span ${tt(x)}>${esc(title(x))}</span></button>`; varre(bar); }
 export function fecha() { para(); bar?.remove(); bar = null; document.body.classList.remove('tocando'); }

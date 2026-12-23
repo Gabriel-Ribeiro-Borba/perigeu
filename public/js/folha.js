@@ -1,5 +1,5 @@
 // A folha de leitura: painel de papel onde todas as páginas aparecem, e os componentes de notícia que elas usam.
-import { D, now } from './data.js';
+import { D, TR, now } from './data.js';
 import { I, propria, t } from './i18n.js';
 import { M } from './meu.js';
 import { W } from './live.js';
@@ -19,15 +19,16 @@ const gt = u => `https://translate.google.com/translate?sl=auto&tl=${I.l === 'zh
 export const est = x => Array.isArray(x.a) && 'd1' in x;
 /** Botões de uma notícia: entender, cobertura, salvar, compartilhar. */
 export const botoes = (x, curto) => `<div class="ac"><button data-act="porque" data-i="${esc(x.i)}" aria-expanded="false">${t('entender')}</button>${est(x) && x.a.length > 2 ? `<button data-act="historia" data-i="${esc(x.i)}">${t('manchete.leia')}</button>` : ''}${curto ? '</div>' : `<button data-act="salva" data-i="${esc(x.i)}" aria-pressed="${M.salvou(x.i)}">${t(M.salvou(x.i) ? 'salva' : 'salvar')}</button><button data-act="passa" data-i="${esc(x.i)}">${t('compartilhar')}</button></div>`}`;
-const original = x => { const v = versao(x); return v.ou ? `<p class="orig" lang="${esc(v.ol)}">${t('original', { l: esc(lang(v.ol)) })} ${esc(v.ou)}</p>` : ''; };
-export const meta = x => { const v = versao(x), n = x.n || 1, d = est(x) ? x.d1 : x.d; return `<p class="meta">${d ? `<time title="${esc(when(d))}" data-ago="${d}">${ago(d)}</time>` : ''}${x.ed ? '' : `<span>${esc(fonte(x) || '')}</span>`}${n > 1 ? `<span>${t('portais', { n: num(n) })}${x.nl > 1 ? `, ${t('idiomas', { n: x.nl })}` : ''}</span>` : ''}${v.l && v.l !== I.l ? `<span>${t('em.idioma', { l: esc(lang(v.l)) })}</span>` : ''}</p>`; };
+/** Notícia de fora: a manchete como saiu e o caminho para ler a reportagem inteira traduzida. */
+const original = x => { const v = versao(x), l = v.ol || v.l; return v.ou || (l && l !== I.l && !x.ed) ? `<p class="orig">${v.ou ? `<span lang="${esc(l)}">${t('original', { l: esc(lang(l)) })} <bdi>${esc(v.ou)}</bdi></span> ` : ''}${I.google ? '' : `<a href="${esc(gt(link(x)))}" target="_blank" rel="noopener">${t('ler.trad')}</a>`}</p>` : ''; };
+export const meta = x => { const v = versao(x), n = x.n || 1, d = est(x) ? x.d1 : x.d; return `<p class="meta">${d ? `<time title="${esc(when(d))}" data-ago="${d}">${ago(d)}</time>` : ''}${x.ed ? '' : `<button class="fonte" data-act="jornal" data-x="${esc(fonte(x) || '')}">${esc(fonte(x) || '')}</button>`}${n > 1 ? `<span>${t('portais', { n: num(n) })}${x.nl > 1 ? `, ${t('idiomas', { n: x.nl })}` : ''}</span>` : ''}${v.auto ? `<span>${t('trad.auto', { l: esc(lang(v.ol)) })}</span>` : v.l && v.l !== I.l ? `<span>${t('em.idioma', { l: esc(lang(v.l)) })}</span>` : ''}</p>`; };
 /** Uma notícia. chapeu: 'pais' (listas do mundo) ou 'tag' (página de um país). */
 export function noticia(x, { tam = '', fotoG, chapeu = 'pais', semBotoes, curto, aberta } = {}) {
   reg.set(x.i, x); const ch = chapeu === 'pais' ? C(x.c[0]).n : tag(x.g[0]);
   return `<article class="${tam} ${x.k}" data-art="${esc(x.i)}">${fotoG ? img(x, 'grande') : img(x, 'mini')}<p class="chapeu">${esc(ch)}</p>${x.ed ? `<button class="h" data-act="historia" data-i="${x.i}">${esc(x.t)}</button><p class="resumo">${esc(x.txt)}</p>` : `<a class="h" ${tt(x)} href="${safe(link(x))}" target="_blank" rel="noopener">${esc(title(x))}</a>`}${original(x)}${meta(x)}${semBotoes ? '' : botoes(x, curto)}${aberta ? porque(x) : ''}</article>`;
 }
 /** Texto do robô no idioma de quem lê; sem ele, em inglês (que o navegador pode traduzir). */
-export const textoIA = r => !r ? null : r[I.l] ? { t: r[I.l], l: I.l } : r.en ? { t: r.en, l: 'en' } : null;
+export const textoIA = r => !r ? null : r[I.l] ? { t: r[I.l], l: I.l } : r.en && TR.has(`ia${r.at}${r.en.length}`) ? { t: TR.get(`ia${r.at}${r.en.length}`), l: I.l } : r.en ? { t: r.en, l: 'en' } : null;
 export const resumoIA = (r, tit = '') => { const x = textoIA(r); return x ? `<div class="ia">${tit ? `<h4>${tit}</h4>` : ''}<p class="txt" data-tt="ia${r.at}${x.t.length}" data-tl="${x.l}"${x.l !== I.l && !I.google ? ` lang="${x.l}"` : ''}>${esc(x.t)}</p><p class="small">${t('ia.nota', { t: `<span data-ago="${r.at}">${ago(r.at)}</span>` })}</p></div>` : ''; };
 export const lista = (l, o) => `<div class="lista">${l.map(x => noticia(x, o)).join('')}</div>`;
 export const curta = a => { reg.set(a.i, a); return `<li class="${a.k}" data-i="${esc(a.i)}"><time data-hora="${a.d || a.d1}">${quando(a.d || a.d1)}</time><div><p class="chapeu">${esc(C(a.c[0]).n)}</p><a class="h" ${tt(a)} href="${safe(link(a))}" target="_blank" rel="noopener">${esc(title(a))}</a></div></li>`; };

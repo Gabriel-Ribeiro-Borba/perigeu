@@ -39,7 +39,7 @@ const bate = (t, title, url) => t.re.test(title) || t.rc?.test(title) || (url &&
 export function classify(title, url = '', v2themes = '', words = 300) {
   if (BAD_TITLE.test(title) || BAD_URL.test(url)) return null;
   const s = {}; let titleHits = 0;
-  for (const id of TAG_IDS) { const T = TAGS[id]; if (T.re.test(title) || T.rc?.test(title)) { s[id] = T.k === 's' ? 9 : 7; titleHits++; } else if (url && T.url?.test(url)) s[id] = 6; }
+  for (const id of TAG_IDS) { const T = TAGS[id]; if (T.re.test(title) || T.rc?.test(title)) { s[id] = (T.k === 's' ? 9 : 7) + (T.b || 0) * .4; titleHits++; } else if (url && T.url?.test(url)) s[id] = 6 + (T.b || 0) * .2; }
   if (v2themes) {
     const norm = Math.max(150, Math.min(words, 1500)) / 300;
     for (const part of v2themes.split(';')) {

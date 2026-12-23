@@ -1,5 +1,5 @@
 // Pesquisa no arquivo de 60 dias, dentro do navegador: lê um pacote por dia, do mais novo ao mais antigo.
-import { D, extra, pacote } from './data.js';
+import { D, extra, pacote, traducoes } from './data.js';
 import { I, t } from './i18n.js';
 import { TAGS } from './topics.js';
 import { W } from './live.js';
@@ -12,8 +12,8 @@ export function entende(q) {
   const VAZIA = new Set('a o as os um uma de da do das dos e em no na nos nas para por com sobre que se ao the of in on for and to is what la el los las del y en un una por para que es con le les des et du au aux der die das und von im'.split(' ')), resto = s.replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(w => w.length > 1 && !VAZIA.has(w));
   const alvo = resto.join(' '); for (const k in TAGS) if (fold(tag(k)) === alvo || k === alvo.replace(/\s/g, '')) g = k; return { orig: q, palavras: resto, frases, paises: [...new Set(paises)], g, vazio: !resto.length && !frases.length && !paises.length };
 }
-/** Linha do arquivo: [título, site, idioma, países, editoria, assunto, hora, endereço, portais]. */
-export const vira = r => ({ i: 'q' + r[7], t: r[0], s: r[1], l: r[2], c: r[3].match(/../g) || [], k: r[4], g: [r[5]], d: r[6], u: r[7], n: r[8] });
+/** Linha do arquivo: [título, site, idioma, países, editoria, assunto, hora, endereço, portais, id]. */
+export const vira = r => ({ i: r[9] || 'q' + r[7], t: r[0], s: r[1], l: r[2], c: r[3].match(/../g) || [], k: r[4], g: [r[5]], d: r[6], u: r[7], n: r[8] });
 const PAL = s => fold(s).replace(/\s*\(.*\)/, '').trim(), memoria = new Map();
 /** O mesmo termo em outros idiomas, pelos títulos da Wikipédia: "vacina" também encontra "vaccine", "vacuna", "Impfstoff". */
 export async function outrosIdiomas(q) {
@@ -23,9 +23,9 @@ export async function outrosIdiomas(q) {
 const teste = p => { const alt = (p.alts || []).map(x => /^[\x00-\x7f\u00c0-\u024f\u0400-\u04ff]+$/.test(x) ? new RegExp('(^|[^\\p{L}\\p{N}])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u') : { test: f => f.includes(x) }); const re = p.palavras.map(w => new RegExp('(^|[^\\p{L}\\p{N}])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u')); return r => { if (p.paises.some(c => !r[3].includes(c) || r[3].indexOf(c) % 2)) return false; if (p.g && r[5] === p.g) return true; if (!re.length && !p.frases.length) return !!p.paises.length; const f = fold(r[0]); return (re.every(x => x.test(f)) && p.frases.every(x => f.includes(x))) || alt.some(x => x.test(f)); }; };
 /** Percorre os dias; chama passo(achadas, diasLidos, totalDias) e devolve tudo. Pare devolvendo false em passo. */
 export async function procura(q, { dias = 60, passo } = {}) {
-  const p = typeof q === 'string' ? entende(q) : q; if (!p.vazio && !p.alts && !p.paises.length) p.alts = await outrosIdiomas(typeof q === 'string' ? q : p.orig || [...p.frases, ...p.palavras].join(' ')); const ok = teste(p), achou = [], visto = new Set(); if (p.vazio) return { p, l: [] }; const junta = r => { if (visto.has(r[7])) return; visto.add(r[7]); achou.push(vira(r)); };
-  for (const a of W.list) { const r = [a.t, a.s, a.l, a.c.join(''), a.k, a.g[0], a.d, a.u, 1]; if (ok(r)) junta(r); }
-  const idx = (await extra('arquivo')).slice(0, dias + 1); for (let i = 0; i < idx.length; i += 4) { const lote = await Promise.all(idx.slice(i, i + 4).map(([k]) => pacote('b', k).catch(() => []))); for (const l of lote) for (const r of l) if (ok(r)) junta(r); if (passo && passo(achou, Math.min(idx.length, i + 4), idx.length) === false) return { p, l: achou, parou: true }; }
+  const p = typeof q === 'string' ? entende(q) : q; if (!p.vazio && !p.todos && !p.alts && !p.paises.length) p.alts = await outrosIdiomas(typeof q === 'string' ? q : p.orig || [...p.frases, ...p.palavras].join(' ')); const base = p.todos ? () => true : teste(p), ok = p.filtro ? r => p.filtro(r) && base(r) : base, achou = [], visto = new Set(); if (p.vazio && !p.todos) return { p, l: [] }; const junta = r => { if (visto.has(r[7])) return; visto.add(r[7]); achou.push(vira(r)); };
+  for (const a of W.list) { const r = [a.t, a.s, a.l, a.c.join(''), a.k, a.g[0], a.d, a.u, 1, a.i]; if (ok(r)) junta(r); }
+  const idx = (await extra('arquivo')).slice(0, dias + 1); for (let i = 0; i < idx.length; i += 4) { const lote = await Promise.all(idx.slice(i, i + 4).map(async ([k], j) => (await Promise.all([pacote('b', k).catch(() => []), i + j < 8 ? traducoes('b' + k) : null]))[0])); for (const l of lote) for (const r of l) if (ok(r)) junta(r); if (passo && passo(achou, Math.min(idx.length, i + 4), idx.length) === false) return { p, l: achou, parou: true }; }
   return { p, l: achou };
 }
 /** Contas usadas pela pesquisa e pelo Entenda. */

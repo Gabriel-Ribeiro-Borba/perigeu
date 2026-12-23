@@ -34,6 +34,6 @@ export async function pagina(x) {
 }
 Object.assign(acoes, {
   cxo: b => { F.o = b.dataset.k; F.max = 30; el.querySelectorAll('[data-act=cxo]').forEach(x => x.setAttribute('aria-pressed', x === b)); desenha(); }, cxm: () => { F.max += 30; desenha(); },
-  cxabre: async b => { const li = b.closest('li'), r = L[+b.dataset.i], d = $('.dentro', li), abre = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', abre); d.innerHTML = ''; if (!abre) return; d.innerHTML = `<p class="small">${t('buscando')}</p>`; app.arco(r.a, r.b, r.t[0]); try { d.innerHTML = await miolo(r); varre(d); } catch { d.innerHTML = `<p class="small">${t('erro.pais')}</p>`; } },
+  cxabre: async b => { const li = b.closest('li'), r = L[+b.dataset.i], d = $('.dentro', li), abre = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', abre); d.innerHTML = ''; if (!abre) return; d.innerHTML = `<p class="small">${t('buscando')}</p>`; app.arco(r.a, r.b, r.t[0]); M.fez('conexao'); try { d.innerHTML = await miolo(r); varre(d); } catch { d.innerHTML = `<p class="small">${t('erro.pais')}</p>`; } },
   cxglobo: b => app.arco(b.dataset.a, b.dataset.b, null, true),
 });

@@ -1,6 +1,6 @@
 // Congela o estado atual em public/data para o site funcionar sem servidor.
 // --sem-rede: usa só o acervo local.  --site: versão do GitHub Pages (com fotos e aviso de atualização).
-import { cpSync, existsSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { Store } from '../server/store.mjs';
 import { refresh } from '../server/ingest.mjs';
 import { pullCountry, pullFeeds } from '../server/rss.mjs';
@@ -33,10 +33,20 @@ const NX = 32, geo = JSON.parse(readFileSync(root + 'public/data/countries.json'
 rmSync(out + 'x', { recursive: true, force: true }); mkdirSync(out + 'x', { recursive: true }); xs.forEach((o, i) => writeFileSync(`${out}x/${i}.json`, lean(o))); writeFileSync(out + 'conexoes.json', JSON.stringify(cx));
 const al = s.aliancas(geo.blocs, now); for (const k in al) Object.assign(al[k], r('b:' + k)); writeFileSync(out + 'blocos.json', lean(al));
 const JG = root + 'data/ia/jogos.json', mat = material(s, existsSync(JG) ? JSON.parse(readFileSync(JG)) : null); mkdirSync(root + 'data/ia', { recursive: true }); writeFileSync(JG, JSON.stringify(mat)); writeFileSync(out + 'jogos.json', JSON.stringify(mat));
+if (existsSync(root + 'data/ia/mercado.json')) cpSync(root + 'data/ia/mercado.json', out + 'mercado.json');
+// jornais: [site, notícias em 60 dias, idioma, países que mais cobre, assuntos]
+{ const J = {}; for (const a of s.items.values()) { const j = J[a.s] ||= { n: 0, l: {}, c: {}, g: {} }; j.n++; j.l[a.l] = (j.l[a.l] || 0) + 1; j.c[a.c[0]] = (j.c[a.c[0]] || 0) + 1; j.g[a.g[0]] = (j.g[a.g[0]] || 0) + 1; } const top = (o, n) => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, n).map(x => x[0]); writeFileSync(out + 'jornais.json', JSON.stringify(Object.entries(J).filter(([d, j]) => j.n > 5 && d.includes('.') && d !== 'news.google.com').sort((x, y) => y[1].n * (isTop(y[0]) ? 4 : 1) - x[1].n * (isTop(x[0]) ? 4 : 1)).slice(0, 2500).map(([d, j]) => [d, j.n, top(j.l, 1)[0], top(j.c, 3).join(''), top(j.g, 2)]))); }
+// shot: o que aconteceu e o que isso muda, em uma frase cada
+const shot = mundo.stories.flatMap(h => { const g = IA['s:' + h.i]; return g && now - g.at < 2 * 86400 ? [{ id: h.i, at: g.at, pt: g.pt, es: g.es, en: Object.fromEntries(['o', 'i'].map(k => [k, { i: `s${k}${g.at}${h.i}`, t: g.en[k], l: 'en' }])) }] : []; }); writeFileSync(out + 'shot.json', JSON.stringify(shot));
 if (existsSync(root + 'data/ia/ceu.json')) cpSync(root + 'data/ia/ceu.json', out + 'ceu.json');
 if (existsSync(root + 'data/ia/voz')) cpSync(root + 'data/ia/voz', out + 'voz', { recursive: true });
+// traduções do robô (data/trad, ver scripts/traduz.mjs), separadas nos mesmos pacotes das notícias
+const TRAD = existsSync(root + 'data/trad') ? readdirSync(root + 'data/trad').filter(f => /^[a-z]{2}\.json$/.test(f)).map(f => [f.slice(0, 2), JSON.parse(readFileSync(root + 'data/trad/' + f))]) : []; rmSync(out + 't', { recursive: true, force: true });
+const traduz = (nome, ...obs) => { const v = new Map(), anda = o => { if (Array.isArray(o)) o.forEach(anda); else if (o && typeof o === 'object') { if (o.i && o.l && typeof o.t === 'string') v.set(o.i, o.l); if (o.r?.en) v.set(`ia${o.r.at}${o.r.en.length}`, 'en'); for (const k in o) if (o[k] && typeof o[k] === 'object') anda(o[k]); } }; anda(obs); for (const [l, t] of TRAD) { const p = {}; for (const [i, ol] of v) if (ol !== l && t[i]) p[i] = t[i]; mkdirSync(`${out}t/${l}`, { recursive: true }); writeFileSync(`${out}t/${l}/${nome}.json`, JSON.stringify(p)); } };
 let tot = 0; const N = 24, packs = Array.from({ length: N }, () => []);
 ids.forEach((id, i) => { const j = lean({ ...s.country(id, now, idx), ...r('p:' + id) }); tot += j.length; packs[i % N].push(`"${id}":${j}`); });
-packs.forEach((p, i) => writeFileSync(`${out}c/${i}.json`, `{${p.join(',\n')}}`));
+packs.forEach((p, i) => { const txt = `{${p.join(',\n')}}`; writeFileSync(`${out}c/${i}.json`, txt); traduz('c' + i, JSON.parse(txt)); }); xs.forEach((o, i) => traduz('x' + i, o)); traduz('w', mundo, shot, al, s.timeline(now));
+// na pesquisa, um pacote por dia da última semana
+Object.keys(arq).sort((a, b) => b - a).slice(0, 8).forEach(k => traduz('b' + k, arq[k].map(r => ({ i: r[9], l: r[2], t: r[0] }))));
 console.log(new Date(now * 1000).toISOString(), ids.length, 'países', (tot / 1e6).toFixed(1), 'MB;', cx.length, 'conexões;', Object.keys(IA).length, 'resumos');
 if (SITE) writeFileSync(out + 'version.json', JSON.stringify({ gen: Math.round(now) })); else rmSync(out + 'version.json', { force: true });

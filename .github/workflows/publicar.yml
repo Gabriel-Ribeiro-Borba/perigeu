@@ -64,6 +64,28 @@ jobs:
           key: ia1-${{ github.run_id }}
           restore-keys: ia1-
 
+      - name: Recuperar traduções (a)
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: data/trad
+          key: trad-a-${{ github.run_id }}
+          restore-keys: trad-a-
+      - name: Recuperar traduções (b)
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: data/trad
+          key: trad-b-${{ github.run_id }}
+          restore-keys: trad-b-
+      - name: Recuperar traduções (c)
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: data/trad
+          key: trad-c-${{ github.run_id }}
+          restore-keys: trad-c-
+
       - name: Buscar notícias
         if: steps.pages.outputs.ligado
         run: node --max-old-space-size=6000 scripts/atualizar.mjs
@@ -95,6 +117,61 @@ jobs:
       - id: deploy
         if: steps.pages.outputs.ligado
         uses: actions/deploy-pages@v5
+
+  # Traduz as manchetes para os 11 idiomas com os modelos abertos do Firefox. Três máquinas dividem os idiomas.
+  traduzir:
+    needs: publicar
+    if: needs.publicar.result == 'success' && github.ref == 'refs/heads/main' && github.repository == 'Gabriel-Ribeiro-Borba/perigeu'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { g: a, l: 'pt,en' }
+          - { g: b, l: 'es,fr,de,it' }
+          - { g: c, l: 'ar,hi,ru,zh,ja' }
+    concurrency:
+      group: traduzir-${{ matrix.g }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    permissions:
+      contents: read
+    env:
+      MODELOS_TRAD: /home/runner/modelos-trad/
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/store.json.gz
+          key: acervo2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: acervo2-
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/ia
+          key: ia1-${{ github.run_id }}-p${{ github.run_attempt }}
+          restore-keys: ia1-
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/trad
+          key: trad-${{ matrix.g }}-${{ github.run_id }}
+          restore-keys: trad-${{ matrix.g }}-
+      - uses: actions/cache@v6
+        with:
+          path: /home/runner/modelos-trad
+          key: modelos-trad-${{ matrix.g }}-1
+      - name: Traduzir
+        run: |
+          npm i --no-save @browsermt/bergamot-translator@0.4.9 --silent
+          node --max-old-space-size=6000 scripts/snapshot.mjs --site
+          node --max-old-space-size=5000 scripts/traduz.mjs 500 "${{ matrix.l }}" ${{ matrix.g }}
+      - name: Guardar traduções
+        uses: actions/cache/save@v6
+        with:
+          path: data/trad
+          key: trad-${{ matrix.g }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   # Trabalha enquanto espera (resumos e vozes) e chama a rodada seguinte. Uma sequência nova cancela a anterior.
   proxima:

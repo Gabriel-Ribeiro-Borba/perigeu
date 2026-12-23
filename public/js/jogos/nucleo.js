@@ -6,18 +6,35 @@ export function sorte(nome) { let h = 2166136261; for (const c of `${edicao()}|$
 /** Material da edição (data/jogos.json, congelado pelo robô a cada 12 h). Sem ele, usa as notícias do momento. */
 export async function material() { let j = null; try { j = await extra('jogos'); } catch {} if (!j) { const l = [...D.world.stories, ...D.world.live, ...Object.values(D.world.tags || {}).flatMap(x => x.a)]; j = { ed: edicao(), man: l.filter(a => a.c.length === 1).map(a => ({ t: a.t, l: a.l, c: a.c[0], u: a.u || a.a?.[0]?.u, s: a.s || a.a?.[0]?.s, d: a.d || a.d1 })), st: Object.fromEntries(Object.entries(D.world.stats).map(([i, s]) => [i, s.n])), tg: Object.fromEntries(Object.entries(D.world.tags || {}).map(([k, v]) => [k, Object.keys(v.c).slice(0, 10)])), lin: [] }; } const m = j.man.filter(a => D.byId[a.c]); j.meus = m.filter(a => a.l === I.l).length > 11 ? m.filter(a => a.l === I.l) : m.filter(a => leio(a)); return j; }
 // ---------- pontuação ----------
-const NIV = [0, 150, 400, 800, 1400, 2300, 3600, 5400, 8000, 12000];
+const NIV = [0, 150, 400, 800, 1400, 2300, 3600, 5400, 8000, 12000, 16500, 22000, 28500, 36000, 45000];
 export const nivel = (xp = M.jogos.xp) => { let n = 0; while (n < NIV.length - 1 && xp >= NIV[n + 1]) n++; return { n: n + 1, nome: t('jg.niveis').split('|')[n], de: NIV[n], ate: NIV[n + 1] || NIV[n], xp }; };
-export const JOGOS = ['orbita', 'quiz', 'grupos', 'onde', 'palavra', 'maior', 'ordem', 'silhueta', 'lacuna'], MEDALHAS = ['primeiro', 'completa', 'seq3', 'seq7', 'cem', 'orbita500', 'nivel5', 'todos'];
+export const JOGOS = ['orbita', 'quiz', 'grupos', 'onde', 'palavra', 'maior', 'ordem', 'silhueta', 'lacuna', 'grafico', 'memoria', 'intruso'];
+const tot = k => M.jogos.tot?.[k] || 0, REGS = ['Américas', 'Europa', 'África', 'Ásia', 'Oceania'], soma = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
+/** Conquistas: [código, símbolo, quanto já tem, quanto precisa]. As de fim 1 com valor nulo só saem na hora do jogo. */
+export const CONQ = [
+  ['primeiro', 'I', () => soma(M.jogos.vezes), 1], ['dez', 'X', () => soma(M.jogos.vezes), 10], ['cinquenta', 'L', () => soma(M.jogos.vezes), 50], ['duzentas', 'CC', () => soma(M.jogos.vezes), 200],
+  ['completa', 'V', null, 1], ['todos', '∞', () => Object.keys(M.jogos.vezes).length, JOGOS.length], ['cem', 'C', null, 1], ['cem5', 'C⁵', () => tot('cem'), 5], ['cem25', 'C²⁵', () => tot('cem'), 25], ['orbita500', '★', null, 1],
+  ['seq3', '3', () => M.jogos.seq, 3], ['seq7', '7', () => M.jogos.seq, 7], ['seq30', '30', () => M.jogos.seq, 30], ['nivel5', 'N5', () => nivel().n, 5], ['nivel10', 'N10', () => nivel().n, 10], ['nivel15', 'N15', () => nivel().n, 15],
+  ['mis3', 'M', () => tot('missao'), 3], ['mis15', 'M+', () => tot('missao'), 15], ['mis60', 'M!', () => tot('missao'), 60], ['dobro5', '×2', () => tot('destaque'), 5],
+  ['pais10', '10', () => Object.keys(M.visitados).length, 10], ['pais50', '50', () => Object.keys(M.visitados).length, 50], ['pais100', '100', () => Object.keys(M.visitados).length, 100], ['pais200', '200', () => Object.keys(M.visitados).length, 200], ['volta', '◯', () => REGS.filter(r => Object.keys(M.visitados).some(i => D.byId[i]?.reg === r)).length, 5],
+  ['shot1', 'S', () => tot('shot'), 1], ['shot10', 'S+', () => tot('shot'), 10], ['shot50', 'S!', () => tot('shot'), 50], ['segue5', '✓', () => M.seguindo.length + M.lig('ass').length + M.lig('jor').length + M.temas.length, 5], ['salva10', '▣', () => M.salvas.length, 10], ['bolsa5', '$', () => tot('mercado'), 5], ['coruja', '☾', null, 1],
+], MEDALHAS = CONQ.map(c => c[0]);
+/** Entrega as conquistas que já foram alcançadas; devolve as novas. */
+export function confere() { const j = M.jogos, nova = []; for (const [k, , f, n] of CONQ) if (f && !j.med.includes(k) && f() >= n) { j.med.push(k); nova.push(k); } if (nova.length) M.gravaJogos(); return nova; }
+// ---------- missões da edição ----------
+const MIS = { shot: 1, pais: 3, jogo: 3, destaque: 1, oitenta: 1, mercado: 1, pesquisa: 1, segue: 1, salva: 1, conexao: 2 };
+/** Três missões por edição, iguais para todos; cada uma vale 40 pontos. */
+export function missoes() { M.fez('_', 0); const j = M.jogos; return sorte('missoes').mix(Object.keys(MIS)).slice(0, 3).map(k => ({ k, n: MIS[k], f: Math.min(MIS[k], j.fez?.[k] || 0), ok: (j.mis || []).includes(k) })); }
+let ocupado = false; export function vigia(aviso) { M.aoFazer = () => { if (ocupado) return; ocupado = true; try { const j = M.jogos, antes = nivel(); for (const m of missoes()) if (!m.ok && m.f >= m.n) { (j.mis ||= []).push(m.k); j.xp += 40; (j.tot ||= {}).missao = (j.tot.missao || 0) + 1; M.gravaJogos(); aviso(`${t('ms.feita')} ${t('ms.' + m.k)}. +40`); som('nivel'); } const n = confere(); if (n.length) aviso(t('jg.medalha', { x: t('jg.med.' + n[0]) })); const d = nivel(); if (d.n > antes.n) aviso(t('jg.subiu', { x: d.nome })); } finally { ocupado = false; } }; }
 export const hoje = () => { const j = M.jogos, e = String(edicao()); if (j.ed !== e) { j.ed = e; j.feito = {}; M.gravaJogos(); } return j; };
 /** Os jogos de hoje: Órbita, sempre em um modo diferente, e mais cinco. Um deles é o destaque, que vale o dobro. Os outros voltam nas próximas edições. */
-export function daEdicao(serve = () => true) { const l = JOGOS.slice(1).filter(serve), k = edicao() % l.length, r = [...l.slice(k), ...l.slice(0, k)]; return { destaque: r[0], lista: ['orbita', r[0], r[2], r[3], r[5], r[6]].filter(Boolean), depois: [r[1], r[4], r[7]].filter(Boolean) }; }
+export function daEdicao(serve = () => true) { const l = JOGOS.slice(1).filter(serve), k = edicao() % l.length, r = [...l.slice(k), ...l.slice(0, k)]; const v = [r[0], r[2], r[3], r[5], r[7], r[8]].filter(Boolean).slice(0, 5); return { destaque: r[0], lista: ['orbita', ...v], depois: r.filter(x => !v.includes(x)) }; }
 export const DOBRO = { k: null }; // preenchido pela central
 /** Registra um resultado de 0 a 100. Na mesma edição só vale a melhora sobre o que já fez. */
 export function registra(jogo, pts) {
   const j = hoje(), antes = nivel(), melhor = j.feito[jogo] ?? -1, ganho = Math.max(0, pts - Math.max(0, melhor)) * (DOBRO.k === jogo ? 2 : 1); j.feito[jogo] = Math.max(melhor, pts); j.xp += ganho; j.vezes[jogo] = (j.vezes[jogo] || 0) + 1; const rec = pts > M.rec(jogo); if (rec) M.setRec(jogo, pts);
   const d = new Date(), dia = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); if (j.ult !== dia) { j.seq = j.ult === dia - 1 ? j.seq + 1 : 1; j.ult = dia; }
-  const feitos = Object.keys(j.feito).length, nova = [], ganha = (k, v) => { if (v && !j.med.includes(k)) { j.med.push(k); nova.push(k); } }; ganha('primeiro', true); ganha('completa', feitos >= 5); ganha('seq3', j.seq >= 3); ganha('seq7', j.seq >= 7); ganha('cem', pts >= 100); ganha('orbita500', jogo === 'orbita' && pts >= 80); ganha('nivel5', nivel().n >= 5); ganha('todos', Object.keys(j.vezes).length >= JOGOS.length); M.gravaJogos();
+  for (const [k, v] of [['jogo', 1], ['cem', pts >= 100], ['oitenta', pts >= 80], ['destaque', DOBRO.k === jogo]]) if (v) M.fez(k); const feitos = Object.keys(j.feito).length, nova = [], ganha = (k, v) => { if (v && !j.med.includes(k)) { j.med.push(k); nova.push(k); } }; ganha('completa', feitos >= 5); ganha('cem', pts >= 100); ganha('orbita500', jogo === 'orbita' && pts >= 80); ganha('coruja', d.getHours() < 5); nova.push(...confere()); M.gravaJogos();
   const dep = nivel(); return { ganho, rec, nova, subiu: dep.n > antes.n ? dep : null };
 }
 // ---------- sons ----------

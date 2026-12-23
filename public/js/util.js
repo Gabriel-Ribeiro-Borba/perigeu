@@ -1,4 +1,4 @@
-import { D } from './data.js';
+import { D, TR } from './data.js';
 import { I, t } from './i18n.js';
 import { ED, TAGS } from './topics.js';
 import { M } from './meu.js';
@@ -31,9 +31,9 @@ export const HEX = M.cfg('cores') ? { g: '#e8702a', p: '#3f8fd0', e: '#efb73e', 
 let lf; export const join = a => { lf ||= new Intl.ListFormat(I.loc, { type: 'conjunction' }); return lf.format(a); };
 export const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Versão da notícia para quem lê: no próprio idioma, senão em inglês, senão como saiu. */
-export const versao = x => { if (x.l === I.l) return x; if (I.l === 'pt' && x.pt) return { ...x, t: x.pt, l: 'pt', ou: x.t, ol: x.l }; const a = x.a || []; return a.find(a => a.l === I.l) || (I.l !== 'pt' && x.l !== 'en' && a.find(a => a.l === 'en')) || x; };
-/** Quanto a pessoa consegue ler: 2 no idioma dela, 1 em inglês, 0 nos demais. */
-export const leio = x => { const l = versao(x).l; return l === I.l ? 2 : l === 'en' ? 1 : 0; };
+export const versao = x => { if (x.l === I.l) return x; if (I.l === 'pt' && x.pt) return { ...x, t: x.pt, l: 'pt', ou: x.t, ol: x.l }; const a = x.a || []; const proprio = a.find(a => a.l === I.l); if (proprio) return proprio; if (!M.cfg('orig') && !I.google) for (const y of [x, ...a.slice(0, 2)]) { const r = TR.get(y.i); if (r) return { ...y, u: y.u || a.find(z => z.i === y.i)?.u || a[0]?.u, s: y.s || a.find(z => z.i === y.i)?.s || a[0]?.s, t: r, l: I.l, ou: y.t, ol: y.l, auto: 1 }; } return (I.l !== 'pt' && x.l !== 'en' && a.find(a => a.l === 'en')) || x; };
+/** Quanto a pessoa consegue ler: 2 no idioma dela, 1 em inglês, 1,5 se foi traduzida pelo robô, 0 nos demais. */
+export const leio = x => { const v = versao(x), l = v.l; return v.auto ? 1.5 : l === I.l ? 2 : l === 'en' ? 1 : 0; };
 export const title = x => versao(x).t;
 export const link = x => { const v = versao(x); return v.u || x.u || x.a?.[0]?.u; };
 export const fonte = x => { const v = versao(x); return v.s || x.s || x.a?.[0]?.s; };

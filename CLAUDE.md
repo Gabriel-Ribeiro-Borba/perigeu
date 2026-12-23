@@ -25,6 +25,10 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Primeira página e cobertura completa | `public/js/capa.js` |
 | Página do país | `public/js/pais.js`, silhueta em `mapa.js` |
 | Pesquisa por palavra / dossiê Entenda | `public/js/pesquisa.js` / `entenda.js` (busca no arquivo de 60 dias em `arquivo.js`) |
+| Shot (Edição Torrada) | `public/js/shot.js`; textos em `scripts/resumos.mjs` (chaves `s:`) |
+| Mercados | `public/js/bolsa.js`; séries em `server/mercado.mjs`; códigos da TradingView precisam ser conferidos no painel antes de entrar |
+| Jornais | `public/js/jornais.js` |
+| Tradução das manchetes | `scripts/traduz.mjs` e `tradutor.mjs` (robô), `TR` em `public/js/data.js`, `versao()` em `util.js` |
 | Conexões / Minha página | `public/js/conexoes.js` / `minha.js` |
 | Assuntos, alianças, comparar, ajustes, fontes, sobre | `public/js/paginas.js` |
 | Planeta: eventos, clima, céu | `public/js/planeta.js`; dados do robô em `server/ceu.mjs` |
@@ -32,7 +36,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Planeta, câmera, agulhas, arcos, luz | `public/js/globe.js` |
 | Fio ao vivo: conexão / tela | `public/js/live.js` / `public/js/fio.js` |
 | Assistir, 60 dias | `public/js/tv.js`, `tempo.js` |
-| Jogos | `public/js/jogos/`: `nucleo.js` (pontos, níveis, medalhas, sorteio da edição), `central.js`, `orbita.js`, `quiz.js`, `onde.js`, `mesa.js` (grupos, palavra, mais ou menos, linha do tempo), `rapidos.js` (silhueta, manchete incompleta). `daEdicao()` escolhe os seis da edição. Material da edição: `server/jogos.mjs` |
+| Jogos | `public/js/jogos/`: `nucleo.js` (pontos, níveis, medalhas, sorteio da edição), `central.js`, `orbita.js`, `quiz.js`, `onde.js`, `mesa.js` (grupos, palavra, mais ou menos, linha do tempo), `rapidos.js` (silhueta, manchete incompleta), `novos.js` (sobe ou desce, memória, intruso). Missões e conquistas: `MIS` e `CONQ` em `nucleo.js`. `daEdicao()` escolhe os seis da edição. Material da edição: `server/jogos.mjs` |
 | Ouvir as notícias | `public/js/voz.js`, `tocador.js`; gravação em `scripts/voz.py` |
 | Resumos por IA | `scripts/resumos.mjs`, conferência em `server/confere.mjs` |
 | Seguir, salvar e ajustes (só no navegador) | `public/js/meu.js` |
@@ -53,6 +57,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - O site tem três modos, escolhidos em `public/js/data.js`: publicado (existe `data/version.json`), com servidor (`/api`) e edição salva. Não envie `public/data/version.json` para o repositório; o robô o cria.
 - `public/data/c`, `world.json` e `editorial.json` do repositório são só uma edição de reserva. O robô gera os novos a cada rodada, então não é preciso atualizá-los.
 - Os resumos e as vozes são feitos na tarefa `proxima`, enquanto ela espera, com modelos abertos e sem custo. Ficam na memória (cache) do robô em `data/ia`, não no repositório. Todo resumo passa por `confere()` e aparece com o aviso de IA: mantenha os dois.
+- As traduções ficam no cache `trad-a`, `trad-b` e `trad-c` do robô (`data/trad`), uma parte por grupo de idiomas. Os textos fixos da tela são escritos à mão: o tradutor erra em palavras soltas.
 - Os jogos mudam a cada 12 horas (9h e 21h de Brasília) e são iguais para todos: o sorteio usa o número da edição (`sorte()`). O material fica congelado em `data/ia/jogos.json` durante a edição.
 - O arquivo da pesquisa é um pacote por dia (`public/data/b/<dia>.json`), com no máximo 7.000 manchetes cada, para o site não passar do limite de 1 GB do GitHub Pages.
 - Os servidores do Bluesky às vezes aceitam a conexão e não mandam nada; `live.js` e `atualizar.mjs` trocam de servidor sozinhos. Mantenha essa troca.
