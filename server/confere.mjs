@@ -5,7 +5,9 @@ const PAISES = new Set(Object.values(COUNTRIES).flatMap(c => [c.n, c.en, c.es, c
 const LIVRES = new Set('chamb house court justi feder gener white casa branc blanc speak attor repub democ union asian asiat afric europ conte congr gover presi minis parla senad camar tribu supre estad unido unite state union europ onu un nacao nacio natio conse segur secur secre bank banco centr exerc army ejerc orien medio middl east africa ameri asia latin sul norte north south este oeste west otan nato brics g20 fmi imf unesc copa mundo mundi world cup inteli artif natal chris navid ano novo janei dezem decem dicie enero janua'.split(' '));
 // palavras de ligação que só existem no outro idioma: acusam texto misturado
 const FORA = { pt: /(^|[^\p{L}])(las|los|el|del|y|una|the|of|and|with|bn|mn|its|after)(?=$|[^\p{L}])/iu, es: /(^|[^\p{L}])(os|das|dos|não|uma|the|of|and|with|bn|its)(?=$|[^\p{L}])/iu, en: /(^|[^\p{L}])(las|los|del|não|uma|dos|das|para|com|que)(?=$|[^\p{L}])/iu };
-export const misturado = (txt, l) => !!FORA[l]?.test(txt.replace(/(?<=\p{L} )(El|Los|Las|The|Del) \p{Lu}/gu, ' '));
+// confusões que o modelo já cometeu: a União Europeia não tem Congresso (é o dos EUA)
+const TROCA = /congresso d[ae] (ue|uni[aã]o europeia)|(eu|european union)('s)? congress|congreso de la (ue|uni[oó]n europea)/i;
+export const misturado = (txt, l) => TROCA.test(txt) || !!FORA[l]?.test(txt.replace(/(?<=\p{L} )(El|Los|Las|The|Del) \p{Lu}/gu, ' '));
 export function confere(txt, manchetes, l) {
   if (l && misturado(txt, l)) return 'idioma misturado';
   const M = fold(manchetes.join(' \n ')), numeros = x => (x.match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')), tem = new Set(numeros(M));
