@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 14
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - name: Conferir se o GitHub Pages está ligado
         id: pages
@@ -137,8 +137,16 @@ jobs:
         if: steps.pages.outputs.ligado
         with:
           path: public
+      # o GitHub às vezes demora a enxergar o pacote recém-enviado: se falhar, espera e tenta mais uma vez
       - id: deploy
         if: steps.pages.outputs.ligado
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Esperar para tentar de novo
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 25
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
   # Traduz as manchetes para os 11 idiomas com os modelos abertos do Firefox. Três máquinas dividem os idiomas.
