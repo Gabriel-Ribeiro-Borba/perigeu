@@ -56,7 +56,7 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   const loader = new T.TextureLoader();
   const tex = (u, srgb) => new Promise((ok, no) => loader.load(u, t => { if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.wrapS = T.RepeatWrapping; step(); ok(t); }, undefined, no));
   const json = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.json(); }).then(j => (step(), j));
-  const [day, night, relief, ids, shapesRaw, lines, stars] = await Promise.all([tex(`assets/day${sfx}.jpg`, 1), tex(`assets/night${sfx}.jpg`, 1), tex(`assets/relief${sfx}.jpg`), tex(`assets/idmap${sfx}.png`), json('data/shapes.json'), json('data/lines.json'), json('data/stars.json')]);
+  const [day, night, relief, ids, shapesRaw, lines, stars] = await Promise.all([tex(`assets/day${sfx}.webp`, 1), tex(`assets/night${sfx}.webp`, 1), tex(`assets/relief${sfx}.webp`), tex(`assets/idmap${sfx}.png`), json('data/shapes.json'), json('data/lines.json'), json('data/stars.json')]);
   Object.assign(ids, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false, anisotropy: 1 });
 
   // esfera com UV em longitude/latitude
@@ -150,7 +150,7 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   // Sol e Lua nas posições reais
   const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, '#fff'); g.addColorStop(.07, '#fff'); g.addColorStop(.12, 'rgba(255,240,214,.75)'); g.addColorStop(.3, 'rgba(255,214,160,.2)'); g.addColorStop(1, 'rgba(255,190,120,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); return new T.CanvasTexture(c); })();
   const sunS = new T.Sprite(new T.SpriteMaterial({ map: glow, blending: T.AdditiveBlending, depthWrite: false })); sunS.scale.setScalar(19); scene.add(sunS);
-  const moonU = { map: { value: null }, uSun: { value: sun } }; loader.load('assets/moon.jpg', t => { t.colorSpace = T.SRGBColorSpace; moonU.map.value = t; });
+  const moonU = { map: { value: null }, uSun: { value: sun } }; loader.load('assets/moon.webp', t => { t.colorSpace = T.SRGBColorSpace; moonU.map.value = t; });
   const moon = new T.Mesh(new T.SphereGeometry(.27, 40, 28), new T.ShaderMaterial({ uniforms: moonU, vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv=uv; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec2 vUv; varying vec3 vN; uniform sampler2D map; uniform vec3 uSun; void main(){ float l=smoothstep(-.08,.5,dot(normalize(vN),uSun)); gl_FragColor=vec4(texture2D(map,vUv).rgb*(l*1.25+.03),1.);
 #include <colorspace_fragment>
   }` })); scene.add(moon);

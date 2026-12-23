@@ -12,13 +12,13 @@ const s = new Store(new URL('../data/store.json.gz', import.meta.url).pathname),
 const tenta = async (nome, f) => { try { console.log(nome + ':', await f()); } catch (e) { console.log(`::warning::${nome} falhou: ${e.message}`); } };
 await tenta('Arquivos do GDELT', () => backfill(s, { full: 12, hourly: 72, perDay: 4, concurrency: 4, max: 110 }));
 await tenta('Notícias novas dos feeds', async () => (await pullFeeds(s)).length);
-await tenta('Seções do Google Notícias', () => pullTemas(s, 18));
-await tenta('Assuntos do Google Notícias', () => pullBuscas(s, 9));
+await tenta('Seções do Google Notícias', () => pullTemas(s, 12));
+await tenta('Assuntos do Google Notícias', () => pullBuscas(s, 6));
 // uma vez só: põe os 17 assuntos criados em 23/12/2026 nas notícias que já estavam guardadas
 if (!s.google['~57']) { const { classify } = await import('../server/classify.mjs'), novos = new Set('acoes cripto commodities mineracao imoveis negocios agro carros motor basquete lutas tv pop fofoca moda internet animais'.split(' ')); let n = 0; for (const a of s.items.values()) { const c = classify(a.t, a.u), g = c?.k === a.k ? c.tags.filter(x => novos.has(x)) : []; if (g.length) { a.g = [...new Set([...g, ...a.g])].slice(0, 4); n++; } } s.google['~57'] = Date.now(); console.log('assuntos novos em', n, 'notícias antigas'); }
 // Google Notícias: os 45 países há mais tempo sem consulta, com os mais noticiados voltando antes
 const st = s.stats(), peso = id => (Date.now() - (s.google[id] || 0)) * (1 + Math.log10(1 + (st[id]?.n || 0)));
-const fila = Object.keys(COUNTRIES).sort((a, b) => peso(b) - peso(a)).slice(0, 45); let novas = 0;
+const fila = Object.keys(COUNTRIES).sort((a, b) => peso(b) - peso(a)).slice(0, 28); let novas = 0;
 await tenta('Manchetes do Google Notícias', async () => { await Promise.all(Array.from({ length: 3 }, async () => { while (fila.length) { const id = fila.shift(), k = await pullCountry(s, id); if (feedHealth.google?.ok) s.google[id] = Date.now(); novas += k; } })); return novas + (feedHealth.google?.ok ? '' : ` (${feedHealth.google?.err})`); });
 // Fio ao vivo: tudo o que os jornais do Bluesky publicaram desde a última rodada
 await tenta('Notícias do fio ao vivo', async () => {

@@ -7,7 +7,7 @@ const raiz = new URL('..', import.meta.url).pathname, P = raiz + 'public/data/',
 mkdirSync(T, { recursive: true }); const G = Object.fromEntries([...new Set(['en', ...ALVOS])].map(l => [l, le(T + l + '.json') || {}])); if (!ALVOS.includes('en')) G.en = le(`${T}pivo-${grupo}.json`) || {};
 // ---------- o que traduzir, do mais visto para o menos visto ----------
 const itens = new Map(), poe = (o, onda) => { if (Array.isArray(o)) o.forEach(x => poe(x, onda)); else if (o && typeof o === 'object') { if (o.i && o.l && typeof o.t === 'string' && !itens.has(o.i)) itens.set(o.i, { i: o.i, t: o.t, l: o.l, onda }); if (o.r?.en) { const i = `ia${o.r.at}${o.r.en.length}`; if (!itens.has(i)) itens.set(i, { i, t: o.r.en, l: 'en', onda }); } Object.values(o).forEach(x => x && typeof x === 'object' && poe(x, onda)); } };
-for (const f of ['shot', 'world', 'blocos', 'tempo']) poe(le(P + f + '.json'), 0);
+for (const f of ['shot', 'world', 'temas', 'blocos', 'tempo']) poe(le(P + f + '.json'), 0);
 const cs = readdirSync(P + 'c').flatMap(f => Object.values(le(P + 'c/' + f))); for (const c of cs) poe((c.items || []).slice(0, 12), 1); for (const f of readdirSync(P + 'x')) poe(le(P + 'x/' + f), 2); for (const c of cs) poe((c.items || []).slice(12, 60), 3);
 for (const l in G) for (const i in G[l]) if (!itens.has(i)) delete G[l][i]; // o que saiu do site sai da memória
 // ---------- conferência ----------

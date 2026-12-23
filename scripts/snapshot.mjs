@@ -23,7 +23,8 @@ const all = [...s.items.values()].filter(a => now - a.d < 1.6 * 86400 && ['pt', 
 writeFileSync(out + 'editorial.json', JSON.stringify({ gen: FEITO, items: editorial.map(({ re, ...e }) => { const seen = new Set(), a = all.filter(x => re.test(x.t) && x.c.some(c => e.c.slice(0, 2).includes(c)) && !seen.has(x.s) && seen.add(x.s)).slice(0, 5).map(x => ({ s: x.s, u: x.u, t: x.t })); if (a.length < 2) console.log('poucas fontes:', e.t, a.length); return { ...e, a }; }) }));
 // resumos do robô (data/ia/resumos.json, ver scripts/resumos.mjs)
 const IA = existsSync(root + 'data/ia/resumos.json') ? JSON.parse(readFileSync(root + 'data/ia/resumos.json')) : {}, r = k => { const g = IA[k]; return g && !vencido(k, g) && now - g.at < 2 * 86400 ? { r: { pt: g.pt, en: g.en, es: g.es, at: g.at } } : {}; };
-const mundo = s.world(now); mundo.stories = mundo.stories.map(h => ({ ...h, ...r('h:' + h.i) })); writeFileSync(out + 'world.json', lean(mundo));
+const mundo = s.world(now); mundo.stories = mundo.stories.map(h => ({ ...h, ...r('h:' + h.i) })); // as notícias de cada assunto vão num arquivo à parte, que o site busca depois de abrir
+if (SITE) { const leve = { ...mundo, tags: Object.fromEntries(Object.entries(mundo.tags).map(([g, v]) => [g, { ...v, a: [] }])) }; writeFileSync(out + 'world.json', lean(leve)); writeFileSync(out + 'temas.json', lean(Object.fromEntries(Object.entries(mundo.tags).map(([g, v]) => [g, v.a])))); } else writeFileSync(out + 'world.json', lean(mundo));
 writeFileSync(out + 'tempo.json', lean(s.timeline(now)));
 // arquivo para a pesquisa: um pacote por dia
 const arq = s.arquivo(now); rmSync(out + 'b', { recursive: true, force: true }); mkdirSync(out + 'b', { recursive: true }); if (SITE) { for (const k in arq) writeFileSync(`${out}b/${k}.json`, `[${arq[k].map(x => JSON.stringify(x)).join(',\n')}]`); }
@@ -45,7 +46,7 @@ const TRAD = existsSync(root + 'data/trad') ? readdirSync(root + 'data/trad').fi
 const traduz = (nome, ...obs) => { const v = new Map(), anda = o => { if (Array.isArray(o)) o.forEach(anda); else if (o && typeof o === 'object') { if (o.i && o.l && typeof o.t === 'string') v.set(o.i, o.l); if (o.r?.en) v.set(`ia${o.r.at}${o.r.en.length}`, 'en'); for (const k in o) if (o[k] && typeof o[k] === 'object') anda(o[k]); } }; anda(obs); for (const [l, t] of TRAD) { const p = {}; for (const [i, ol] of v) if (ol !== l && t[i]) p[i] = t[i]; mkdirSync(`${out}t/${l}`, { recursive: true }); writeFileSync(`${out}t/${l}/${nome}.json`, JSON.stringify(p)); } };
 let tot = 0; const N = 24, packs = Array.from({ length: N }, () => []);
 ids.forEach((id, i) => { const j = lean({ ...s.country(id, now, idx), ...r('p:' + id) }); tot += j.length; packs[i % N].push(`"${id}":${j}`); });
-packs.forEach((p, i) => { const txt = `{${p.join(',\n')}}`; writeFileSync(`${out}c/${i}.json`, txt); traduz('c' + i, JSON.parse(txt)); }); xs.forEach((o, i) => traduz('x' + i, o)); traduz('w', mundo, shot, al, s.timeline(now));
+packs.forEach((p, i) => { const txt = `{${p.join(',\n')}}`; writeFileSync(`${out}c/${i}.json`, txt); traduz('c' + i, JSON.parse(txt)); }); xs.forEach((o, i) => traduz('x' + i, o)); traduz('w', { ...mundo, tags: 0 }, shot); traduz('g', mundo.tags); traduz('al', al); traduz('td', s.timeline(now));
 // na pesquisa, um pacote por dia da última semana
 Object.keys(arq).sort((a, b) => b - a).slice(0, 8).forEach(k => traduz('b' + k, arq[k].map(r => ({ i: r[9], l: r[2], t: r[0] }))));
 console.log(new Date(now * 1000).toISOString(), ids.length, 'países', (tot / 1e6).toFixed(1), 'MB;', cx.length, 'conexões;', Object.keys(IA).length, 'resumos');

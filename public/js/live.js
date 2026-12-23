@@ -7,7 +7,7 @@ export const W = { list: [], on: false, last: 0, byId: new Map() };
 let ws, src, geo, cursor = 0, tries = 0, casa = 0, vigia, timer, idle, cbs = {}; const titles = new Set();
 const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 70);
 export async function start(h) {
-  cbs = h; if (!D.auto || !('WebSocket' in self)) return; try { src = await (await fetch('data/fontes.json' + D.v)).json(); } catch { return; } geo = makeGeo(D.geo.list);
+  cbs = h; if (!D.auto || !('WebSocket' in self)) return; try { src = await (await fetch('data/fontes.json' + D.v)).json(); } catch { return; } geo = makeGeo(D.geo.list); W.jornais = Object.keys(src).length;
   const agora = Date.now(); cursor = (agora - 25 * 6e4) * 1000; open(); setTimeout(() => passado(agora - 5 * 36e5, agora - 25 * 6e4), 2500);
   document.addEventListener('visibilitychange', () => { clearTimeout(idle); if (document.hidden) idle = setTimeout(() => { ws?.close(); }, 90000); else if (!ws || ws.readyState > 1) { tries = 0; open(); } });
   addEventListener('online', () => { if (!ws || ws.readyState > 1) { tries = 0; open(); } });

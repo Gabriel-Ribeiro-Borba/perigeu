@@ -9,7 +9,8 @@ O dono do projeto não programa. Ele pede mudanças em conversa e espera vê-las
 
 1. Edite, rode `npm test` e veja a tela no navegador (computador e celular, 390 px).
 2. Envie direto para a `main`, sem pull request. O robô `.github/workflows/publicar.yml` testa e publica em poucos minutos.
-3. Confira o endereço do site.
+3. Criou, apagou ou renomeou arquivo em `public/js`? Rode `node scripts/preload.mjs`.
+4. Confira o endereço do site.
 
 ## Aparência: atlas impresso e jornal
 
@@ -52,15 +53,17 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 
 ## Cuidados
 
-- O robô anda em cadeia, com autorização do dono (23/12/2026): a tarefa `proxima` de `publicar.yml` espera 13 minutos e chama a rodada seguinte. Todo envio para a `main` reinicia a cadeia. Se o site ficar mais de 30 minutos sem edição nova, veja a aba Actions; um envio ou o botão Run workflow religa.
+- O robô anda em cadeia, com autorização do dono (23/12/2026): a tarefa `proxima` de `publicar.yml` espera 5 minutos e meio e chama a rodada seguinte, o que dá uma edição a cada 8 ou 9 minutos. Todo envio para a `main` reinicia a cadeia. Se o site ficar mais de 30 minutos sem edição nova, veja a aba Actions; um envio ou o botão Run workflow religa.
 - O horário do robô (`cron`) precisa ser gravado pela conta do dono do repositório; quando outra conta grava, o GitHub não dispara. Só mexa nele com autorização do dono.
 - O site tem três modos, escolhidos em `public/js/data.js`: publicado (existe `data/version.json`), com servidor (`/api`) e edição salva. Não envie `public/data/version.json` para o repositório; o robô o cria.
 - `public/data/c`, `world.json` e `editorial.json` do repositório são só uma edição de reserva. O robô gera os novos a cada rodada, então não é preciso atualizá-los.
-- Os resumos e as vozes são feitos na tarefa `proxima`, enquanto ela espera, com modelos abertos e sem custo. Ficam na memória (cache) do robô em `data/ia`, não no repositório. Todo resumo passa por `confere()` e aparece com o aviso de IA: mantenha os dois.
+- Os resumos e as vozes são feitos na tarefa `resumir`, em outra máquina e sem ser interrompida, com modelos abertos e sem custo. Ficam na memória (cache) do robô em `data/ia`, não no repositório. Todo resumo passa por `confere()` e aparece com o aviso de IA: mantenha os dois.
 - As traduções ficam no cache `trad-a`, `trad-b` e `trad-c` do robô (`data/trad`), uma parte por grupo de idiomas. Os textos fixos da tela são escritos à mão: o tradutor erra em palavras soltas.
 - Os jogos mudam a cada 12 horas (9h e 21h de Brasília) e são iguais para todos: o sorteio usa o número da edição (`sorte()`). O material fica congelado em `data/ia/jogos.json` durante a edição.
 - O arquivo da pesquisa é um pacote por dia (`public/data/b/<dia>.json`), com no máximo 7.000 manchetes cada, para o site não passar do limite de 1 GB do GitHub Pages.
 - Os servidores do Bluesky às vezes aceitam a conexão e não mandam nada; `live.js` e `atualizar.mjs` trocam de servidor sozinhos. Mantenha essa troca.
+- As notícias de cada assunto ficam em `temas.json`, que chega depois da abertura; página nova que use `D.world.tags[x].a` precisa entrar na lista de espera em `app.vai()` (`main.js`).
+- A primeira página abre no modo essencial; o completo fica a um toque (`M.cfg('capa')`).
 - No endereço, `#br` abre um país e `#capa` uma página. Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.
 - Todo texto vindo de fora (manchetes, nomes de sites) passa por `esc()` e todo link por `safe()` antes de virar HTML.

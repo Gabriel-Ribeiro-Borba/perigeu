@@ -47,7 +47,31 @@ JP|ja|nikkei.com asahi.com
 HK|en|hongkongfp.com
 MY|en|malaysiakini.com
 AU|en|crikey.com.au
-NZ|en|newsroom.co.nz`;
+NZ|en|newsroom.co.nz
+US|en|404media.co arstechnica.com avclub.com billboard.com bostonglobe.com chicagotribune.com deadline.com democracynow.org engadget.com ew.com fastcompany.com foodandwine.com grist.org ign.com inc.com inquirer.com insideclimatenews.org kff.org kotaku.com livescience.com miamiherald.com motherjones.com newrepublic.com nypost.com people.com polygon.com reason.com rollingstone.com seattletimes.com sfchronicle.com slate.com space.com startribune.com statnews.com techcrunch.com texastribune.org theathletic.com theintercept.com themarshallproject.org thenation.com theverge.com usnews.com vulture.com wired.com
+-|en|bellingcat.com carbonbrief.org globalvoices.org mongabay.com msf.org nature.com newscientist.com occrp.org science.org unicef.org
+GB|en|belfasttelegraph.co.uk opendemocracy.net prospectmagazine.co.uk theregister.com
+BR|pt|aosfatos.org infoamazonia.org manualdousuario.net nucleo.jor.br oeco.org.br omelete.com.br ponte.org sul21.com.br tecnoblog.net
+ES|es|ara.cat as.com cadenaser.com ctxt.es elsaltodiario.com huffingtonpost.es lamarea.com maldita.es newtral.es sport.es
+FR|fr|basta.media bfmtv.com blast-info.fr huffingtonpost.fr humanite.fr la-croix.com lepoint.fr nouvelobs.com numerama.com reporterre.net sudouest.fr
+DE|de|freitag.de heise.de kicker.de ndr.de netzpolitik.org
+AT|de|falter.at kurier.at profil.at
+CH|de|blick.ch republik.ch
+BE|fr|lalibre.be
+NL|nl|ad.nl decorrespondent.nl fd.nl ftm.nl rtl.nl telegraaf.nl trouw.nl
+IT|it|fanpage.it internazionale.it valigiablu.it
+DK|da|information.dk jyllands-posten.dk
+NO|no|morgenbladet.no
+FI|fi|iltalehti.fi
+UA|en|united24media.com
+CZ|cs|irozhlas.cz
+TR|tr|birgun.net diken.com.tr evrensel.net t24.com.tr
+HR|hr|telegram.hr
+IL|en|972mag.com
+CN|en|chinadigitaltimes.net
+AU|en|thesaturdaypaper.com.au
+CA|en|calgaryherald.com ottawacitizen.com thetyee.ca thewalrus.ca winnipegfreepress.com
+CA|fr|journaldemontreal.com tvanouvelles.ca`;
 const API = 'https://public.api.bsky.app/xrpc/', get = async u => { const r = await fetch(API + u, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error(r.status); return r.json(); }, out = {};
 const fila = FONTES.trim().split('\n').flatMap(l => { const [h, i, c] = l.split('|'); return c.split(' ').map(conta => ({ conta, h: h === '-' ? undefined : h, l: i })); }), total = fila.length;
 await Promise.all(Array.from({ length: 8 }, async () => { while (fila.length) { const f = fila.shift(); try { const p = await get('app.bsky.actor.getProfile?actor=' + f.conta), a = await get(`app.bsky.feed.getAuthorFeed?actor=${p.did}&limit=5`), d = Math.max(0, ...a.feed.map(x => Date.parse(x.post.record.createdAt))); if (Date.now() - d > 10 * 864e5) { console.log('parada:', f.conta); continue; } out[p.did] = { s: f.conta.replace('.bsky.social', '').replace('bbcnews-world-rss', 'bbc.com').replace('poder360', 'poder360.com.br').replace('nexojornal', 'nexojornal.com.br').replace('revistapiaui', 'piaui.folha.uol.com.br').replace('elpaisamerica', 'elpais.com').replace('lajornada', 'jornada.com.mx').replace('channel4news', 'channel4.com'), l: f.l, ...(f.h && { h: f.h }) }; } catch (e) { console.log('fora:', f.conta, e.message); } } }));
