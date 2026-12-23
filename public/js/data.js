@@ -5,6 +5,8 @@ export const D = { live: false, auto: false, v: '', world: null, geo: null, byId
 // referência dos filtros de tempo: agora mesmo, ou a hora da edição quando ela é antiga
 export const now = () => { const t = Date.now() / 1000; return D.live || (D.auto && t - D.world.gen < 21600) ? t : D.world.gen; };
 export const extra = n => { D.x ||= {}; return D.x[n] ||= get(D.live ? `api/${n}` : `data/${n}.json${D.v}`, 30000).catch(e => { delete D.x[n]; throw e; }); };
+/** Um pacote numerado: x/3 (conexões), b/20450 (arquivo de um dia). */
+export const pacote = (dir, k) => extra(`${dir}/${k}`);
 const cache = new Map(), packs = new Map();
 // na edição salva, os países vêm em 24 pacotes (ver scripts/snapshot.mjs)
 async function packed(id) { const k = D.geo.list.findIndex(c => c.id === id) % 24; if (!packs.has(k)) packs.set(k, get(`data/c/${k}.json${D.v}`, 30000)); try { return (await packs.get(k))[id]; } catch (e) { packs.delete(k); throw e; } }

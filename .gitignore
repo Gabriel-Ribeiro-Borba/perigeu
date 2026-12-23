@@ -4,5 +4,14 @@ data/*.tmp
 .env
 public/data/version.json
 public/data/tempo.json
-public/data/busca.json
 public/data/checagem.json
+public/data/b/
+public/data/x/
+public/data/voz/
+public/data/conexoes.json
+public/data/blocos.json
+public/data/arquivo.json
+public/data/saude.json
+public/data/ceu.json
+public/data/jogos.json
+data/ia/

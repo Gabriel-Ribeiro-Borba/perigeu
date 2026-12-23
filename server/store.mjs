@@ -2,8 +2,13 @@
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { COUNTRIES } from './geo.mjs';
+import { TAGS } from '../public/js/core/themes.js';
 
-const H = 3600, D = 86400;
+const H = 3600, D = 86400, DIAS = 60, ED = 'gpecsv', zero = () => ({ g: 0, p: 0, e: 0, c: 0, s: 0, v: 0, n: 0, o: 0 });
+const dura = a => a.k === 'g' || a.k === 'p' || a.k === 'e';
+const lead = r => [...ED].reduce((a, b) => (r[b] > r[a] ? b : a), 'g');
+/** Corta uma lista já ordenada sem deixar esporte e cultura tomarem o lugar da política e da economia (nem o contrário). */
+const equilibra = (l, cap, parte = .6) => { const d = l.filter(dura).slice(0, Math.round(cap * parte)), o = l.filter(a => !dura(a)).slice(0, cap - d.length), s = new Set([...d, ...o]); for (const a of l) { if (s.size >= cap) break; s.add(a); } return l.filter(a => s.has(a)); };
 const fold = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 // o que o GDELT às vezes confunde com nome de gente
 const LUGAR = new Set(Object.values(COUNTRIES).flatMap(c => [c.n, c.en, c.es, c.cap]).filter(Boolean).map(fold));
@@ -21,6 +26,9 @@ export const isTop = s => TOP.has(s) || TOP.has(s.replace(/^(www|edition|news|en
 export const rank = a => a.w * .5 + Math.log2(1 + (a.n || 1)) * 5 + (isTop(a.s) ? 9 : 0) + (LB[a.l] || 0);
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 90);
 const inc = (o, k, v = 1) => { o[k] = (o[k] || 0) + v; };
+
+// grupos grandes demais: notícia entre dois membros quase nunca é sobre o grupo
+const GERAL = new Set('g20 apec ocde csnu commonwealth g7 ua liga brics ue otan'.split(' '));
 
 export class Store {
   constructor(file) {
@@ -49,7 +57,7 @@ export class Store {
     for (const a of items) {
       a.c.forEach((iso, i) => {
         const wt = i === 0 ? 1 : .6;
-        for (const box of [hs.c, day.c]) { const key = box === day.c ? iso + stream : iso; const o = (box[key] ||= { g: 0, p: 0, e: 0, n: 0, o: 0, t: {} }); o[a.k] += wt; o.n += wt; o.o += a.o * wt; if (i === 0 || a.g[0]) inc(o.t, a.g[0], wt); }
+        for (const box of [hs.c, day.c]) { const key = box === day.c ? iso + stream : iso; const o = (box[key] ||= { ...zero(), t: {} }); o[a.k] += wt; o.n += wt; o.o += a.o * wt; if (i === 0 || a.g[0]) inc(o.t, a.g[0], wt); }
       });
       const cs = a.c.slice(0, 4);
       for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
@@ -63,16 +71,16 @@ export class Store {
   prune(now = Date.now() / 1000) {
     const byC = this.index(), keep = new Set();
     for (const list of byC.values()) {
-      const b = [[], [], []];
-      for (const a of list) { const age = now - a.d; if (age < 31 * D) b[age < 1.25 * D ? 0 : age < 7.5 * D ? 1 : 2].push(a); }
-      [260, 170, 170].forEach((cap, i) => { b[i].sort((x, y) => rank(y) - rank(x)); b[i].slice(0, cap).forEach(a => keep.add(a.i)); });
+      const b = [[], [], [], []];
+      for (const a of list) { const age = now - a.d; if (age < (DIAS + 1) * D) b[age < 1.25 * D ? 0 : age < 7.5 * D ? 1 : age < 31 * D ? 2 : 3].push(a); }
+      [340, 280, 260, 200].forEach((cap, i) => { b[i].sort((x, y) => rank(y) - rank(x)); equilibra(b[i], cap).forEach(a => keep.add(a.i)); });
     }
     for (const id of this.items.keys()) if (!keep.has(id)) this.items.delete(id);
     this.titles = new Map([...this.items.values()].map(a => [norm(a.t), a.i]));
     const hk = Math.floor(now / H), dk = Math.floor(now / D);
     for (const k in this.hours) if (hk - k > 74) delete this.hours[k];
-    for (const k in this.days) if (dk - k > 32) delete this.days[k];
-    this.slots = new Set([...this.slots].sort().slice(-9000));
+    for (const k in this.days) if (dk - k > DIAS + 2) delete this.days[k];
+    this.slots = new Set([...this.slots].sort().slice(-16000));
   }
   index() {
     const m = new Map();
@@ -81,15 +89,15 @@ export class Store {
   }
   /** Média por arquivo (corrige dias em que coletamos mais ou menos amostras). */
   dayRate(dk, iso) {
-    const d = this.days[dk]; if (!d) return null; const o = { g: 0, p: 0, e: 0, n: 0, o: 0 };
-    for (const s of ['a', 'b']) { const f = d.f[s], c = d.c[iso + s]; if (f && c) for (const k in o) o[k] += c[k] / f; }
+    const d = this.days[dk]; if (!d) return null; const o = zero();
+    for (const s of ['a', 'b']) { const f = d.f[s], c = d.c[iso + s]; if (f && c) for (const k in o) o[k] += (c[k] || 0) / f; }
     return o;
   }
   last24(now) {
     const hk = Math.floor(now / H), out = {}, files = { a: 0, b: 0 };
     for (let h = hk - 24; h <= hk; h++) for (const s of ['a', 'b']) {
       const x = this.hours[h]?.[s]; if (!x) continue; files[s] += x.f;
-      for (const iso in x.c) { const c = x.c[iso], o = (out[iso] ||= { g: 0, p: 0, e: 0, n: 0, o: 0, t: {}, a: 0, b: 0 }); for (const k of 'gpeno') o[k] += c[k]; o[s] += c.n; for (const t in c.t) inc(o.t, t, c.t[t]); }
+      for (const iso in x.c) { const c = x.c[iso], o = (out[iso] ||= { ...zero(), t: {}, fa: 0, fb: 0 }); for (const k in zero()) o[k] += c[k] || 0; o['f' + s] += c.n; for (const t in c.t) inc(o.t, t, c.t[t]); }
     }
     return { by: out, files };
   }
@@ -98,17 +106,39 @@ export class Store {
     for (const iso in by) {
       const c = by[iso]; let base = 0, bt = 0, bn = 0, nd = 0;
       for (let k = dk - 30; k < dk - 1; k++) { const r = this.dayRate(k, iso); if (this.days[k]) { nd++; if (r) { base += r.n; bt += r.o; bn += r.n; } } }
-      const rate = (files.a ? c.a / files.a : 0) + (files.b ? c.b / files.b : 0); base = nd ? base / nd : 0;
-      res[iso] = { n: Math.round(c.n), g: Math.round(c.g), p: Math.round(c.p), e: Math.round(c.e), o: +(c.o / c.n).toFixed(1), o30: bn ? +(bt / bn).toFixed(1) : null,
-        r: base > .12 && nd > 6 ? +(rate / base).toFixed(2) : null, t: Object.entries(c.t).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]) };
+      const rate = (files.a ? c.fa / files.a : 0) + (files.b ? c.fb / files.b : 0); base = nd ? base / nd : 0;
+      res[iso] = { n: Math.round(c.n), ...Object.fromEntries([...ED].map(k => [k, Math.round(c[k])])), o: +(c.o / c.n).toFixed(1), o30: bn ? +(bt / bn).toFixed(1) : null,
+        r: base > .12 && nd > 6 ? +(rate / base).toFixed(2) : null, t: Object.entries(c.t).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]) };
     }
     return res;
   }
   relations(now, days = 7) {
-    const dk = Math.floor(now / D), m = {};
-    for (let k = dk - days + 1; k <= dk; k++) { const d = this.days[k]; if (!d) continue; const f = Math.max(1, (d.f.a || 0) + (d.f.b || 0));
-      for (const p in d.r) { const o = (m[p] ||= { n: 0, t: {} }); o.n += d.r[p].n / f; for (const t in d.r[p].t) inc(o.t, t, d.r[p].t[t] / f); } }
-    return Object.entries(m).map(([p, o]) => ({ a: p.slice(0, 2), b: p.slice(2), n: +(o.n * 10).toFixed(1), t: Object.entries(o.t).sort((x, y) => y[1] - x[1]).slice(0, 3).map(x => x[0]) })).sort((x, y) => y.n - x.n);
+    const dk = Math.floor(now / D), soma = (de, ate) => { const m = {}; for (let k = de; k <= ate; k++) { const d = this.days[k]; if (!d) continue; const f = Math.max(1, (d.f.a || 0) + (d.f.b || 0)); for (const p in d.r) { const o = (m[p] ||= { n: 0, t: {} }); o.n += d.r[p].n / f; for (const t in d.r[p].t) inc(o.t, t, d.r[p].t[t] / f); } } return m; };
+    const m = soma(dk - days + 1, dk), ant = soma(dk - 2 * days + 1, dk - days);
+    return Object.entries(m).map(([p, o]) => { const v = ant[p]?.n || 0; return { a: p.slice(0, 2), b: p.slice(2), n: +(o.n * 10).toFixed(1), t: Object.entries(o.t).sort((x, y) => y[1] - x[1]).slice(0, 3).map(x => x[0]), v: v > .02 ? +(o.n / v).toFixed(2) : null }; }).filter(r => r.n >= .1).sort((x, y) => y.n - x.n);
+  }
+  /** Todas as conexões da semana, com as manchetes que citam os dois países. Devolve [lista leve, manchetes por par]. */
+  conexoes(now = Date.now() / 1000, idx = this.index(), max = 2400) {
+    const rel = this.relations(now), TENSO = new Set(['guerra', 'militar', 'sancoes', 'terror', 'ciber', 'fronteiras']), COOP = new Set(['paz', 'diplomacia', 'comercio', 'turismo', 'espaco']), lista = [], man = {};
+    for (const r of rel) {
+      if (lista.length >= max) break; const A = idx.get(r.a) || [], B = new Set(idx.get(r.b) || []), v = [];
+      for (const a of A) if (now - a.d < 10 * D && B.has(a)) v.push([a, rank(a) + (a.c.slice(0, 2).includes(r.a) && a.c.slice(0, 2).includes(r.b) ? 14 : 0) + (dura(a) ? 4 : 0) - (now - a.d) / D]);
+      if (!v.length) continue; v.sort((x, y) => y[1] - x[1]); const t = v.reduce((s, [a]) => s + (TENSO.has(a.g[0]) ? 1 : COOP.has(a.g[0]) ? -1 : 0), 0) / v.length, tom = v.reduce((s, [a]) => s + a.o, 0) / v.length;
+      const seen = new Set(), top = []; for (const [a] of v) { if (seen.has(a.s) && v.length > 8) continue; seen.add(a.s); top.push(a); if (top.length >= 7) break; }
+      lista.push({ a: r.a, b: r.b, n: r.n, t: r.t, v: r.v, m: v.length, h: +t.toFixed(2), o: +tom.toFixed(1) }); man[r.a + r.b] = top.map(slim);
+    }
+    return [lista, man];
+  }
+  /** Cenário de cada aliança: o que se diz dela e dos países dela na semana. */
+  aliancas(blocos, now = Date.now() / 1000) {
+    const all = [...this.items.values()].filter(a => now - a.d < 7.5 * D), st = this.stats(now), rel = this.relations(now), o = {};
+    for (const b of blocos) {
+      const S = new Set(b.c), re = new RegExp(b.re, 'i'), rc = b.rc && new RegExp(b.rc), nome = all.filter(a => re.test(a.t) || (rc && a.l !== 'pt' && rc.test(a.t))), dentro = GERAL.has(b.id) ? [] : all.filter(a => dura(a) && a.c.slice(0, 3).filter(c => S.has(c)).length >= 2 && a.c.slice(0, 4).every(c => S.has(c)));
+      const v = [...nome.map(a => [a, rank(a) + 40]), ...dentro.map(a => [a, rank(a)])].map(([a, r]) => [a, r - (now - a.d) / D * 2]).sort((x, y) => y[1] - x[1]), seen = new Set(), top = [], usos = {}; for (const [a] of v) { const k = norm(a.t).slice(0, 40); if (seen.has(k) || (usos[a.s] = (usos[a.s] || 0) + 1) > 2) continue; seen.add(k); top.push(a); if (top.length >= 12) break; }
+      const tg = {}; for (const [a] of v.slice(0, 400)) inc(tg, a.g[0]); const m = b.c.filter(c => st[c]).sort((x, y) => st[y].n - st[x].n);
+      o[b.id] = { n: nome.length, d: dentro.length, h: nome.filter(a => now - a.d < D).length, t: Object.entries(tg).sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => x[0]), m: m.slice(0, 5), rel: rel.filter(r => S.has(r.a) && S.has(r.b)).slice(0, 5).map(r => [r.a, r.b, r.t.find(x => 'gpe'.includes(TAGS[x]?.k)) || r.t[0]]), alta: b.c.filter(c => st[c]?.r >= 1.4 && st[c].n > 30).sort((x, y) => st[y].r - st[x].r).slice(0, 4), a: top.map(slim) };
+    }
+    return o;
   }
   /**
    * Junta notícias que falam do mesmo fato. No mesmo idioma compara as palavras do título;
@@ -164,16 +194,21 @@ export class Store {
     return { i: head.i, t: head.t, l: head.l, k: top(kk)[0][0], g: top(tg).slice(0, 3).map(x => x[0]), c: cs.filter(x => x[1] >= max * .22).slice(0, 6).map(x => x[0]), o: +(tone / cl.length).toFixed(1),
       n: Math.max(src.size, outlets), nl: langs.size, d0: Math.min(...cl.map(a => a.d)), d1: Math.max(...cl.map(a => a.d)), a: arts };
   }
-  worldStories(now, limit = 30) {
-    const list = [...this.items.values()].filter(a => now - a.d < 1.3 * D).sort((a, b) => rank(b) - rank(a)).slice(0, 5000);
+  worldStories(now, limit = 48) {
+    const list = [...this.items.values()].filter(a => now - a.d < 1.3 * D).sort((a, b) => rank(b) - rank(a)).slice(0, 7000);
     const fresh = s => 1 / (1 + Math.max(0, now - s.d1) / (10 * H));
-    return this.cluster(list).filter(c => c.length > 2).map(c => this.story(c, now)).map(s => ({ ...s, z: Math.log2(1 + Math.min(s.n, 90)) * (1 + Math.log2(s.nl) * .55) * (s.c.length > 1 ? 1 + s.c.length * .06 : .7) * (.4 + fresh(s)) })).sort((a, b) => b.z - a.z).slice(0, limit);
+    return this.cluster(list).filter(c => c.length > 2).map(c => this.story(c, now)).map(s => ({ ...s, z: ({ c: .8, s: .5, v: .5 }[s.k] || 1) * Math.log2(1 + Math.min(s.n, 90)) * (1 + Math.log2(s.nl) * .55) * (s.c.length > 1 ? 1 + s.c.length * .06 : .7) * (.4 + fresh(s)) })).sort((a, b) => b.z - a.z).slice(0, limit);
   }
   world(now = Date.now() / 1000) {
     const st = this.stats(now), all = [...this.items.values()];
-    const live = all.filter(a => now - a.d < 8 * H && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => (b.d + rank(b) * 60) - (a.d + rank(a) * 60)).slice(0, 90).map(slim);
-    const points = all.filter(a => a.p && now - a.d < D).sort((a, b) => rank(b) - rank(a)).slice(0, 1400).map(a => ({ i: a.i, p: a.p, k: a.k, d: a.d, c: a.c[0], t: a.t.slice(0, 120), s: a.s }));
-    return { gen: Math.round(now), slot: this.lastSlot, tags: this.subjects(now), stats: st, rel: this.relations(now).slice(0, 140), stories: this.worldStories(now), live, points, nomes: this.names(now), total24: Object.values(st).reduce((s, x) => s + x.n, 0) };
+    const live = equilibra(all.filter(a => now - a.d < 8 * H && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => (b.d + rank(b) * 60) - (a.d + rank(a) * 60)), 120).map(slim);
+    const points = equilibra(all.filter(a => a.p && now - a.d < D).sort((a, b) => rank(b) - rank(a)), 1500).map(a => ({ i: a.i, p: a.p, k: a.k, d: a.d, c: a.c[0], t: a.t.slice(0, 120), s: a.s }));
+    return { gen: Math.round(now), slot: this.lastSlot, tags: this.subjects(now), stats: st, ritmo: this.ritmo(now), rel: this.relations(now).slice(0, 160), stories: this.worldStories(now), live, points, nomes: this.names(now), total24: Object.values(st).reduce((s, x) => s + x.n, 0) };
+  }
+  /** Quantas notícias de cada assunto em cada um dos últimos 14 dias, por arquivo lido (para comparar dias). */
+  ritmo(now) {
+    const dk = Math.floor(now / D), o = {}; for (let k = dk - 13; k <= dk; k++) { const d = this.days[k], f = d && Math.max(1, (d.f.a || 0) + (d.f.b || 0)); for (const id in TAGS) (o[id] ||= []).push(0); if (!d) continue; for (const c in d.c) for (const t in d.c[c].t) if (o[t]) o[t][k - dk + 13] += d.c[c].t[t] / f; }
+    for (const t in o) o[t] = o[t].map(x => +x.toFixed(2)); return o;
   }
   /** Pessoas que mais aparecem nas manchetes das últimas 24 horas: [nome, manchetes, sobrenome para a busca]. */
   names(now, limit = 16) {
@@ -190,27 +225,27 @@ export class Store {
     for (const t in o) { const used = {}, a = []; for (const x of rec) { if (x.g[0] !== t || (used[x.c[0]] = (used[x.c[0]] || 0) + 1) > 2) continue; a.push(slim(x)); if (a.length >= 14) break; } o[t].a = a; o[t].c = Object.fromEntries(Object.entries(o[t].c).sort((x, y) => y[1] - x[1]).slice(0, 60)); }
     return o;
   }
-  /** Máquina do tempo: em cada um dos 30 dias, quem foi mais notícia que o próprio normal. */
+  /** Linha do tempo: em cada um dos últimos 60 dias, todos os países citados, do mais ao menos citado, e quem fugiu do próprio normal. */
   timeline(now = Date.now() / 1000) {
-    const dk = Math.floor(now / D), ds = []; for (let k = dk - 29; k <= dk; k++) if (this.days[k]) ds.push(k);
+    const dk = Math.floor(now / D), ds = []; for (let k = dk - DIAS + 1; k <= dk; k++) if (this.days[k]) ds.push(k); if (!ds.length) return { gen: Math.round(now), days: [] };
     const isos = [...new Set(ds.flatMap(k => Object.keys(this.days[k].c).map(x => x.slice(0, 2))))], R = {}, tot = {}; for (const k of ds) { tot[k] = 0; for (const i of isos) { const r = this.dayRate(k, i); if (r?.n) { (R[i] ||= {})[k] = r; tot[k] += r.n; } } }
     const mt = ds.reduce((s, k) => s + tot[k], 0) / ds.length, mean = {}; for (const i in R) mean[i] = ds.reduce((s, k) => s + (R[i][k]?.n || 0), 0) / ds.length;
     const idx = this.index(), out = [];
-    for (const k of ds) { const c = {}, sc = [], f = tot[k] / mt || 1; for (const i in R) { const r = R[i][k]; if (!r || mean[i] < .12) continue; const x = r.n / f / mean[i], lead = r.g >= r.p && r.g >= r.e ? 'g' : r.p >= r.e ? 'p' : 'e'; if (x > 1.15) c[i] = [+Math.min(9, x).toFixed(1), lead]; sc.push([i, x, (x - 1) * Math.log(1 + r.n * 6), lead]); }
-      const top = []; for (const [i, x, , lead] of sc.sort((a, b) => b[2] - a[2])) { if (top.length >= 4 || x < 1.3) break; const a = (idx.get(i) || []).filter(a => Math.floor(a.d / D) === k && a.c[0] === i && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => rank(b) - rank(a))[0]; if (a) top.push({ c: i, r: +x.toFixed(1), k: lead, i: a.i, t: a.t, u: a.u, s: a.s, l: a.l }); }
-      out.push({ d: k, c, top }); }
+    for (const k of ds) { const c = {}, sc = [], l = [], f = tot[k] / mt || 1; for (const i in R) { const r = R[i][k]; if (!r) continue; const q = lead(r), n = Math.round(r.n * 96); if (n) l.push([i, n, q]); if (mean[i] < .12) continue; const x = r.n / f / mean[i]; if (x > 1.15) c[i] = [+Math.min(9, x).toFixed(1), q]; sc.push([i, x, (x - 1) * Math.log(1 + r.n * 6), q]); }
+      const top = []; for (const [i, x, , q] of sc.sort((a, b) => b[2] - a[2])) { if (top.length >= 4 || x < 1.3) break; const a = (idx.get(i) || []).filter(a => Math.floor(a.d / D) === k && a.c[0] === i && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => rank(b) - rank(a))[0]; if (a) top.push({ c: i, r: +x.toFixed(1), k: q, i: a.i, t: a.t, u: a.u, s: a.s, l: a.l }); }
+      out.push({ d: k, c, top, l: l.sort((a, b) => b[1] - a[1]) }); }
     return { gen: Math.round(now), days: out };
   }
-  /** Índice enxuto para a busca de notícias dos últimos 3 dias. */
-  search(now = Date.now() / 1000, cap = 3500) { return [...this.items.values()].filter(a => now - a.d < 3 * D && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => rank(b) - rank(a)).slice(0, cap).map(a => ({ i: a.i, t: a.t, s: a.s, l: a.l, c: a.c[0], k: a.k, d: a.d, u: a.u })); }
+  /** Arquivo pesquisável: um pacote por dia, com linhas enxutas [título, site, idioma, países, editoria, assunto, hora, endereço, portais]. */
+  arquivo(now = Date.now() / 1000) { const o = {}; for (const a of this.items.values()) { if (now - a.d > (DIAS + 1) * D) continue; const k = Math.floor(a.d / D); (o[k] ||= []).push(a); } for (const k in o) o[k] = equilibra(o[k].sort((a, b) => rank(b) - rank(a)), 7000).map(a => [a.t, a.s, a.l, a.c.slice(0, 4).join(''), a.k, a.g[0], a.d, a.u, a.n || 1]); return o; }
   country(iso, now = Date.now() / 1000, idx) {
     const list = ((idx || this.index()).get(iso) || []), dk = Math.floor(now / D);
     const recent = list.filter(a => now - a.d < 1.6 * D).sort((a, b) => rank(b) - rank(a)).slice(0, 260);
     const wt = s => s.c[0] === iso ? 1 : s.c.includes(iso) ? .55 : .2;
     const stories = this.cluster(recent).map(c => this.story(c, now)).map(s => ({ ...s, z: (Math.log2(1 + s.n) * 2 + rank(this.items.get(s.i)) * .16) * wt(s) })).sort((a, b) => b.z - a.z).slice(0, 7);
-    const pick = [], used = new Set(), grab = (lo, hi, cap) => list.filter(a => now - a.d >= lo && now - a.d < hi).sort((a, b) => (rank(b) + (b.c[0] === iso ? 6 : 0)) - (rank(a) + (a.c[0] === iso ? 6 : 0))).slice(0, cap).forEach(a => { if (!used.has(a.i)) { used.add(a.i); pick.push(a); } });
-    grab(-H, 3 * H, 22); grab(0, D, 60); grab(D, 7 * D, 42); grab(7 * D, 31 * D, 42);
-    const daily = []; for (let k = dk - 29; k <= dk; k++) { const r = this.dayRate(k, iso); daily.push(r ? [k, +r.g.toFixed(2), +r.p.toFixed(2), +r.e.toFixed(2), r.n ? +(r.o / r.n).toFixed(1) : 0] : [k, null]); }
+    const pick = [], used = new Set(), grab = (lo, hi, cap) => equilibra(list.filter(a => now - a.d >= lo && now - a.d < hi).sort((a, b) => (rank(b) + (b.c[0] === iso ? 6 : 0)) - (rank(a) + (a.c[0] === iso ? 6 : 0))), cap).forEach(a => { if (!used.has(a.i)) { used.add(a.i); pick.push(a); } });
+    grab(-H, 3 * H, 22); grab(0, D, 80); grab(D, 7 * D, 70); grab(7 * D, 31 * D, 90); grab(31 * D, (DIAS + 1) * D, 60);
+    const daily = []; for (let k = dk - DIAS + 1; k <= dk; k++) { const r = this.dayRate(k, iso); daily.push(r ? [k, ...[...ED].map(q => +r[q].toFixed(2)), r.n ? +(r.o / r.n).toFixed(1) : 0] : [k, null]); }
     const rel = this.relations(now).filter(r => r.a === iso || r.b === iso).slice(0, 9).map(r => { const o = r.a === iso ? r.b : r.a; const ex = list.filter(a => a.c.includes(o) && now - a.d < 7 * D).sort((a, b) => rank(b) - rank(a)).slice(0, 4).map(slim); return { c: o, n: r.n, t: r.t, a: ex }; });
     const src = {}; for (const a of list) if (now - a.d < 7 * D && a.c[0] === iso) inc(src, a.s);
     return { iso, gen: Math.round(now), stat: this.stats(now)[iso] || null, sources: new Set(recent.flatMap(a => [a.s, ...(a.x || []).map(x => x.s)])).size, stories, items: pick.sort((a, b) => b.d - a.d).map(slim), daily, rel, src: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]) };

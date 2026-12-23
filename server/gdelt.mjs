@@ -9,7 +9,7 @@ const FIPS = JSON.parse(readFileSync(new URL('./fips.json', import.meta.url)));
 const LANG = { por:'pt', eng:'en', spa:'es', fra:'fr', deu:'de', ita:'it', rus:'ru', zho:'zh', jpn:'ja', kor:'ko', ara:'ar', tur:'tr', ukr:'uk', pol:'pl', nld:'nl', ell:'el', hin:'hi', ron:'ro', bul:'bg', srp:'sr', hrv:'hr', swe:'sv', dan:'da', fin:'fi', nor:'no', ces:'cs', slk:'sk', slv:'sl', hun:'hu', vie:'vi', ind:'id', fas:'fa', heb:'he', ben:'bn', tha:'th', sqi:'sq', cat:'ca', urd:'ur', msa:'ms', lit:'lt', lav:'lv', est:'et', kat:'ka', hye:'hy', aze:'az', mkd:'mk', bos:'bs', tam:'ta', tel:'te', mar:'mr', guj:'gu', kan:'kn', mal:'ml', pan:'pa', nep:'ne', sin:'si', mon:'mn', isl:'is', glg:'gl', swa:'sw', som:'so', kaz:'kk' };
 
 // lugares que a tradução automática inventa (em espanhol, "sede" vira "Suede")
-const BADLOC = /^(Suede$|Se, Sweden)/i;
+const BADLOC = /^(Suede$|Se, Sweden)|\b(gulf of mexico|golfo d[eo] m[eé]xico|gulf of america)\b/i;
 
 const LOCAL = /(g1\.globo\.com\/[a-z]{2}\/|\/(local|locais|cidades?|municipios?|regional|regiao|region(es)?|metro|county|crime|police|polic[ií]a|policial|sucesos|judiciales|cotidiano|community|communities|cronaca|seguridad)\b)/i;
 export const slotName = ms => new Date(ms).toISOString().replace(/[-:T]/g, '').slice(0, 14);

@@ -2,14 +2,135 @@
 import { classify, cleanTitle, decode } from './classify.mjs';
 import { countriesIn, COUNTRIES } from './geo.mjs';
 import { hash } from './gdelt.mjs';
+import { TAGS } from './themes.mjs';
 
-export const FEEDS = [
-  ['pt', 'g1.globo.com', 'https://g1.globo.com/rss/g1/mundo/'], ['pt', 'g1.globo.com', 'https://g1.globo.com/rss/g1/economia/', 'BR'], ['pt', 'g1.globo.com', 'https://g1.globo.com/rss/g1/politica/', 'BR'],
-  ['pt', 'bbc.com/portuguese', 'https://feeds.bbci.co.uk/portuguese/rss.xml'], ['pt', 'folha.uol.com.br', 'https://feeds.folha.uol.com.br/mundo/rss091.xml'], ['pt', 'folha.uol.com.br', 'https://feeds.folha.uol.com.br/mercado/rss091.xml', 'BR'],
-  ['pt', 'agenciabrasil.ebc.com.br', 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml', 'BR'], ['pt', 'rfi.fr', 'https://www.rfi.fr/br/rss'], ['pt', 'dw.com', 'https://rss.dw.com/rdf/rss-br-all'], ['pt', 'news.un.org', 'https://news.un.org/feed/subscribe/pt/news/all/rss.xml'], ['pt', 'pt.euronews.com', 'https://pt.euronews.com/rss?format=mrss&level=theme&name=news'],
-  ['en', 'bbc.com', 'https://feeds.bbci.co.uk/news/world/rss.xml'], ['en', 'bbc.com', 'https://feeds.bbci.co.uk/news/business/rss.xml'], ['en', 'aljazeera.com', 'https://www.aljazeera.com/xml/rss/all.xml'], ['en', 'theguardian.com', 'https://www.theguardian.com/world/rss'], ['en', 'nytimes.com', 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml'], ['en', 'france24.com', 'https://www.france24.com/en/rss'], ['en', 'cnbc.com', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362'],
-  ['es', 'elpais.com', 'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada'], ['es', 'bbc.com/mundo', 'https://feeds.bbci.co.uk/mundo/rss.xml'],
-];
+// idioma | site | endereço | país de quem publica (usado quando a manchete não cita nenhum)
+export const FEEDS = `
+pt|g1.globo.com|https://g1.globo.com/rss/g1/mundo/|
+pt|g1.globo.com|https://g1.globo.com/rss/g1/economia/|BR
+pt|g1.globo.com|https://g1.globo.com/rss/g1/politica/|BR
+pt|g1.globo.com|https://g1.globo.com/rss/g1/ciencia/|BR
+pt|g1.globo.com|https://g1.globo.com/rss/g1/saude/|BR
+pt|g1.globo.com|https://g1.globo.com/rss/g1/tecnologia/|BR
+pt|g1.globo.com|https://g1.globo.com/rss/g1/educacao/|BR
+pt|g1.globo.com|https://g1.globo.com/rss/g1/meio-ambiente/|BR
+pt|g1.globo.com|https://g1.globo.com/rss/g1/pop-arte/|BR
+pt|g1.globo.com|https://g1.globo.com/rss/g1/turismo-e-viagem/|BR
+pt|ge.globo.com|https://ge.globo.com/rss/ge/|BR
+pt|bbc.com/portuguese|https://feeds.bbci.co.uk/portuguese/rss.xml|
+pt|folha.uol.com.br|https://feeds.folha.uol.com.br/mundo/rss091.xml|
+pt|folha.uol.com.br|https://feeds.folha.uol.com.br/mercado/rss091.xml|BR
+pt|folha.uol.com.br|https://feeds.folha.uol.com.br/esporte/rss091.xml|BR
+pt|folha.uol.com.br|https://feeds.folha.uol.com.br/ilustrada/rss091.xml|BR
+pt|folha.uol.com.br|https://feeds.folha.uol.com.br/ciencia/rss091.xml|BR
+pt|folha.uol.com.br|https://feeds.folha.uol.com.br/equilibrioesaude/rss091.xml|BR
+pt|agenciabrasil.ebc.com.br|https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml|BR
+pt|cnnbrasil.com.br|https://www.cnnbrasil.com.br/feed/|BR
+pt|metropoles.com|https://www.metropoles.com/feed|BR
+pt|poder360.com.br|https://www.poder360.com.br/feed/|BR
+pt|canaltech.com.br|https://canaltech.com.br/rss/|BR
+pt|tecnoblog.net|https://tecnoblog.net/feed/|BR
+pt|infomoney.com.br|https://www.infomoney.com.br/feed/|BR
+pt|rfi.fr|https://www.rfi.fr/br/rss|
+pt|dw.com|https://rss.dw.com/rdf/rss-br-all|
+pt|news.un.org|https://news.un.org/feed/subscribe/pt/news/all/rss.xml|
+pt|pt.euronews.com|https://pt.euronews.com/rss?format=mrss&level=theme&name=news|
+pt|publico.pt|https://feeds.feedburner.com/PublicoRSS|PT
+pt|observador.pt|https://observador.pt/feed/|PT
+pt|rtp.pt|https://www.rtp.pt/noticias/rss|PT
+en|bbc.com|https://feeds.bbci.co.uk/news/world/rss.xml|
+en|bbc.com|https://feeds.bbci.co.uk/news/business/rss.xml|GB
+en|bbc.com|https://feeds.bbci.co.uk/news/technology/rss.xml|GB
+en|bbc.com|https://feeds.bbci.co.uk/news/science_and_environment/rss.xml|GB
+en|bbc.com|https://feeds.bbci.co.uk/news/health/rss.xml|GB
+en|bbc.com|https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml|GB
+en|bbc.com|https://feeds.bbci.co.uk/sport/rss.xml|GB
+en|aljazeera.com|https://www.aljazeera.com/xml/rss/all.xml|
+en|theguardian.com|https://www.theguardian.com/world/rss|
+en|theguardian.com|https://www.theguardian.com/sport/rss|GB
+en|theguardian.com|https://www.theguardian.com/technology/rss|GB
+en|theguardian.com|https://www.theguardian.com/environment/rss|GB
+en|theguardian.com|https://www.theguardian.com/culture/rss|GB
+en|theguardian.com|https://www.theguardian.com/science/rss|GB
+en|nytimes.com|https://rss.nytimes.com/services/xml/rss/nyt/World.xml|
+en|nytimes.com|https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml|US
+en|nytimes.com|https://rss.nytimes.com/services/xml/rss/nyt/Science.xml|US
+en|nytimes.com|https://rss.nytimes.com/services/xml/rss/nyt/Health.xml|US
+en|nytimes.com|https://rss.nytimes.com/services/xml/rss/nyt/Sports.xml|US
+en|nytimes.com|https://rss.nytimes.com/services/xml/rss/nyt/Arts.xml|US
+en|washingtonpost.com|https://feeds.washingtonpost.com/rss/world|
+en|npr.org|https://feeds.npr.org/1004/rss.xml|
+en|cnbc.com|https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362|
+en|france24.com|https://www.france24.com/en/rss|
+en|dw.com|https://rss.dw.com/rdf/rss-en-all|
+en|news.un.org|https://news.un.org/feed/subscribe/en/news/all/rss.xml|
+en|cbc.ca|https://www.cbc.ca/webfeed/rss/rss-world|CA
+en|abc.net.au|https://www.abc.net.au/news/feed/51120/rss.xml|AU
+en|rnz.co.nz|https://www.rnz.co.nz/rss/world.xml|NZ
+en|japantimes.co.jp|https://www.japantimes.co.jp/feed/|JP
+en|scmp.com|https://www.scmp.com/rss/91/feed|HK
+en|straitstimes.com|https://www.straitstimes.com/news/world/rss.xml|SG
+en|channelnewsasia.com|https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml|SG
+en|rappler.com|https://www.rappler.com/feed/|PH
+en|thehindu.com|https://www.thehindu.com/news/international/feeder/default.rss|IN
+en|hindustantimes.com|https://www.hindustantimes.com/feeds/rss/world-news/rssfeed.xml|IN
+en|dawn.com|https://www.dawn.com/feeds/home|PK
+en|en.yna.co.kr|https://en.yna.co.kr/RSS/news.xml|KR
+en|allafrica.com|https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf|
+en|premiumtimesng.com|https://www.premiumtimesng.com/feed|NG
+en|news24.com|https://feeds.24.com/articles/news24/World/rss|ZA
+en|middleeasteye.net|https://www.middleeasteye.net/rss|
+en|timesofisrael.com|https://www.timesofisrael.com/feed/|IL
+en|aa.com.tr|https://www.aa.com.tr/en/rss/default?cat=live|TR
+en|kyivindependent.com|https://kyivindependent.com/news-archive/rss/|UA
+en|themoscowtimes.com|https://www.themoscowtimes.com/rss/news|RU
+en|nasa.gov|https://www.nasa.gov/news-release/feed/|US
+en|nature.com|https://www.nature.com/nature.rss|GB
+en|phys.org|https://phys.org/rss-feed/|GB
+en|sciencedaily.com|https://www.sciencedaily.com/rss/top/science.xml|US
+en|space.com|https://www.space.com/feeds/all|US
+en|who.int|https://www.who.int/rss-feeds/news-english.xml|CH
+en|techcrunch.com|https://techcrunch.com/feed/|US
+en|theverge.com|https://www.theverge.com/rss/index.xml|US
+en|arstechnica.com|https://feeds.arstechnica.com/arstechnica/index|US
+en|wired.com|https://www.wired.com/feed/rss|US
+en|espn.com|https://www.espn.com/espn/rss/news|US
+en|skysports.com|https://www.skysports.com/rss/12040|GB
+en|variety.com|https://variety.com/feed/|US
+en|billboard.com|https://www.billboard.com/feed/|US
+en|ign.com|https://feeds.feedburner.com/ign/all|US
+en|vaticannews.va|https://www.vaticannews.va/en.rss.xml|VA
+es|elpais.com|https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada|
+es|elpais.com|https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/deportes/portada|ES
+es|elpais.com|https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/ciencia/portada|ES
+es|elpais.com|https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/cultura/portada|ES
+es|bbc.com/mundo|https://feeds.bbci.co.uk/mundo/rss.xml|
+es|infobae.com|https://www.infobae.com/arc/outboundfeeds/rss/|AR
+es|lanacion.com.ar|https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml|AR
+es|clarin.com|https://www.clarin.com/rss/lo-ultimo/|AR
+es|eltiempo.com|https://www.eltiempo.com/rss/mundo.xml|CO
+es|jornada.com.mx|https://www.jornada.com.mx/rss/edicion.xml|MX
+es|latercera.com|https://www.latercera.com/arc/outboundfeeds/rss/?outputType=xml|CL
+es|marca.com|https://e00-marca.uecdn.es/rss/portada.xml|ES
+es|xataka.com|https://www.xataka.com/feedburner.xml|ES
+es|dw.com|https://rss.dw.com/rdf/rss-sp-all|
+fr|lemonde.fr|https://www.lemonde.fr/rss/une.xml|FR
+fr|france24.com|https://www.france24.com/fr/rss|
+fr|rfi.fr|https://www.rfi.fr/fr/rss|
+fr|lequipe.fr|https://dwh.lequipe.fr/api/edito/rss?path=/|FR
+de|tagesschau.de|https://www.tagesschau.de/index~rss2.xml|DE
+de|spiegel.de|https://www.spiegel.de/schlagzeilen/index.rss|DE
+de|dw.com|https://rss.dw.com/rdf/rss-de-all|
+it|ansa.it|https://www.ansa.it/sito/ansait_rss.xml|IT
+it|repubblica.it|https://www.repubblica.it/rss/homepage/rss2.0.xml|IT
+ru|bbc.com/russian|https://feeds.bbci.co.uk/russian/rss.xml|
+ar|bbc.com/arabic|https://feeds.bbci.co.uk/arabic/rss.xml|
+ar|france24.com|https://www.france24.com/ar/rss|
+hi|bbc.com/hindi|https://feeds.bbci.co.uk/hindi/rss.xml|IN
+zh|bbc.com/zhongwen|https://feeds.bbci.co.uk/zhongwen/simp/rss.xml|
+ja|bbc.com/japanese|https://feeds.bbci.co.uk/japanese/rss.xml|
+ja|www3.nhk.or.jp|https://www3.nhk.or.jp/rss/news/cat0.xml|JP
+`.trim().split('\n').map(l => { const [a, b, c, d] = l.split('|'); return [a, b, c, d || undefined]; });
 const UA = 'Mozilla/5.0 (compatible; Perigeu/1.0; leitor de RSS)';
 const pick = (x, t) => { const m = x.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`, 'i')); return m ? decode(m[1].replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '')).trim() : ''; };
 export function parseRss(xml) {
@@ -20,17 +141,17 @@ export function parseRss(xml) {
 async function xml(u, ms = 9000) { const r = await fetch(u, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, text/xml' }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(`${r.status} ${new URL(u).host}`); return r.text(); }
 
 const SOCIAL = /(instagram|facebook|youtube|tiktok|twitter|x|linkedin|threads|reddit)\.(com|net)$|cob\.org\.br/i;
-function toItem(r, l, s, home) {
+function toItem(r, l, s, home, dica) {
   if (SOCIAL.test(s)) return null;
   const t = cleanTitle(r.title, s), d = Math.min(Date.now(), r.date) / 1000; if (!t || t.length < 20 || !(d > Date.now() / 1000 - 31 * 86400) || !/^https?:\/\//.test(r.link)) return null;
-  const cl = classify(t, r.link); if (!cl) return null; let c = countriesIn(t); if (!c.length) c = countriesIn(r.desc || '').slice(0, 2); if (home && !c.includes(home)) c = c.length ? [...c, home] : [home]; if (!c.length) return null;
+  const cl = classify(t, r.link) || (dica && { k: TAGS[dica].k, tags: [dica], score: 5 }); if (!cl) return null; let c = countriesIn(t); if (!c.length) c = countriesIn(r.desc || '').slice(0, 2); if (home && !c.includes(home)) c = c.length ? [...c, home] : [home]; if (!c.length) return null;
   return { i: hash(r.link), u: r.link, t, s, l, d: Math.round(d), k: cl.k, g: cl.tags, w: cl.score + 5, c: c.slice(0, 5), o: 0, e: [], ...(r.img && { m: r.img }) };
 }
 const health = {}; export const feedHealth = health;
 export async function pullFeeds(store) {
   const fresh = [];
-  await Promise.all(FEEDS.map(async ([l, s, u, home]) => { const h = (health[u] ||= { ok: 0, fail: 0, skip: 0 }); if (h.skip > 0) { h.skip--; return; }
-    try { for (const r of parseRss(await xml(u))) { const a = toItem(r, l, s, home); if (a && store.add(a)) fresh.push(a); } h.ok++; h.fail = 0; } catch (e) { h.fail++; h.err = e.message; h.skip = Math.min(30, 2 ** h.fail); } }));
+  const fila = [...FEEDS]; await Promise.all(Array.from({ length: 16 }, async () => { while (fila.length) { const [l, s, u, home] = fila.shift(), h = (health[u] ||= { ok: 0, fail: 0, skip: 0, nome: `${s} ${l}` }); if (h.skip > 0) { h.skip--; continue; }
+    try { const it = parseRss(await xml(u)); h.n = it.length; for (const r of it) { const a = toItem(r, l, s, home); if (a && store.add(a)) fresh.push(a); } h.ok = 1; h.fail = 0; } catch (e) { h.ok = 0; h.fail++; h.err = e.message; h.skip = Math.min(30, 2 ** h.fail); } } }));
   return fresh;
 }
 const seen = new Map(), busy = new Map();
@@ -55,3 +176,18 @@ export async function pullChecagem() {
     const n = {}, t = new Set(); for (const x of v.sort((a, b) => b.d - a.d)) { const k = x.t.toLowerCase().slice(0, 50); if (x.t.length < (/zh|ja|ko/.test(l) ? 12 : 28) || t.has(k) || LISTA.test(x.t) || !/^https:/.test(x.u) || !(x.d > Date.now() - 7 * 864e5) || !(classify(x.t, '') || countriesIn(x.t, l).length) || (n[x.s] = (n[x.s] || 0) + 1) > 4) continue; t.add(k); o.push({ ...x, l, d: Math.round(Math.min(x.d, Date.now()) / 1000) }); if (t.size >= 12) break; } };
   while (ls.length) await Promise.all(ls.splice(0, 5).map(um)); return o;
 }
+
+// Seções do Google Notícias (cada uma reúne milhares de veículos), por idioma e país.
+const SECOES = { WORLD: '', BUSINESS: 'mercados', TECHNOLOGY: 'tecnologia', SCIENCE: 'ciencia', HEALTH: 'saude', SPORTS: 'esportes', ENTERTAINMENT: 'famosos' };
+const EDICOES = ['pt-BR|BR|BR:pt-419', 'en-US|US|US:en', 'es-419|MX|MX:es-419', 'pt-PT|PT|PT:pt-150', 'en-GB|GB|GB:en', 'en-IN|IN|IN:en', 'es|ES|ES:es', 'es-419|AR|AR:es-419', 'es-419|CO|CO:es-419', 'en-AU|AU|AU:en', 'en-NG|NG|NG:en', 'en-ZA|ZA|ZA:en', 'fr|FR|FR:fr', 'de|DE|DE:de', 'it|IT|IT:it', 'ja|JP|JP:ja', 'ko|KR|KR:ko', 'ru|RU|RU:ru', 'ar|EG|EG:ar', 'hi|IN|IN:hi', 'tr|TR|TR:tr', 'id|ID|ID:id', 'en-PH|PH|PH:en', 'en-KE|KE|KE:en', 'en-CA|CA|CA:en'];
+/** Lê algumas seções por rodada, começando pelas que estão há mais tempo sem leitura. */
+export async function pullTemas(store, quantas = 26) {
+  const todas = EDICOES.flatMap(e => Object.keys(SECOES).map(s => `${e}|${s}`)), dono = k => { const i = EDICOES.findIndex(e => k.startsWith(e + '|')); return i < 3 ? 3 : i < 9 ? 1.6 : 1; };
+  const fila = todas.sort((a, b) => (Date.now() - (store.google['#' + b] || 0)) * dono(b) - (Date.now() - (store.google['#' + a] || 0)) * dono(a)).slice(0, quantas); let n = 0, ok = 0, err = '';
+  await Promise.all(Array.from({ length: 4 }, async () => { while (fila.length) { const k = fila.shift(), [hl, gl, ceid, sec] = k.split('|'), l = hl.slice(0, 2); try {
+    for (const r of parseRss(await xml(`https://news.google.com/rss/headlines/section/topic/${sec}?hl=${hl}&gl=${gl}&ceid=${ceid}`))) { const s = r.source ? new URL(r.source).hostname.replace(/^www\./, '') : 'news.google.com'; if (r.sourceName && r.title.endsWith(' - ' + r.sourceName)) r.title = r.title.slice(0, -r.sourceName.length - 3); r.desc = ''; const a = toItem(r, l, s, undefined, SECOES[sec] || undefined) || toItem(r, l, s, gl, SECOES[sec] || undefined); if (a && store.add(a)) n++; }
+    store.google['#' + k] = Date.now(); ok++; } catch (e) { err = e.message; } } }));
+  health['google-secoes'] = { ok, n, err, nome: 'Google Notícias, seções' }; return n;
+}
+/** Situação das fontes, para a página "Fontes das notícias". */
+export const saude = store => ({ gen: Math.round(Date.now() / 1000), itens: store.items.size, gdelt: store.lastSlot, fontes: Object.entries(feedHealth).map(([u, h]) => ({ f: h.nome || u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60), ok: !!h.ok, n: h.n || 0, ...(h.ok ? {} : { e: String(h.err).slice(0, 60) }) })) });

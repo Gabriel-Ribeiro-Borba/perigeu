@@ -1,6 +1,6 @@
 import { D } from './data.js';
 import { I, t } from './i18n.js';
-import { TAGS } from './topics.js';
+import { ED, TAGS } from './topics.js';
 import { M } from './meu.js';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
 export const safe = u => /^https?:\/\//i.test(u) ? esc(u) : '#';
@@ -26,8 +26,8 @@ export const tag = g => t('tag.' + g);
 export const kDe = g => TAGS[g] || 'p';
 export const topic = k => t('k.' + k), topicMin = k => I.l === 'de' ? topic(k) : topic(k).toLowerCase();
 let dl; export const lang = l => { dl ||= new Intl.DisplayNames([I.loc], { type: 'language' }); try { return dl.of(l); } catch { return l; } };
-export const lead = st => st ? ['g', 'p', 'e'].reduce((a, b) => (st[b] > st[a] ? b : a), 'g') : 'p';
-export const HEX = M.cfg('cores') ? { g: '#e66100', p: '#4f8fe6', e: '#c9b6ea' } : { g: '#dc5268', p: '#5f97dd', e: '#cfa032' };
+export const lead = st => st ? ED.reduce((a, b) => ((st[b] || 0) > (st[a] || 0) ? b : a), 'g') : 'p';
+export const HEX = M.cfg('cores') ? { g: '#e8702a', p: '#3f8fd0', e: '#efb73e', c: '#1fb48a', s: '#b9b9b4', v: '#d58fb5' } : { g: '#dc5268', p: '#5f97dd', e: '#cfa032', c: '#32b393', s: '#8c9c2c', v: '#8f7be0' };
 let lf; export const join = a => { lf ||= new Intl.ListFormat(I.loc, { type: 'conjunction' }); return lf.format(a); };
 export const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Versão da notícia para quem lê: no próprio idioma, senão em inglês, senão como saiu. */

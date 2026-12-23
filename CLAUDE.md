@@ -1,6 +1,6 @@
 # Perigeu
 
-Globo 3D de notícias (geopolítica, política e economia), em 11 idiomas (o principal é o português do Brasil).
+Globo 3D de notícias em seis editorias, em 11 idiomas (o principal é o português do Brasil).
 Site: https://gabriel-ribeiro-borba.github.io/perigeu/
 
 O dono do projeto não programa. Ele pede mudanças em conversa e espera vê-las no site: explique em linguagem simples, sem jargão.
@@ -13,7 +13,7 @@ O dono do projeto não programa. Ele pede mudanças em conversa e espera vê-las
 
 ## Aparência: atlas impresso e jornal
 
-O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras Besley (nomes), Literata (manchetes e leitura) e Libre Franklin (interface), cantos retos, fios finos, menu só de texto, a barra preta e branca de escala de mapa. Evite: vidro translúcido, cantos arredondados, botões em pílula, ícones decorativos, brilho neon, degradês e slogans. As três editorias têm cor fixa (vermelho, azul, ocre), conferidas para daltonismo.
+O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras Besley (nomes), Literata (manchetes e leitura) e Libre Franklin (interface), cantos retos, fios finos, menu só de texto, a barra preta e branca de escala de mapa. Evite: vidro translúcido, cantos arredondados, botões em pílula, ícones decorativos, brilho neon, degradês e slogans. As seis editorias têm cor fixa (g geopolítica vermelho, p política azul, e economia ocre, c ciência verde-água, s esporte oliva, v cultura violeta), conferidas para daltonismo: teste de novo se mudar alguma.
 
 ## Onde mexer
 
@@ -24,12 +24,17 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Folha de leitura e cartões de notícia | `public/js/folha.js` |
 | Primeira página e cobertura completa | `public/js/capa.js` |
 | Página do país | `public/js/pais.js`, silhueta em `mapa.js` |
-| Assuntos, conexões, alianças, comparar, minha página, ajustes, sobre | `public/js/paginas.js` |
-| Terremotos e eventos naturais | `public/js/planeta.js` |
+| Pesquisa por palavra / dossiê Entenda | `public/js/pesquisa.js` / `entenda.js` (busca no arquivo de 60 dias em `arquivo.js`) |
+| Conexões / Minha página | `public/js/conexoes.js` / `minha.js` |
+| Assuntos, alianças, comparar, ajustes, fontes, sobre | `public/js/paginas.js` |
+| Planeta: eventos, clima, céu | `public/js/planeta.js`; dados do robô em `server/ceu.mjs` |
 | Mercados | `public/js/mercados.js` |
 | Planeta, câmera, agulhas, arcos, luz | `public/js/globe.js` |
 | Fio ao vivo: conexão / tela | `public/js/live.js` / `public/js/fio.js` |
-| Assistir, 30 dias, jogos | `public/js/tv.js`, `tempo.js`, `jogo.js` |
+| Assistir, 60 dias | `public/js/tv.js`, `tempo.js` |
+| Jogos | `public/js/jogos/`: `nucleo.js` (pontos, níveis, medalhas, sorteio da edição), `central.js`, `orbita.js`, `quiz.js`, `onde.js`, `mesa.js` (grupos, palavra, mais ou menos, linha do tempo). Material da edição: `server/jogos.mjs` |
+| Ouvir as notícias | `public/js/voz.js`, `tocador.js`; gravação em `scripts/voz.py` |
+| Resumos por IA | `scripts/resumos.mjs`, conferência em `server/confere.mjs` |
 | Seguir, salvar e ajustes (só no navegador) | `public/js/meu.js` |
 | Idioma da página / tradução de manchetes pelo navegador | `public/js/i18n.js` / `public/js/trad.js` |
 | Cores, letras, layout | `public/css/app.css` |
@@ -47,6 +52,9 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - O horário do robô (`cron`) precisa ser gravado pela conta do dono do repositório; quando outra conta grava, o GitHub não dispara. Só mexa nele com autorização do dono.
 - O site tem três modos, escolhidos em `public/js/data.js`: publicado (existe `data/version.json`), com servidor (`/api`) e edição salva. Não envie `public/data/version.json` para o repositório; o robô o cria.
 - `public/data/c`, `world.json` e `editorial.json` do repositório são só uma edição de reserva. O robô gera os novos a cada rodada, então não é preciso atualizá-los.
+- Os resumos e as vozes são feitos na tarefa `proxima`, enquanto ela espera, com modelos abertos e sem custo. Ficam na memória (cache) do robô em `data/ia`, não no repositório. Todo resumo passa por `confere()` e aparece com o aviso de IA: mantenha os dois.
+- Os jogos mudam a cada 12 horas (9h e 21h de Brasília) e são iguais para todos: o sorteio usa o número da edição (`sorte()`). O material fica congelado em `data/ia/jogos.json` durante a edição.
+- O arquivo da pesquisa é um pacote por dia (`public/data/b/<dia>.json`), com no máximo 7.000 manchetes cada, para o site não passar do limite de 1 GB do GitHub Pages.
 - Os servidores do Bluesky às vezes aceitam a conexão e não mandam nada; `live.js` e `atualizar.mjs` trocam de servidor sozinhos. Mantenha essa troca.
 - No endereço, `#br` abre um país e `#capa` uma página. Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.

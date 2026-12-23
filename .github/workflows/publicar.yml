@@ -1,6 +1,7 @@
 # Busca notícias, monta o site e publica no GitHub Pages.
 # Roda sempre que algo muda na main e, depois de cada rodada, chama a próxima (tarefa "proxima", no fim),
-# porque o horário agendado abaixo não vinha disparando. Fica sempre uma única sequência ativa.
+# porque o horário agendado abaixo falha com frequência. Fica sempre uma única sequência ativa.
+# Entre uma rodada e outra, a máquina escreve os resumos (modelo aberto Gemma) e grava as vozes (Supertonic): ver scripts/resumos.mjs e scripts/voz.py.
 # Para desligar: aba Actions > Publicar > "..." > Disable workflow. Para religar: Enable workflow e Run workflow.
 name: Publicar
 
@@ -52,8 +53,16 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: data/store.json.gz
-          key: acervo-${{ github.run_id }}
-          restore-keys: acervo-
+          key: acervo2-${{ github.run_id }}
+          restore-keys: acervo2-
+
+      - name: Recuperar resumos, vozes e dados do planeta
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: data/ia
+          key: ia1-${{ github.run_id }}
+          restore-keys: ia1-
 
       - name: Buscar notícias
         if: steps.pages.outputs.ligado
@@ -61,14 +70,21 @@ jobs:
 
       - name: Montar o site
         if: steps.pages.outputs.ligado
-        run: node scripts/snapshot.mjs --site
+        run: node --max-old-space-size=6000 scripts/snapshot.mjs --site
 
       - name: Guardar o acervo para a próxima rodada
         if: steps.pages.outputs.ligado
         uses: actions/cache/save@v6
         with:
           path: data/store.json.gz
-          key: acervo-${{ github.run_id }}-${{ github.run_attempt }}
+          key: acervo2-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Guardar a edição dos jogos e os dados do planeta
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/save@v6
+        with:
+          path: data/ia
+          key: ia1-${{ github.run_id }}-p${{ github.run_attempt }}
 
       - uses: actions/configure-pages@v6
         if: steps.pages.outputs.ligado
@@ -80,21 +96,80 @@ jobs:
         if: steps.pages.outputs.ligado
         uses: actions/deploy-pages@v5
 
-  # Espera e chama a rodada seguinte. Uma espera nova cancela a anterior, então envios seguidos não criam sequências paralelas.
+  # Trabalha enquanto espera (resumos e vozes) e chama a rodada seguinte. Uma sequência nova cancela a anterior.
   proxima:
     needs: publicar
     if: always() && needs.publicar.result != 'cancelled' && github.ref == 'refs/heads/main' && github.repository == 'Gabriel-Ribeiro-Borba/perigeu'
     concurrency:
       group: proxima
       cancel-in-progress: true
-    runs-on: ubuntu-slim
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       actions: write
+      contents: read
+    env:
+      MODELO: gemma-4-E4B-it-Q4_K_M.gguf
+      HF_HUB_DISABLE_TELEMETRY: '1'
     steps:
-      - name: Esperar 13 minutos
-        run: sleep 780
+      - name: Marcar a hora
+        run: echo "INICIO=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Recuperar o acervo
+        uses: actions/cache/restore@v6
+        with:
+          path: data/store.json.gz
+          key: acervo2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: acervo2-
+      - name: Recuperar resumos e vozes
+        uses: actions/cache/restore@v6
+        with:
+          path: data/ia
+          key: ia1-${{ github.run_id }}-p${{ github.run_attempt }}
+          restore-keys: ia1-
+      - name: Recuperar os modelos
+        id: modelos
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/modelos
+            ~/.cache/supertonic3
+            ~/.cache/huggingface
+          key: modelos-1
+      - name: Baixar o modelo de texto, só na primeira vez
+        if: steps.modelos.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          mkdir -p ~/modelos
+          curl -fsSL --retry 3 -o ~/modelos/$MODELO https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/$MODELO || rm -f ~/modelos/$MODELO
+      - name: Escrever resumos
+        continue-on-error: true
+        timeout-minutes: 11
+        run: |
+          npm i --no-save --omit=optional node-llama-cpp@3.22.5 @node-llama-cpp/linux-x64@3.22.5 --silent
+          SOBRA=$(( INICIO + 555 - $(date +%s) ))
+          if [ -s ~/modelos/$MODELO ] && [ "$SOBRA" -gt 60 ]; then node --max-old-space-size=5000 scripts/resumos.mjs "$SOBRA" ~/modelos/$MODELO; else node --max-old-space-size=5000 scripts/resumos.mjs 1; fi
+      - name: Gravar vozes
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          pip install -q --break-system-packages supertonic soundfile numpy
+          SOBRA=$(( INICIO + 710 - $(date +%s) )); [ "$SOBRA" -lt 45 ] && SOBRA=45
+          python3 scripts/voz.py "$SOBRA"
+      - name: Guardar resumos e vozes
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: data/ia
+          key: ia1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Completar 13 minutos
+        if: "!cancelled()"
+        run: S=$(( INICIO + 780 - $(date +%s) )); [ "$S" -gt 0 ] && sleep "$S" || true
       - name: Chamar a próxima rodada
+        if: "!cancelled()"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

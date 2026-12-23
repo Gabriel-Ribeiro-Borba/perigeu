@@ -19,11 +19,12 @@ test('decodifica entidades e tira o nome do site', () => {
   assert.equal(cleanTitle('Economia da China deve penar em 2027 - 21/12/2026 - Economia', 'uol.com.br'), 'Economia da China deve penar em 2027');
   assert.equal(cleanTitle('Reino Unido - França: acordo sobre pesca sai do papel', 'x.com'), 'Reino Unido - França: acordo sobre pesca sai do papel');
 });
-test('separa as três editorias e descarta o resto', () => {
+test('separa as seis editorias e descarta o que não é notícia', () => {
+  for (const [k, l] of Object.entries({ s: ['Flamengo vence o Palmeiras e assume a liderança do Brasileirão'], c: ['NASA launches new telescope to study black holes', 'Vacina contra dengue reduz internações, diz estudo', 'OpenAI lança novo modelo de inteligência artificial', 'Earthquake of magnitude 7 hits Chile'], v: ['Filme brasileiro vence prêmio em Cannes', 'Taylor Swift announces world tour'] })) for (const x of l) assert.equal(classify(x)?.k, k, x);
+  assert.equal(classify('Horóscopo do dia: veja a previsão para o seu signo'), null);
   assert.equal(classify('Banco Central sobe juros para conter inflação').k, 'e');
   assert.equal(classify('Senado aprova projeto de lei e envia ao presidente').k, 'p');
   assert.equal(classify('Ceasefire talks collapse as airstrikes resume').k, 'g');
-  assert.equal(classify('Flamengo vence no futebol com gol no fim'), null);
   assert.equal(classify('Confira dez receitas fáceis para a ceia'), null);
 });
 test('reconhece países em português, inglês e espanhol', () => {
@@ -65,14 +66,14 @@ test('nomes de países em outros idiomas', () => { assert.deepEqual(countriesIn(
 test('assuntos, máquina do tempo e busca', () => {
   const st = new Store(null), now = 1797950000, f = (n, c, g, d = now - 3000) => ({ i: n, u: 'https://x.com/' + n, t: 'Notícia de teste número ' + n, s: n + '.com', l: 'pt', d, k: 'g', g: [g], w: 20, c: [c], o: 0, e: [] });
   for (let k = 0; k < 20; k++) { const t = now - k * 86400; st.ingest('s' + k, 'a', t * 1000, { items: [f('a' + k, 'BR', 'guerra', t - 60), ...(k === 3 ? Array.from({ length: 9 }, (_, i) => f('c' + i, 'CU', 'militar', t - 60)) : [f('c' + (20 + k), 'CU', 'militar', t - 60)])] }); }
-  const s = st.subjects(now); assert.ok(s.guerra.n >= 1 && s.guerra.a.length >= 1); const t = st.timeline(now); assert.equal(t.days.length, 20); assert.equal(t.days.find(d => d.top.some(x => x.c === 'CU'))?.d, Math.floor((now - 3 * 86400) / 86400)); assert.ok(st.search(now).length >= 2);
+  const s = st.subjects(now); assert.ok(s.guerra.n >= 1 && s.guerra.a.length >= 1); const t = st.timeline(now); assert.equal(t.days.length, 20); assert.equal(t.days.find(d => d.top.some(x => x.c === 'CU'))?.d, Math.floor((now - 3 * 86400) / 86400)); assert.equal(Object.values(st.arquivo(now)).flat().length, st.items.size);
 });
 test('fontes do fio ao vivo têm endereço e idioma', () => { const f = JSON.parse(readFileSync(new URL('../public/data/fontes.json', import.meta.url))); assert.ok(Object.keys(f).length >= 60); for (const [d, x] of Object.entries(f)) { assert.match(d, /^did:/); assert.ok(x.s && x.l); } });
 
 test('idiomas: mesmas chaves, mesmos marcadores e textos completos', () => {
   const le = l => Object.fromEntries(readFileSync(new URL(`../public/i18n/${l}.txt`, import.meta.url), 'utf8').split('\n').filter(x => x.includes('=')).map(x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)])), pt = le('pt'), marca = s => (s.match(/\{\w\}/g) || []).sort().join();
   assert.deepEqual(OUTRAS.filter(l => NATIVAS[l]), []);
-  for (const l of Object.keys(NATIVAS)) { const o = le(l); for (const k in o) { assert.ok(k in pt, `${l}: ${k} não existe em português`); assert.ok(o[k].trim(), `${l}: ${k} vazio`); assert.equal(marca(o[k]), marca(pt[k]), `${l}: ${k}`); } for (const k in pt) if (!/^(g|ia)\.|^b\..+\.[fd]$|^gl\.|^quiz\.termo|^d\.entender|^lerem/.test(k) || l === 'en' || l === 'es') assert.ok(k in o, `${l}: falta ${k}`); assert.equal(o.rumo.split('|').length, 8); }
+  for (const l of Object.keys(NATIVAS)) { const o = le(l); for (const k in o) { assert.ok(k in pt, `${l}: ${k} não existe em português`); assert.ok(o[k].trim(), `${l}: ${k} vazio`); assert.equal(marca(o[k]), marca(pt[k]), `${l}: ${k}`); } for (const k in pt) if (!/^(g|ia)\.(?!nota)|^b\..+\.[fd]$|^tag\..+\.[oq]$|^nat\.(como|dica)\.|^jogo\.palavras$|^d\.entender|^lerem/.test(k) || l === 'en' || l === 'es') assert.ok(k in o, `${l}: falta ${k}`); assert.equal(o.rumo.split('|').length, 8); }
   for (const k in TAGS) for (const f of ['', '.o', '.q']) assert.ok(pt[`tag.${k}${f}`]); for (const g of GLOSSARY) assert.ok(pt[`g.${g.id}`] && pt[`g.${g.id}.d`]);
 });
 test('nomes do dia vêm de pessoas, não de lugares', () => { const s = new Store(null); for (let i = 0; i < 8; i++) s.add({ ...mk('n' + i, `Sánchez anuncia medida número ${i} para o país`, 'es', ['ES'], ['Pedro Sanchez', 'New Delhi'], `s${i}.com`), d: Date.now() / 1000 - 60 }); assert.deepEqual(s.names(Date.now() / 1000)[0].slice(0, 1), ['Pedro Sánchez']); });

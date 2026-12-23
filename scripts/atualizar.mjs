@@ -1,16 +1,18 @@
 // Uma rodada de atualização, usada pelo robô do GitHub (.github/workflows/publicar.yml).
 // Completa os arquivos do GDELT que faltam, lê os feeds e renova uma parte dos países no Google Notícias.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { pullCeu } from '../server/ceu.mjs';
 import { Store } from '../server/store.mjs';
 import { backfill } from '../server/ingest.mjs';
-import { feedHealth, pullChecagem, pullCountry, pullFeeds } from '../server/rss.mjs';
+import { feedHealth, saude, pullChecagem, pullCountry, pullFeeds, pullTemas } from '../server/rss.mjs';
 import { COUNTRIES, countriesIn } from '../server/geo.mjs';
 import { toItem } from '../public/js/core/wire.js';
 
 const s = new Store(new URL('../data/store.json.gz', import.meta.url).pathname), t0 = Date.now(), antes = s.items.size;
 const tenta = async (nome, f) => { try { console.log(nome + ':', await f()); } catch (e) { console.log(`::warning::${nome} falhou: ${e.message}`); } };
-await tenta('Arquivos do GDELT', () => backfill(s, { full: 12, hourly: 72, perDay: 4, concurrency: 4 }));
+await tenta('Arquivos do GDELT', () => backfill(s, { full: 12, hourly: 72, perDay: 4, concurrency: 4, max: 110 }));
 await tenta('Notícias novas dos feeds', async () => (await pullFeeds(s)).length);
+await tenta('Seções do Google Notícias', () => pullTemas(s, 26));
 // Google Notícias: os 45 países há mais tempo sem consulta, com os mais noticiados voltando antes
 const st = s.stats(), peso = id => (Date.now() - (s.google[id] || 0)) * (1 + Math.log10(1 + (st[id]?.n || 0)));
 const fila = Object.keys(COUNTRIES).sort((a, b) => peso(b) - peso(a)).slice(0, 45); let novas = 0;
@@ -35,9 +37,14 @@ await tenta('Câmbio', async () => {
   for (const c of g.list) { const k = c.cur?.[0].toLowerCase(); if (k && a.usd[k]) c.fx = [a, m, y, o].map(x => x.usd[k] ? +x.usd[k].toPrecision(6) : null); }
   writeFileSync(f, JSON.stringify(g)); return a.date;
 });
+// Planeta: alertas de desastres, tsunamis, vulcões, gás carbônico, asteroides e lançamentos
+await tenta('Planeta', async () => { const f = new URL('../data/ia/ceu.json', import.meta.url); mkdirSync(new URL('../data/ia/', import.meta.url), { recursive: true }); const o = await pullCeu(existsSync(f) ? JSON.parse(readFileSync(f)) : {}); writeFileSync(f, JSON.stringify(o)); return `${o.alertas?.length} alertas${o.erros.length ? '; falhas: ' + o.erros.join(', ') : ''}`; });
 // Checagem de fatos: vai direto para o site, não entra no acervo
 await tenta('Checagens', async () => { const l = await pullChecagem(); writeFileSync(new URL('../public/data/checagem.json', import.meta.url), JSON.stringify(l)); return l.length; });
 if (!s.items.size) { console.error('Nenhuma notícia no acervo; nada para publicar.'); process.exit(1); }
 s.updated = Date.now();
 s.prune(); s.save();
-console.log(`${antes} → ${s.items.size} notícias em ${Math.round((Date.now() - t0) / 1000)} s; GDELT até ${s.lastSlot.a}`, 'fontes:', Object.entries(feedHealth).map(([u, h]) => `${u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 34)} ${h.ok ? 'ok' : h.err}`).join(' | '));
+const { fontes } = saude(s);
+writeFileSync(new URL('../public/data/saude.json', import.meta.url), JSON.stringify(saude(s)));
+console.log(`${antes} → ${s.items.size} notícias em ${Math.round((Date.now() - t0) / 1000)} s; GDELT até ${s.lastSlot.a}; fontes ok: ${fontes.filter(x => x.ok).length} de ${fontes.length}`);
+console.log('fora do ar:', fontes.filter(x => !x.ok).map(x => x.f + ' ' + x.e).join(' | '));

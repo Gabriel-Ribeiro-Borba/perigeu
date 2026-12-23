@@ -59,13 +59,14 @@ for (const line of readFileSync(new URL('../content/paises.txt', import.meta.url
   if (P) o.pop = P; if (G) { o.gdp = [G[0], Math.round(G[1] / 1e6)]; o.gdpH = (gdp[i3] || []).slice(-15).map(x => [x[0], Math.round(x[1] / 1e6)]); } if (I) { o.inf = [I[0], +I[1].toFixed(1)]; o.infH = (inf[i3] || []).slice(-10).map(x => [x[0], +x[1].toFixed(1)]); }
   if (cc) { o.cur = [cc, cur.of(cc), w.currencies[cc].symbol]; if (FX.now?.[lc]) o.fx = [FX.now[lc], FX.m1?.[lc] ?? null, FX.y1?.[lc] ?? null].map(x => x && +x.toPrecision(6)); }
   if (CAPS[id]) { o.cll = CAPS[id].slice(0, 2); o.tz = CAPS[id][2]; }
+  { const f = (w?.borders || []).map(x => x === 'UNK' ? 'XK' : Object.keys(wc).find(k => wc[k].cca3 === x)).filter(Boolean); if (f.length) o.bd = f; if (w?.languages) o.lg = Object.keys(w.languages); }
   o.bl = blocos.filter(b => b.c.split(' ').includes(id)).map(b => b.id); list.push(o);
 }
 const rk = [...list].filter(c => c.gdp).sort((a, b) => b.gdp[1] - a.gdp[1]); rk.forEach((c, i) => c.gr = i + 1);
 [...list].filter(c => c.pop).sort((a, b) => b.pop[1] - a.pop[1]).forEach((c, i) => c.pr = i + 1);
 const known = new Set(list.map(c => c.id));
 const par = { GF:'FR', PM:'FR', WF:'FR', PF:'FR', TF:'FR', BL:'FR', MF:'FR', GU:'US', MP:'US', VI:'US', AS:'US', AW:'NL', CW:'NL', SX:'NL', FO:'DK', GG:'GB', JE:'GB', IM:'GB', BM:'GB', KY:'GB', VG:'GB', TC:'GB', AI:'GB', MS:'GB', SH:'GB', PN:'GB', GS:'GB', IO:'GB', HM:'AU', NF:'AU', NU:'NZ', CK:'NZ', AX:'FI' };
-writeFileSync(OUT + 'data/countries.json', JSON.stringify({ ids: ids.map(i => known.has(i) ? i : par[i] || null), fxd: [FX.nowd, FX.m1d, FX.y1d], list, blocs: blocos.map(b => ({ ...b, c: b.c.split(' ') })) }));
+writeFileSync(OUT + 'data/countries.json', JSON.stringify({ ids: ids.map(i => known.has(i) ? i : par[i] || null), fxd: [FX.nowd, FX.m1d, FX.y1d], list, blocs: blocos.map(({ id, re, rc, c }) => ({ id, re, ...(rc && { rc }), c: c.split(' ') })) }));
 console.log('sem ficha:', ids.filter(i => !known.has(i) && !par[i]).join(' '), '| blocos sem ficha:', [...new Set(blocos.flatMap(b => b.c.split(' ')))].filter(i => !known.has(i)).join(' '), '| sem PIB:', list.filter(c => !c.gdp).map(c => c.id).join(' '));
 for (const c of blocos) console.log(c.id, c.c.split(' ').length);
 

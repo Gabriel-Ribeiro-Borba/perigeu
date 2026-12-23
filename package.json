@@ -2,7 +2,7 @@
   "name": "perigeu",
   "version": "1.0.0",
   "private": true,
-  "description": "Um planeta em 3D onde cada país abre as notícias de geopolítica, política e economia do momento.",
+  "description": "Um planeta em 3D onde cada país abre as notícias do momento.",
   "type": "module",
   "engines": {
     "node": ">=20"

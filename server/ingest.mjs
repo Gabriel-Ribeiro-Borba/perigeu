@@ -1,7 +1,7 @@
 import { loadSlot, latestSlot, slotName, slotTime } from './gdelt.mjs';
 const Q = 9e5;
-/** Lista de arquivos a baixar: tudo nas últimas `full` horas, de hora em hora até 72 h, e `perDay` por dia até 30 dias. */
-export function plan(endMs, { full = 24, hourly = 72, perDay = 4, days = 30 } = {}) {
+/** Lista de arquivos a baixar: tudo nas últimas `full` horas, de hora em hora até 72 h, e `perDay` por dia até 60 dias. */
+export function plan(endMs, { full = 24, hourly = 72, perDay = 4, days = 60 } = {}) {
   const out = []; const end = Math.floor(endMs / Q) * Q;
   for (let t = end; t > end - full * 36e5; t -= Q) out.push(t);
   for (let t = Math.floor((end - full * 36e5) / 36e5) * 36e5; t > end - hourly * 36e5; t -= 36e5) out.push(t);
@@ -12,7 +12,7 @@ export function plan(endMs, { full = 24, hourly = 72, perDay = 4, days = 30 } = 
 export async function backfill(store, opts = {}, log = () => {}) {
   const jobs = [];
   for (const tr of [false, true]) { const s = await latestSlot(tr); for (const t of plan(slotTime(s), opts)) { const n = slotName(t); if (!store.slots.has(n + (tr ? 'b' : 'a'))) jobs.push([t, n, tr]); } }
-  jobs.sort((a, b) => b[0] - a[0]); let done = 0, next = 0; const conc = opts.concurrency || 4;
+  jobs.sort((a, b) => b[0] - a[0]); if (opts.max) jobs.length = Math.min(jobs.length, opts.max); let done = 0, next = 0; const conc = opts.concurrency || 4;
   await Promise.all(Array.from({ length: conc }, async () => {
     while (next < jobs.length) {
       const [t, n, tr] = jobs[next++];

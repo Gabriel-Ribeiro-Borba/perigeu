@@ -1,0 +1,19 @@
+// Leitura em voz alta. Primeiro tenta a gravação do robô (voz neural, dois apresentadores); sem ela, usa a melhor voz do aparelho.
+import { extra } from './data.js'; import { I } from './i18n.js'; import { M } from './meu.js';
+export const V = { toca: false }; let audio = null, vez = 0, indice = null, ac;
+const vozes = () => { try { return speechSynthesis.getVoices(); } catch { return []; } }; if ('speechSynthesis' in self) speechSynthesis.onvoiceschanged = () => {};
+/** Nota de naturalidade: as vozes neurais dos navegadores trazem isso no nome. */
+const nota = v => (/natural|neural/i.test(v.name) ? 60 : 0) + (/premium|enhanced|aprimorad|mejorad/i.test(v.name) ? 45 : 0) + (/siri/i.test(v.name) ? 40 : 0) + (/online/i.test(v.name) ? 18 : 0) + (/google/i.test(v.name) ? 30 : 0) + (/francisca|thalita|antonio|luciana|jenny|aria|elvira|dalia|denise|katja/i.test(v.name) ? 12 : 0) - (/espeak|compact|eloquence|albert|bells|zarvox|desktop/i.test(v.name) ? 50 : 0) + (v.localService ? 0 : 4);
+export const opcoes = (l = I.loc) => vozes().filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(l.slice(0, 2).toLowerCase())).sort((a, b) => (b.lang.replace('_', '-').toLowerCase() === l.toLowerCase()) * 25 + nota(b) - (a.lang.replace('_', '-').toLowerCase() === l.toLowerCase()) * 25 - nota(a));
+export const pode = () => 'speechSynthesis' in self || typeof Audio !== 'undefined';
+const pega = async () => { if (indice && Date.now() - indice.em < 6e5) return indice; try { indice = { ...await extra('voz/indice'), em: Date.now() }; } catch { indice = { clipes: {}, em: Date.now() }; } return indice; };
+export const gravada = async (id, l = I.l) => M.cfg('voz') === 'aparelho' ? null : (await pega()).clipes?.[id]?.[l] || null;
+export function para() { vez++; V.toca = false; if (audio) { audio.onended = audio.onerror = null; audio.pause(); audio = null; } try { speechSynthesis.cancel(); } catch {} }
+const som = src => new Promise((ok, no) => { audio = new Audio(src); audio.playbackRate = M.cfg('ritmo') || 1; audio.preservesPitch = true; audio.onended = ok; audio.onerror = no; audio.play().catch(no); });
+const fala = (s, l) => new Promise(ok => { if (!('speechSynthesis' in self)) return ok(); const u = new SpeechSynthesisUtterance(s), op = opcoes(l), v = op.find(x => x.voiceURI === M.cfg('vozap')) || op[0]; u.lang = l; if (v) u.voice = v; u.rate = (M.cfg('ritmo') || 1) * .98; u.pitch = 1.04; const lim = setTimeout(ok, 4000 + s.length * 120); u.onend = u.onerror = () => { clearTimeout(lim); ok(); }; speechSynthesis.speak(u); });
+/** Vinheta curta de abertura, feita na hora. */
+export function vinheta() { try { ac ||= new AudioContext(); const z = ac.currentTime + .03; for (const [f, q, d, v] of [[293.7, 0, .5, .05], [440, .13, .5, .05], [587.3, .26, .9, .06], [880, .4, 1.1, .025]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, z + q); g.gain.exponentialRampToValueAtTime(v, z + q + .03); g.gain.exponentialRampToValueAtTime(.0001, z + q + d); o.connect(g).connect(ac.destination); o.start(z + q); o.stop(z + q + d + .05); } } catch {} return new Promise(r => setTimeout(r, 950)); }
+/** Lê uma sequência: [{ id, txt, l }]. aoMudar(i) avisa qual está no ar. Devolve true se chegou ao fim. */
+export async function le(itens, { aoMudar, abre } = {}) {
+  para(); const me = ++vez; V.toca = true; if (abre) await vinheta(); for (let i = 0; i < itens.length; i++) { if (me !== vez) return false; aoMudar?.(i); const x = itens[i], f = x.id && await gravada(x.id); if (me !== vez) return false; try { if (!f) throw 0; await som(`data/voz/${f}`); } catch { if (me !== vez) return false; for (const p of [].concat(x.txt)) { if (me !== vez) return false; await fala(p.t || p, p.l || x.l || I.loc); } } if (me !== vez) return false; await new Promise(r => setTimeout(r, 260)); } V.toca = false; return true;
+}

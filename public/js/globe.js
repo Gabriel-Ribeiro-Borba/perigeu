@@ -216,7 +216,7 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   const arcs = new T.Group(); scene.add(arcs); const arcTime = { value: 0 };
   function setArcs(list) { // [{a:[lon,lat], b, w:0..1, color}]
     arcs.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); arcs.clear();
-    for (const x of list) { const a = vec(...x.a), b = vec(...x.b), ang = a.angleTo(b); if (ang < .01) continue; const R = .0012 + .0022 * x.w, pts = [], n = 40, axis = a.clone().cross(b).normalize(), H = .05 + ang * .2; for (let i = 0; i <= n; i++) { const t = i / n; pts.push(a.clone().applyAxisAngle(axis, ang * t).multiplyScalar(1.004 + H * Math.sin(Math.PI * t) ** .85)); }
+    for (const x of list) { if (!x.a || !x.b) continue; const a = vec(...x.a), b = vec(...x.b), ang = a.angleTo(b); if (ang < .01) continue; const R = .0012 + .0022 * x.w, pts = [], n = 40, axis = a.clone().cross(b).normalize(), H = .05 + ang * .2; for (let i = 0; i <= n; i++) { const t = i / n; pts.push(a.clone().applyAxisAngle(axis, ang * t).multiplyScalar(1.004 + H * Math.sin(Math.PI * t) ** .85)); }
       const g = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 56, R, 6), col = new T.Color(x.color).convertLinearToSRGB();
       const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: arcTime, uC: { value: col }, uB: { value: performance.now() / 1000 }, uR: { value: R }, uW: near }, vertexShader: `varying float vU; uniform float uR,uW; void main(){ vU=uv.x; gl_Position=projectionMatrix*modelViewMatrix*vec4(position-normal*uR*(1.-uW),1.); }`, fragmentShader: `varying float vU; uniform float uT,uB; uniform vec3 uC; void main(){ float g=clamp((uT-uB)*1.1,0.,1.); if(vU>g) discard; float f=fract(vU*2.2-uT*.32); float p=smoothstep(.0,.9,f)*smoothstep(1.,.93,f); gl_FragColor=vec4(mix(uC,vec3(1.),p*.35),.62+.38*p); }` })); m.renderOrder = 5; arcs.add(m); }
   }
@@ -257,7 +257,7 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
       if (ok) { shown++; boxes.push([x, y, l.w, l.h]); l.el.style.transform = `translate(${(x - l.w / 2).toFixed(1)}px,${(y - l.h / 2).toFixed(1)}px)`; } if (ok !== l.on) { l.on = ok; l.el.classList.toggle('on', ok); } }
   }
 
-  const pins = new Set(); const pin = (el, ll) => { const p = { el, v: vec(ll[0], ll[1], 1.01) }; pins.add(p); return () => { pins.delete(p); el.remove(); }; };
+  const pins = new Set(); const pin = (el, ll) => { const p = { el, v: vec(ll[0], ll[1], 1.01) }; pins.add(p); const off = () => { pins.delete(p); el.remove(); }; off.vai = q => vec(q[0], q[1], 1.01, p.v); return off; };
   function drawPins() { for (const p of pins) { tmp.copy(cam.position).sub(p.v).normalize(); const front = tmp.dot(p.v) > .12, lim = W - api.margem; tmp.copy(p.v).project(cam); const x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * HH, w = p.el.offsetWidth, h = p.el.offsetHeight, ok = front && x > api.margemE && x < lim && y > api.topo && y < HH, px = x + 16 + w > lim - 6 ? x - w - 12 : x + 16; p.el.classList.toggle('on', ok); if (ok) p.el.style.transform = `translate(${Math.max(api.margemE + 8, px).toFixed(1)}px,${(y - h - 14 < api.topo + 4 ? y + 14 : y - h - 14).toFixed(1)}px)`; } }
 
   // cores por país (mapa de calor, blocos, destaque ao passar o mouse)

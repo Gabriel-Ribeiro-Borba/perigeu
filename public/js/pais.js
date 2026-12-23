@@ -2,27 +2,29 @@
 import { D, country, now } from './data.js';
 import { I, t, tem } from './i18n.js';
 import { M } from './meu.js';
+import { ED } from './topics.js';
 import { W, wireFor } from './live.js';
 import { varre } from './trad.js';
 import { silhueta } from './mapa.js';
 import { ask } from './ai.js';
-import { acoes, app, cabecalho, chegou, ctx, el, fita, lista, mostra, noticia, paises, reg } from './folha.js';
+import { acoes, app, cabecalho, chegou, ctx, el, fita, lista, mostra, noticia, paises, reg, resumoIA } from './folha.js';
 import { $, C, ago, big, esc, flag, icon, join, kDe, lead, leio, num, safe, tag, title, topic, topicMin, tt, usd } from './util.js';
-const ia = new Map(), RANGE = { h: 3600, d: 86400, w: 604800, m: 2678400 };
+const ia = new Map(), RANGE = { h: 3600, d: 86400, w: 604800, m: 2678400, x: 5270400 };
 
 function panorama(d) {
   const s = d.stat, seen = d.items.filter(x => now() - x.d < 86400).length, n = Math.max(s?.n || 0, seen); if (!s || n < 3) return `<p class="txt">${t('pan.pouco')}</p>`;
-  const tot = s.g + s.p + s.e || 1, k = lead(s), r = s.r === null || n < 10 ? '' : s.r >= 1.4 ? t('pan.mais', { x: `<b>${num(s.r, 1)}</b>` }) : t(s.r <= .7 ? 'pan.menos' : 'pan.igual'), tg = join(s.t.slice(0, 2).map(x => `<b>${esc(tag(x))}</b>`)), dif = s.o30 === null || s.n < 25 ? 0 : s.o - s.o30, j = d.rel[0];
+  const tot = ED.reduce((a, k) => a + (s[k] || 0), 0) || 1, k = lead(s), r = s.r === null || n < 10 ? '' : s.r >= 1.4 ? t('pan.mais', { x: `<b>${num(s.r, 1)}</b>` }) : t(s.r <= .7 ? 'pan.menos' : 'pan.igual'), tg = join(s.t.slice(0, 2).map(x => `<b>${esc(tag(x))}</b>`)), dif = s.o30 === null || s.n < 25 ? 0 : s.o - s.o30, j = d.rel[0];
   return `<p class="txt">${[t('pan.n', { n: `<b>${num(n)}</b>`, r }), s[k] / tot > .45 ? t('pan.foco', { k: `<b>${topicMin(k)}</b>`, t: tg }) : t('pan.dividido', { t: tg }), dif <= -.9 ? t('pan.neg') : dif >= .9 ? t('pan.pos') : '', j ? t('pan.junto', { x: `<b>${esc(C(j.c).n)}</b>`, t: esc(tag(j.t[0])) }) : ''].filter(Boolean).join(' ')}</p>`;
 }
-const filtroK = (st, on) => { const tt = st.g + st.p + st.e || 1; return `<div class="barra" aria-hidden="true" style="margin:16px 0 4px">${['g', 'p', 'e'].filter(k => st[k]).map(k => `<i class="f${k}" style="flex:${st[k]}"></i>`).join('')}</div><div class="filtro" role="group"><button data-act="k" data-k="" aria-pressed="${!on}">${t('k.todas')}</button>${['g', 'p', 'e'].map(k => `<button class="${k}" data-act="k" data-k="${k}" aria-pressed="${on === k}">${topic(k)} ${Math.round(st[k] / tt * 100)}%</button>`).join('')}</div>`; };
+const filtroK = (st, on) => { const tt = ED.reduce((a, k) => a + (st[k] || 0), 0) || 1; return `<div class="barra" aria-hidden="true" style="margin:16px 0 4px">${ED.filter(k => st[k]).map(k => `<i class="f${k}" style="flex:${st[k]}"></i>`).join('')}</div><div class="filtro" role="group"><button data-act="k" data-k="" aria-pressed="${!on}">${t('k.todas')}</button>${ED.filter(k => st[k] / tt >= .01).map(k => `<button class="${k}" data-act="k" data-k="${k}" aria-pressed="${on === k}">${topic(k)} ${Math.round(st[k] / tt * 100)}%</button>`).join('')}</div>`; };
 const nota = (x, id) => (x.top ? 5 : 0) + Math.log2(1 + (x.n || 1)) * 2.4 + [-2, 2, 6][leio(x)] + (x.c[0] === id ? 4 : 0) - Math.max(0, now() - x.d) / 86400 * (ctx?.range === 'd' || ctx?.range === 'h' ? 7 : 1);
 function filtra() { const { d, k, range, day, sort, id, so } = ctx; let l = d.items.filter(x => (!k || x.k === k) && (!so || x.l === I.l || (I.l === 'pt' && x.pt))); l = day ? l.filter(x => Math.floor(x.d / 86400) === day) : l.filter(x => now() - x.d < RANGE[range] + (range === 'h' ? 0 : 1800)); if (sort) return l.sort((a, b) => b.d - a.d); const seen = {}; return l.map(x => [x, nota(x, id)]).sort((a, b) => b[1] - a[1]).map(([x, v]) => [x, v - 2.2 * (seen[x.s] = (seen[x.s] || 0) + 1)]).sort((a, b) => b[1] - a[1]).map(x => x[0]); }
 const dt = (k, o = { day: 'numeric', month: 'short' }) => new Date(k * 864e5).toLocaleDateString(I.loc, { ...o, timeZone: 'UTC' });
-function dias(d) { const mx = Math.max(.1, ...d.daily.map(x => x[1] === null ? 0 : x[1] + x[2] + x[3])); return `<div class="dias ${ctx.day ? 'sel' : ''}" role="group">${d.daily.map(x => { const s = x[1] === null ? 0 : x[1] + x[2] + x[3]; return `<button data-act="day" data-day="${x[0]}" aria-pressed="${ctx.day === x[0]}" aria-label="${dt(x[0])}" data-tip="<b>${dt(x[0])}</b><br>${s ? ['g', 'p', 'e'].map((k, i) => `${topic(k)} ${Math.round(x[i + 1] / s * 100)}%`).join('<br>') : t('semcoleta')}">${s ? ['g', 'p', 'e'].map((k, i) => `<i class="f${k}" style="height:${(x[i + 1] / mx * 100).toFixed(1)}%"></i>`).join('') : '<i class="nada"></i>'}</button>`; }).join('')}</div><div class="eixo"><span>${dt(d.daily[0][0])}</span><span>${t('hojeeixo')}</span></div>`; }
+const somaD = x => x[1] === null ? 0 : ED.reduce((a, _, i) => a + (x[i + 1] || 0), 0);
+function dias(d) { const mx = Math.max(.1, ...d.daily.map(somaD)); return `<div class="dias ${ctx.day ? 'sel' : ''}" role="group">${d.daily.map(x => { const s = somaD(x); return `<button data-act="day" data-day="${x[0]}" aria-pressed="${ctx.day === x[0]}" aria-label="${dt(x[0])}" data-tip="<b>${dt(x[0])}</b><br>${s ? ED.map((k, i) => [k, Math.round(x[i + 1] / s * 100)]).filter(y => y[1]).map(y => `${topic(y[0])} ${y[1]}%`).join('<br>') : t('semcoleta')}">${s ? ED.map((k, i) => `<i class="f${k}" style="height:${(x[i + 1] / mx * 100).toFixed(1)}%"></i>`).join('') : '<i class="nada"></i>'}</button>`; }).join('')}</div><div class="eixo"><span>${dt(d.daily[0][0])}</span><span>${t('hojeeixo')}</span></div>`; }
 function noticias() {
   const { id, d, k } = ctx, st = d.stories.filter(s => !k || s.k === k), l = filtra(), n = ctx.max, vivas = wireFor(id).filter(a => (!k || a.k === k) && a.i !== ctx.alvo?.i), o = { chapeu: 'tag' };
-  return `${ctx.alvo ? `<section>${noticia(ctx.alvo, { tam: 'g1', fotoG: 1, chapeu: 'tag', aberta: 1 })}</section>` : ''}<section>${panorama(d)}${d.stat ? filtroK(d.stat, k) : ''}</section>${fita(vivas)}${iaCaixa(C(id))}
+  return `${ctx.alvo ? `<section>${noticia(ctx.alvo, { tam: 'g1', fotoG: 1, chapeu: 'tag', aberta: 1 })}</section>` : ''}<section>${d.r ? resumoIA(d.r) : ''}${panorama(d)}${d.stat ? filtroK(d.stat, k) : ''}</section>${fita(vivas)}${iaCaixa(C(id))}
   ${st.length ? `<section><h3>${t('sec.assuntos')}</h3><div class="lista">${st.map((s, i) => noticia(s, { ...o, tam: i ? '' : 'g1', fotoG: !i })).join('')}</div></section>` : ''}
   <section><h3>${t('sec.ritmo')}</h3><p class="small" style="margin-bottom:12px">${t('sec.ritmo.d')}</p>${dias(d)}</section>
   <section id="feed"><h3>${ctx.day ? t('sec.dia', { d: dt(ctx.day, { day: 'numeric', month: 'long' }) }) : t('sec.todas')}</h3>

@@ -1,0 +1,30 @@
+// Base dos jogos: edição de 12 horas (igual para todo mundo), sorteio com semente, pontos, níveis, medalhas e sons.
+import { D, extra } from '../data.js'; import { I, t } from '../i18n.js'; import { M } from '../meu.js'; import { W } from '../live.js'; import { $, C, esc, leio, num } from '../util.js';
+export const TURNO = 432e5, edicao = () => Math.floor(Date.now() / TURNO), proxima = () => (edicao() + 1) * TURNO - Date.now();
+/** Sorteio com semente: na mesma edição, todos recebem o mesmo desafio. */
+export function sorte(nome) { let h = 2166136261; for (const c of `${edicao()}|${nome}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const r = () => { h = (h + 0x6d2b79f5) | 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; r.mix = a => a.map(x => [r(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]); r.um = a => a[Math.floor(r() * a.length)]; return r; }
+/** Material da edição (data/jogos.json, congelado pelo robô a cada 12 h). Sem ele, usa as notícias do momento. */
+export async function material() { let j = null; try { j = await extra('jogos'); } catch {} if (!j) { const l = [...D.world.stories, ...D.world.live, ...Object.values(D.world.tags || {}).flatMap(x => x.a)]; j = { ed: edicao(), man: l.filter(a => a.c.length === 1).map(a => ({ t: a.t, l: a.l, c: a.c[0], u: a.u || a.a?.[0]?.u, s: a.s || a.a?.[0]?.s, d: a.d || a.d1 })), st: Object.fromEntries(Object.entries(D.world.stats).map(([i, s]) => [i, s.n])), tg: Object.fromEntries(Object.entries(D.world.tags || {}).map(([k, v]) => [k, Object.keys(v.c).slice(0, 10)])), lin: [] }; } const m = j.man.filter(a => D.byId[a.c]); j.meus = m.filter(a => a.l === I.l).length > 11 ? m.filter(a => a.l === I.l) : m.filter(a => leio(a)); return j; }
+// ---------- pontuação ----------
+const NIV = [0, 150, 400, 800, 1400, 2300, 3600, 5400, 8000, 12000];
+export const nivel = (xp = M.jogos.xp) => { let n = 0; while (n < NIV.length - 1 && xp >= NIV[n + 1]) n++; return { n: n + 1, nome: t('jg.niveis').split('|')[n], de: NIV[n], ate: NIV[n + 1] || NIV[n], xp }; };
+export const JOGOS = ['orbita', 'quiz', 'grupos', 'onde', 'palavra', 'maior', 'ordem'], MEDALHAS = ['primeiro', 'completa', 'seq3', 'seq7', 'cem', 'orbita500', 'nivel5', 'todos'];
+export const hoje = () => { const j = M.jogos, e = String(edicao()); if (j.ed !== e) { j.ed = e; j.feito = {}; M.gravaJogos(); } return j; };
+/** Registra um resultado de 0 a 100. Na mesma edição só vale a melhora sobre o que já fez. */
+export function registra(jogo, pts) {
+  const j = hoje(), antes = nivel(), melhor = j.feito[jogo] ?? -1, ganho = Math.max(0, pts - Math.max(0, melhor)); j.feito[jogo] = Math.max(melhor, pts); j.xp += ganho; j.vezes[jogo] = (j.vezes[jogo] || 0) + 1; const rec = pts > M.rec(jogo); if (rec) M.setRec(jogo, pts);
+  const d = new Date(), dia = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); if (j.ult !== dia) { j.seq = j.ult === dia - 1 ? j.seq + 1 : 1; j.ult = dia; }
+  const feitos = Object.keys(j.feito).length, nova = [], ganha = (k, v) => { if (v && !j.med.includes(k)) { j.med.push(k); nova.push(k); } }; ganha('primeiro', true); ganha('completa', feitos >= 5); ganha('seq3', j.seq >= 3); ganha('seq7', j.seq >= 7); ganha('cem', pts >= 100); ganha('orbita500', jogo === 'orbita' && pts >= 80); ganha('nivel5', nivel().n >= 5); ganha('todos', Object.keys(j.vezes).length >= JOGOS.length); M.gravaJogos();
+  const dep = nivel(); return { ganho, rec, nova, subiu: dep.n > antes.n ? dep : null };
+}
+// ---------- sons ----------
+let ac; export function som(tipo) { if (M.cfg('mudo')) return; try { ac ||= new AudioContext(); const S = { certo: [[523, 0, .09], [784, .08, .16]], errado: [[196, 0, .16], [147, .1, .2]], toque: [[440, 0, .04]], pega: [[880, 0, .06], [1175, .05, .09]], nivel: [[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .28]], bate: [[90, 0, .22]], fim: [[392, 0, .14], [330, .14, .14], [262, .28, .3]] }[tipo] || []; for (const [f, q, d] of S) { const o = ac.createOscillator(), g = ac.createGain(), z = ac.currentTime + q; o.type = tipo === 'bate' ? 'sawtooth' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, z); g.gain.exponentialRampToValueAtTime(.09, z + .012); g.gain.exponentialRampToValueAtTime(.0001, z + d); o.connect(g).connect(ac.destination); o.start(z); o.stop(z + d + .03); } } catch {} }
+// ---------- cartão ----------
+export const el = $('#palco');
+export function tela(ctx, nome, corpo, info = '') { el.hidden = false; el.className = 'jogo j-' + nome; el.innerHTML = `<div class="cima"><b>${t('jogos.' + nome)}</b>${info}<button id="jx">${t('tv.sair')}</button></div>${corpo}`; $('#jx').onclick = () => ctx.vai('jogos'); }
+export function resultado(ctx, nome, pts, { txt = '', extra: ex = '', grade = '', refaz } = {}) {
+  pts = Math.max(0, Math.min(100, Math.round(pts))); const r = registra(nome, pts), n = nivel(); som(r.subiu ? 'nivel' : pts >= 50 ? 'certo' : 'fim'); ctx.nomes(true);
+  tela(ctx, nome, `<h2 tabindex="-1">${t('jogo.final', { n: pts, t: 100 })}</h2>${txt ? `<p>${txt}</p>` : ''}<p class="ganho">${r.ganho ? t('jg.ganho', { n: r.ganho }) : t('jg.semganho')}${r.rec ? ` ${t('jogo.recorde')}` : ''}</p><div class="escala"><i style="width:${n.ate > n.de ? (n.xp - n.de) / (n.ate - n.de) * 100 : 100}%"></i></div><p class="small">${t('jg.nivel', { n: n.n, x: esc(n.nome) })}, ${num(n.xp)} ${t('jg.xp')}</p>${r.subiu ? `<p class="subiu">${t('jg.subiu', { x: esc(r.subiu.nome) })}</p>` : ''}${r.nova.map(k => `<p class="subiu">${t('jg.medalha', { x: t('jg.med.' + k) })}</p>`).join('')}${ex}<div class="ctl"><button class="bt cheio" id="jp">${t('jg.outros')}</button>${refaz ? `<button class="bt" id="jr">${t('jogo.denovo')}</button>` : ''}<button class="bt" id="js">${t('compartilhar')}</button></div>`);
+  $('#jp').onclick = () => ctx.vai('jogos'); if (refaz) $('#jr').onclick = refaz; $('#js').onclick = () => ctx.compartilha(`Perigeu, ${t('jogos.' + nome)}: ${pts}/100${grade ? '\n' + grade : ''}`, '#jogos'); $('h2', el).focus({ preventScroll: true });
+}
+export { C, D, I, M, W, t };

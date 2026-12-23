@@ -26,11 +26,14 @@ export function noticia(x, { tam = '', fotoG, chapeu = 'pais', semBotoes, curto,
   reg.set(x.i, x); const ch = chapeu === 'pais' ? C(x.c[0]).n : tag(x.g[0]);
   return `<article class="${tam} ${x.k}" data-art="${esc(x.i)}">${fotoG ? img(x, 'grande') : img(x, 'mini')}<p class="chapeu">${esc(ch)}</p>${x.ed ? `<button class="h" data-act="historia" data-i="${x.i}">${esc(x.t)}</button><p class="resumo">${esc(x.txt)}</p>` : `<a class="h" ${tt(x)} href="${safe(link(x))}" target="_blank" rel="noopener">${esc(title(x))}</a>`}${original(x)}${meta(x)}${semBotoes ? '' : botoes(x, curto)}${aberta ? porque(x) : ''}</article>`;
 }
+/** Texto do robô no idioma de quem lê; sem ele, em inglês (que o navegador pode traduzir). */
+export const textoIA = r => !r ? null : r[I.l] ? { t: r[I.l], l: I.l } : r.en ? { t: r.en, l: 'en' } : null;
+export const resumoIA = (r, tit = '') => { const x = textoIA(r); return x ? `<div class="ia">${tit ? `<h4>${tit}</h4>` : ''}<p class="txt" data-tt="ia${r.at}${x.t.length}" data-tl="${x.l}"${x.l !== I.l && !I.google ? ` lang="${x.l}"` : ''}>${esc(x.t)}</p><p class="small">${t('ia.nota', { t: `<span data-ago="${r.at}">${ago(r.at)}</span>` })}</p></div>` : ''; };
 export const lista = (l, o) => `<div class="lista">${l.map(x => noticia(x, o)).join('')}</div>`;
 export const curta = a => { reg.set(a.i, a); return `<li class="${a.k}" data-i="${esc(a.i)}"><time data-hora="${a.d || a.d1}">${quando(a.d || a.d1)}</time><div><p class="chapeu">${esc(C(a.c[0]).n)}</p><a class="h" ${tt(a)} href="${safe(link(a))}" target="_blank" rel="noopener">${esc(title(a))}</a></div></li>`; };
 export function porque(x) {
   const g = x.g[0], terms = !propria('g.fmi') ? [] : termsIn([x.t, title(x), ...(x.a || []).map(a => a.t || '')].join(' ')), src = est(x) ? x.a : x.x || [], ai = aiX.get(x.i);
-  return `<div class="expl">${ai ? aiTexto(ai) : `<p><b>${t('porque.oque', { x: esc(tag(g)) })}</b> ${esc(t(`tag.${g}.o`))}</p><p><b>${t('porque.importa')}</b> ${esc(t(`tag.${g}.q`))}</p>`}
+  return `<div class="expl">${ai ? aiTexto(ai) : propria(`tag.${g}.q`) ? `<p><b>${t('porque.oque', { x: esc(tag(g)) })}</b> ${esc(t(`tag.${g}.o`))}</p><p><b>${t('porque.importa')}</b> ${esc(t(`tag.${g}.q`))}</p>` : ''}
   ${terms.map(k => `<p><b>${esc(t('g.' + k.id))}.</b> ${esc(t(`g.${k.id}.d`))}</p>`).join('')}
   ${x.c.length > 1 ? `<div><p class="small">${t('porque.paises')}</p>${paises(x.c)}</div>` : ''}
   ${src.length ? `<div><p class="small" style="margin-bottom:6px">${t(est(x) ? 'porque.fontes' : 'porque.outros')}</p><ul>${src.map(a => `<li><a href="${safe(a.u)}" target="_blank" rel="noopener">${esc(a.s)}</a>${a.l && a.l !== I.l ? ` <span class="small">${t('em.idioma', { l: esc(lang(a.l)) })}, <a href="${esc(gt(a.u))}" target="_blank" rel="noopener">${t('traduzido')}</a></span>` : ''}${a.t ? `<br><span class="small" ${tt({ ...a, i: a.i })}>${esc(I.l === 'pt' && a.pt || a.t)}</span>` : ''}</li>`).join('')}</ul></div>` : !est(x) && x.l !== I.l && x.u ? `<p class="small"><a href="${esc(gt(x.u))}" target="_blank" rel="noopener">${t('traduzido')}</a></p>` : ''}
