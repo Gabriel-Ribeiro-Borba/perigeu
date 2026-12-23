@@ -14,4 +14,5 @@ export function confere(txt, manchetes, l) {
   for (const f of txt.split(/(?<=[.!?:;"“”])\s+/)) for (const w of f.split(/[^\p{L}\p{N}’'-]+/u).slice(1)) { if (!/^\p{Lu}[\p{L}]{2,}/u.test(w)) continue; const q = fold(w).replace(/[^\p{L}]/gu, '').slice(0, 5); if (!toks.has(q) && !PAISES.has(q) && !LIVRES.has(q)) return `nome ${w}`; }
   return '';
 }
-
+/** Resumos de alianças feitos antes desta hora usavam notícias que não eram sobre o grupo: não valem mais. */
+export const vencido = (k, g) => k.startsWith('b:') && g.at < 1798027800;

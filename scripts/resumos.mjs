@@ -5,11 +5,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Store, rank } from '../server/store.mjs';
 import { COUNTRIES } from '../server/geo.mjs';
-import { confere, misturado } from '../server/confere.mjs';
+import { confere, misturado, vencido } from '../server/confere.mjs';
 const raiz = new URL('..', import.meta.url).pathname, [seg = 420, modelo] = process.argv.slice(2), fim = Date.now() + seg * 1000, ARQ = raiz + 'data/ia/resumos.json';
 mkdirSync(raiz + 'data/ia', { recursive: true });
 const G = existsSync(ARQ) ? JSON.parse(readFileSync(ARQ)) : {}, s = new Store(raiz + 'data/store.json.gz'), now = Date.now() / 1000, idx = s.index();
-for (const k in G) if (['pt', 'en', 'es'].some(l => G[k][l] && misturado(G[k][l], l))) delete G[k];
+for (const k in G) if (vencido(k, G[k]) || ['pt', 'en', 'es'].some(l => G[k][l] && misturado(G[k][l], l))) delete G[k];
 const blocos = JSON.parse(readFileSync(raiz + 'public/data/countries.json')).blocs, LE = new Set(['pt', 'en', 'es', 'fr', 'it', 'de']);
 const fold = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), nome = (i, l) => COUNTRIES[i]?.[{ pt: 'n', en: 'en', es: 'es' }[l]] || COUNTRIES[i]?.n;
 
