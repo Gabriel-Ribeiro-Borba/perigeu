@@ -10,7 +10,7 @@ import { $, $$, C, ago, esc, flag, foto, fonte, img, kDe, lang, link, num, quand
 export const el = $('#folha'), reg = new Map(), acoes = {}; export let ctx = null; export let app = null; const aiX = new Map(); let volta = null;
 export const liga = a => { app = a; };
 export const cabecalho = (nome, sub = '', placa = '', k = '') => `<button class="fecha" data-act="fecha">${t('fechar')}</button><div class="cab ${k}"><p class="placa">${placa}</p><h2 tabindex="-1">${esc(nome)}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}</div><div class="risco"><div class="dupla"></div></div>`;
-export function mostra(html, c, larga) { if (!ctx) volta = document.activeElement; ctx = c; el.hidden = false; el.className = larga ? 'larga' : ''; el.innerHTML = html; el.scrollTop = 0; el.setAttribute('aria-label', $('h2', el)?.textContent || ''); document.body.classList.add('aberta'); varre(el); $('h2', el)?.focus({ preventScroll: true }); }
+export function mostra(html, c, larga) { if (!ctx) volta = document.activeElement; ctx = c; el.hidden = false; el.className = larga ? 'larga' : ''; el.innerHTML = html; el.scrollTop = 0; if (!I.google) el.setAttribute('aria-label', $('h2', el)?.textContent || ''); document.body.classList.add('aberta'); varre(el); $('h2', el)?.focus({ preventScroll: true }); }
 export function fecha() { ctx = null; el.hidden = true; el.innerHTML = ''; document.body.classList.remove('aberta'); volta?.isConnected && volta.focus?.({ preventScroll: true }); volta = null; }
 
 // ---------- componentes ----------

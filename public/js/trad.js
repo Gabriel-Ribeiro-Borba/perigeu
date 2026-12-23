@@ -1,7 +1,7 @@
 // Tradução das manchetes dentro do próprio navegador (Translator, no Chrome e no Edge de computador). Grátis e sem enviar nada para fora.
 import { M } from './meu.js';
 import { I } from './i18n.js';
-export const T = { pode: 'Translator' in self, on: false, feito: new Map() }; const trs = new Map(), fila = new Map(); let rodando = false;
+export const T = { pode: 'Translator' in self && !I.google, on: false, feito: new Map() }; const trs = new Map(), fila = new Map(); let rodando = false;
 const pega = l => { if (!trs.has(l)) trs.set(l, (async () => { const o = { sourceLanguage: l, targetLanguage: I.l }; if (await self.Translator.availability(o) === 'unavailable') return null; return self.Translator.create(o); })().catch(() => null)); return trs.get(l); };
 /** Liga ou desliga; devolve falso se este navegador não souber traduzir. */
 export async function liga(v) { if (v && T.pode) { const a = await self.Translator.availability({ sourceLanguage: I.l === 'en' ? 'es' : 'en', targetLanguage: I.l }).catch(() => 'unavailable'); if (a === 'unavailable') T.pode = false; } T.on = v && T.pode; M.trad = T.on; if (T.on) varre(); return T.on || !v; }

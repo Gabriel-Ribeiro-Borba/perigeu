@@ -160,6 +160,6 @@ body[data-modo=tv] #menu,body[data-modo=tv] .busca,body[data-modo=tv] #zoom{disp
 @media(max-height:700px) and (min-width:820px){#manchete h1{font-size:clamp(1.5rem,2.500vw,2.125rem)}#manchete{padding-bottom:12px}}
 body.semglobo #globe,body.semglobo #labels,body.semglobo #legenda,body.semglobo #zoom{display:none!important}body.semglobo #folha.larga{width:100%;border-image:none;border:0}
 [lang=ar] body,[lang=ar] body *,[lang=hi] body *,.google body *{letter-spacing:0!important}
-.google #topo{top:0}
+.google{--topo:150px}.google #topo{top:57px}body.google[data-modo=tv]{--topo:112px}@media(max-width:819px){.google{--topo:109px}.google #qlist{top:109px}}
 @media print{#topo,#fio,#globe,#labels,#abas,#zoom,#home,.ac,.fecha{display:none!important}#folha{position:static;width:100%!important;border:0;overflow:visible}body{overflow:visible;background:#fff}}
 [data-calmo] *{animation:none!important;transition:none!important}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

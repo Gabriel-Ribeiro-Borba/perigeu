@@ -10,5 +10,6 @@ export const t = (k, v) => { let s = D[k] ?? B[k] ?? k; if (v) for (const x in v
 export const tem = k => k in D || k in B;
 /** O texto existe neste idioma, e não só no inglês de reserva. */
 export const propria = k => k in D;
+// Pelo Google Tradutor, bloco com aria-label não recebe: ele deixa de traduzir o que está dentro.
 /** Preenche os textos fixos do HTML marcados com data-t (texto) e data-ta (atributo:chave). */
-export function aplica(r = document) { r.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); r.querySelectorAll('[data-ta]').forEach(e => e.dataset.ta.split(',').forEach(p => { const [a, k] = p.split(':'); e.setAttribute(a, t(k)); })); }
+export function aplica(r = document) { r.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); r.querySelectorAll(I.google ? 'input[data-ta]' : '[data-ta]').forEach(e => e.dataset.ta.split(',').forEach(p => { const [a, k] = p.split(':'); e.setAttribute(a, t(k)); })); }

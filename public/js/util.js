@@ -41,3 +41,8 @@ export const fonte = x => { const v = versao(x); return v.s || x.s || x.a?.[0]?.
 export const tt = x => { const v = versao(x); return `${I.dir === 'rtl' ? 'dir="auto" ' : ''}data-tt="${esc(v.i || x.i)}" data-tl="${esc(v.l || I.l)}"${v.l && v.l !== I.l && !I.google ? ` lang="${esc(v.l)}"` : ''}`; };
 export const foto = x => M.cfg('dados') || !D.auto ? null : x.m || (x.a || []).find(a => a.m)?.m;
 export const img = (x, cls = '') => { const m = foto(x); return m ? `<img class="${cls}" src="${safe(m)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''; };
+/** Atualiza uma lista (itens com data-i) mexendo só no que mudou: não pisca, não perde foto nem tradução. */
+export function refaz(ol, itens, html) {
+  const tem = new Map([...ol.children].map(e => [e.dataset.i, e])), fica = new Set(itens.map(a => String(a.i))); for (const [i, e] of tem) if (!i || !fica.has(i)) e.remove();
+  let ant = null; for (const a of itens) { let e = tem.get(String(a.i)); const lugar = ant ? ant.nextElementSibling : ol.firstElementChild; if (!e) { const m = document.createElement('template'); m.innerHTML = html(a); e = m.content.firstElementChild; ol.insertBefore(e, lugar); } else if (e !== lugar) ol.insertBefore(e, lugar); ant = e; }
+}

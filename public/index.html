@@ -23,7 +23,7 @@
 
 <header id="topo">
   <div class="faixa1">
-    <a class="marca" href="#" id="marca" aria-label="Perigeu">Per<span>ı</span>geu</a>
+    <a class="marca notranslate" translate="no" href="#" id="marca" aria-label="Perigeu">Per<span>ı</span>geu</a>
     <time id="data"></time>
     <span id="estado" role="status"><b></b><span></span></span>
     <div class="busca"><input id="q" type="search" data-ta="placeholder:busca,aria-label:busca" placeholder="Buscar país ou notícia" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="qlist"><ul id="qlist" role="listbox" hidden></ul></div>
@@ -31,7 +31,7 @@
     <button id="bajustes" data-vai="ajustes" data-t="n.ajustes">Ajustes</button>
     <claude-share></claude-share>
   </div>
-  <nav id="menu" aria-label="Seções"></nav>
+  <nav id="menu" data-ta="aria-label:n.menu"></nav>
 </header>
 
 <canvas id="globe" tabindex="0" aria-label="Globo terrestre. Arraste para girar, use a roda para aproximar e clique em um país."></canvas>
@@ -44,16 +44,16 @@
 <div id="legenda"></div>
 <div id="zoom"><button data-z=".68" aria-label="+">+</button><button data-z="1.45" aria-label="-">−</button></div>
 
-<aside id="fio" aria-label="Ao vivo" hidden><header><h2 data-t="n.vivo">Ao vivo</h2><span id="fion"></span><button id="fiot" aria-pressed="false" data-t="vivo.traduzir" hidden>Traduzir</button><button id="fiop" data-t="vivo.pausar">Pausar</button><button id="fiol0"></button></header><ol id="fiol"></ol></aside>
+<aside id="fio" data-ta="aria-label:n.vivo" hidden><header><h2 data-t="n.vivo">Ao vivo</h2><span id="fion"></span><button id="fiot" aria-pressed="false" data-t="vivo.traduzir" hidden>Traduzir</button><button id="fiop" data-t="vivo.pausar">Pausar</button><button id="fiol0"></button></header><ol id="fiol"></ol></aside>
 
 <section id="folha" tabindex="-1" hidden></section>
 <section id="tv" hidden></section>
 <section id="palco" tabindex="-1" aria-live="polite" hidden></section>
-<nav id="abas" aria-label="Navegação principal"></nav>
+<nav id="abas" data-ta="aria-label:n.menu"></nav>
 <div id="tip" role="status" hidden></div>
 <div id="chart-tip" hidden></div>
 <div id="aviso" role="status" hidden></div>
-<div id="boot"><p class="marca">Per<span>ı</span>geu</p><div class="escala"><i id="orb"></i></div><p id="boott">Carregando o planeta</p></div>
+<div id="boot"><p class="marca notranslate" translate="no">Per<span>ı</span>geu</p><div class="escala"><i id="orb"></i></div><p id="boott">Carregando o planeta</p></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14.500 5-7 7 7 7"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="m9.500 5 7 7-7 7"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.500v15l12.500-7.500z"/></symbol>

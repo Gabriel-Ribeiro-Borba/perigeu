@@ -7,7 +7,7 @@ import { cotas } from './mercados.js';
 import { T, varre } from './trad.js';
 import { M } from './meu.js';
 import { acoes, app, ctx, curta, el, est, lista, meta, mostra, noticia, paises, reg } from './folha.js';
-import { $, C, ago, esc, flag, img, join, lang, leio, link, num, quando, safe, tag, title, topic, tt, versao } from './util.js';
+import { $, C, ago, esc, flag, img, join, lang, leio, link, num, quando, refaz, safe, tag, title, topic, tt, versao } from './util.js';
 const doIdioma = x => leio(x) === 2;
 /** Editoriais escritos à mão, só em português e só enquanto são do dia. */
 export const editorial = () => I.l === 'pt' ? (D.editorial?.items || []).map((e, n) => ({ i: 'ed' + n, t: e.t, l: 'pt', k: e.k, g: [e.g], c: e.c, txt: e.r, q: e.q, o: e.o, a: e.a.map((a, j) => ({ ...a, i: 'ed' + n + j, l: a.l || 'pt' })), n: e.a.length, d1: D.editorial.gen, d0: D.editorial.gen, ed: 1 })) : [];
@@ -20,7 +20,7 @@ const grande = x => { reg.set(x.i, x); return `<article class="g1 ${x.k}" data-a
 /** As últimas do fio; sem tradução ligada, só no idioma de quem lê quando houver o bastante. */
 const recentes = () => { const f = W.list.length ? W.list : D.world.live, m = f.filter(a => a.l === I.l), n = f.filter(leio); return (T.on ? f : m.length > 7 ? m : n.length > 7 ? n : f).slice(0, 8); };
 /** Refaz a coluna "Agora" quando o fio termina de carregar. */
-export const agora = () => { const u = $('#capaagora', el); if (u) { u.innerHTML = recentes().map(curta).join(''); varre(u); } };
+export const agora = () => { const u = $('#capaagora', el); if (u) { refaz(u, recentes(), curta); varre(u); } };
 const regiao = id => C(id).reg;
 export function capa() {
   const D1 = destaques(), [a, ...rest] = D1, sec = rest.slice(0, 4), usados = new Set([a, ...sec].map(x => x?.i)), tags = D.world.tags || {};
