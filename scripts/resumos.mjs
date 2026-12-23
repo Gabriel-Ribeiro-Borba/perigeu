@@ -26,7 +26,11 @@ hist.forEach((h, n) => {
 const al = s.aliancas(blocos, now); blocos.forEach((b, n) => pede('b:' + b.id, 7 - n * .08, al[b.id].a, l => b.n, 4 * 3600));
 const [rel, man] = s.conexoes(now, idx, 420); rel.forEach((r, n) => { const junto = man[r.a + r.b].filter(a => a.c.slice(0, 3).includes(r.a) && a.c.slice(0, 3).includes(r.b)); pede(`r:${r.a}${r.b}`, 8.5 - n * .022, junto, l => `${nome(r.a, l)} / ${nome(r.b, l)}`, 7 * 3600); });
 const st = s.stats(now); Object.entries(st).filter(([c]) => COUNTRIES[c]).sort((a, b) => b[1].n - a[1].n).slice(0, 110).forEach(([c], n) => pede('p:' + c, 6.6 - n * .05, (idx.get(c) || []).filter(a => now - a.d < 1.3 * 86400 && a.c[0] === c && 'gpec'.includes(a.k)).sort((a, b) => rank(b) - rank(a)).slice(0, 14), l => nome(c, l), 6 * 3600));
-pedidos.sort((a, b) => b.peso - a.peso); console.log(pedidos.length, 'pedidos na fila;', Object.keys(G).length, 'resumos guardados');
+pedidos.sort((a, b) => b.peso - a.peso);
+// rodízio: cada rodada só dá conta de uns 15 resumos, então histórias, alianças, conexões e países se revezam (quem é mais importante vem antes em cada grupo)
+const filas = {}; for (const p of pedidos) (filas[p.k[0]] ||= []).push(p); pedidos.length = 0;
+while (Object.values(filas).some(f => f.length)) for (const g of 'hrbhrp') if (filas[g]?.length) pedidos.push(filas[g].shift());
+console.log(pedidos.length, 'pedidos na fila;', Object.keys(G).length, 'resumos guardados');
 
 // ---------- modelo ----------
 if (modelo && pedidos.length) {
