@@ -1,6 +1,6 @@
 // Shot de informação (a "Edição Torrada"): o dia em poucos cartões. Cada um diz o que aconteceu e o que isso muda. A torrada vai dourando enquanto a pessoa avança.
 import { D, extra } from './data.js'; import { I, propria, t } from './i18n.js'; import { M } from './meu.js';
-import { acoes, aoFechar, aoMostrar, app, ctx, el, mostra, reg } from './folha.js'; import { destaques, resumo } from './capa.js'; import { le, para } from './voz.js'; import { T, varre } from './trad.js';
+import { acoes, aoFechar, aoMostrar, app, ctx, el, mostra, reg } from './folha.js'; import { destaques, resumo } from './capa.js'; import { le, para, prepara, temVoz } from './voz.js'; import { T, varre } from './trad.js';
 import { $, C, HEX, ago, esc, flag, fonte, join, leio, num, tag, title, tt, versao } from './util.js';
 const PONTOS = [['leve', 3], ['ponto', 6], ['bem', 10]]; let S = {}, l = [], pos = -1, fala = false;
 /** A torrada: v vai de 0 (crua) a 1 (bem torrada). */
@@ -15,6 +15,7 @@ el.addEventListener('click', e => { if (ctx?.tipo === 'shot' && e.target.closest
 aoMostrar.push(c => { if (c.tipo === 'shot' || !guardado) return; el.insertAdjacentHTML('afterbegin', `<button class="voltashot" data-act="shotr">${torrada(.5)}<span>${t('sh.voltar')}${guardado.pos >= 0 ? ` (${t('jogo.de', { i: guardado.pos + 1, n: guardado.l.length })})` : ''}</span></button>`); });
 aoFechar.push(esquece); for (const s of ['#menu', '#abas', '#marca']) $(s)?.addEventListener('click', esquece, true);
 export async function pagina(x) {
+  prepara();
   para(); const me = { tipo: 'shot' }; pos = -1; mostra(`<button class="fecha" data-act="fecha">${t('fechar')}</button><div class="cab"><p class="placa">${t('sh.placa')}</p><h2 tabindex="-1">${t('n.shot')}</h2></div><div id="sh"></div>`, me); $('#sh', el).innerHTML = capa();
   try { S = Object.fromEntries((await extra('shot')).map(s => [s.id, s])); } catch { S = {}; } if (ctx !== me) return; if (guardado) { const g = guardado; esquece(); l = g.l; pos = g.pos; pos >= 0 ? cartao() : fim(); } else if (+x) comeca(+x);
 }
@@ -23,10 +24,10 @@ function cartao() {
   const x = l[pos], o = texto(x, 'o'), i = texto(x, 'i'), v = versao(x), s = S[x.i], at = y => y.x ? ` ${tt(y.x)}` : ''; reg.set(x.i, x); app.olhar(x.c, HEX[x.k]);
   $('#sh', el).innerHTML = `<div class="pag shot ${x.k}"><div class="sbar"><ol class="bolas" aria-hidden="true">${l.map((_, k) => `<li class="${k < pos ? 'sim' : k === pos ? 'aqui' : ''}"></li>`).join('')}</ol>${torrada((pos + 1) / l.length)}</div>
   <article class="scard" aria-live="polite"><p class="chapeu">${flag(x.c[0])} ${esc(C(x.c[0]).n)} <span>${esc(tag(x.g[0]))}</span></p><h3 tabindex="-1" ${tt(x)}>${esc(title(x))}</h3><h4>${t('sh.o')}</h4><p class="txt"${at(o)}>${esc(o.t)}</p>${i.t ? `<h4>${t('sh.i')}</h4><p class="txt edai"${at(i)}>${esc(i.t)}</p>` : ''}<p class="small">${t('sh.fontes', { n: num(x.n || 1), x: join([...new Set((x.a || []).map(a => a.s))].slice(0, 3).map(esc)) })}${v.d1 || x.d1 ? `, ${ago(x.d1)}` : ''}.${o.ia ? ' ' + t('sh.ia') : ''}</p></article>
-  <div class="sbt"><button class="bt" data-act="shotv" ${pos ? '' : 'disabled'}>${t('tv.anterior')}</button><button class="bt cheio" data-act="shotp">${t(pos + 1 < l.length ? 'sh.proxima' : 'sh.pronta')}</button></div><div class="ac"><button data-act="shotf" aria-pressed="${fala}">${t('sh.ouvir')}</button><button data-act="historia" data-i="${esc(x.i)}">${t('sh.mais')}</button><button data-act="salva" data-i="${esc(x.i)}" aria-pressed="${M.salvou(x.i)}">${t(M.salvou(x.i) ? 'salva' : 'salvar')}</button><button data-act="vai" data-id="entenda" data-x="${esc(tag(x.g[0]))}">${t('entender')}: ${esc(tag(x.g[0]))}</button></div></div>`;
+  <div class="sbt"><button class="bt" data-act="shotv" ${pos ? '' : 'disabled'}>${t('tv.anterior')}</button><button class="bt cheio" data-act="shotp">${t(pos + 1 < l.length ? 'sh.proxima' : 'sh.pronta')}</button></div><div class="ac">${temVoz('s:' + x.i) ? `<button data-act="shotf" aria-pressed="${fala}">${t('sh.ouvir')}</button>` : ''}<button data-act="historia" data-i="${esc(x.i)}">${t('sh.mais')}</button><button data-act="salva" data-i="${esc(x.i)}" aria-pressed="${M.salvou(x.i)}">${t(M.salvou(x.i) ? 'salva' : 'salvar')}</button><button data-act="vai" data-id="entenda" data-x="${esc(tag(x.g[0]))}">${t('entender')}: ${esc(tag(x.g[0]))}</button></div></div>`;
   varre(el); $('.scard h3', el).focus({ preventScroll: true }); el.scrollTop = 0; if (fala) diz();
 }
-function diz() { const x = l[pos], me = pos; le([{ txt: [title(x), texto(x, 'o').t, t('sh.i') + ' ' + texto(x, 'i').t].map(s => ({ t: s, l: I.loc })) }]).then(ok => { if (ok && fala && pos === me && $('.scard', el)) acoes.shotp(); }); }
+function diz() { const x = l[pos], me = pos; if (!temVoz('s:' + x.i)) return para(); le(['s:' + x.i]).then(ok => { if (ok && fala && pos === me && $('.scard', el)) acoes.shotp(); }); }
 function fim() {
   para(); const n = l.length; pos = -1; M.fez('shot'); app.pintar(Object.fromEntries(l.map(x => [x.c[0], [HEX[x.k], .8]])));
   $('#sh', el).innerHTML = `<div class="pag shot fim"><div class="tsaida pula">${torrada(1)}</div><h3 tabindex="-1">${t('sh.fim')}</h3><p class="txt">${t('sh.fim.d', { n, c: new Set(l.map(x => x.c[0])).size })}</p><ul class="linhas">${l.map(x => `<li class="${x.k}"><span>${flag(x.c[0])}</span><div><button class="h" data-act="historia" data-i="${esc(x.i)}" ${tt(x)}>${esc(title(x))}</button></div></li>`).join('')}</ul><div class="sbt"><button class="bt cheio" data-act="vai" data-id="jogos">${t('sh.jogar')}</button><button class="bt" data-act="shotc">${t('compartilhar')}</button><button class="bt" data-act="vai" data-id="shot">${t('sh.denovo')}</button></div></div>`; varre(el); $('.fim h3', el).focus({ preventScroll: true });

@@ -1,12 +1,12 @@
 // Assistir: o globo vira um canal de notícias. Passa pelos destaques do dia e, quando algo sai, interrompe para mostrar.
-import { D } from './data.js'; import { I, t } from './i18n.js'; import { W } from './live.js'; import { T, varre } from './trad.js'; import { editorial, resumo } from './capa.js'; import { V, le, para, pode } from './voz.js'; import { textoIA } from './folha.js';
+import { D } from './data.js'; import { I, t } from './i18n.js'; import { W } from './live.js'; import { T, varre } from './trad.js'; import { editorial, resumo } from './capa.js'; import { V, le, para, pode, prepara, temVoz } from './voz.js'; import { textoIA } from './folha.js';
 import { $, C, ago, esc, flag, foto, legivel, leio, num, safe, tag, the, title, tt, versao } from './util.js';
 const el = $('#tv'); let ctx, on = false, fila = [], hist = [], pos = -1, c = 0, dur = 9000, iv, roda = true, voz = false; const vistos = new Set();
 export const ligada = () => on; const serve = legivel;
 const base = () => { const u = new Set(), l = []; for (const x of [...editorial(), ...D.world.stories.map(s => ({ ...s, d: s.d1 })).sort((a, b) => leio(b) - leio(a))]) { if (u.has(x.c[0]) && l.length > 9) continue; u.add(x.c[0]); l.push(x); } const meu = l.filter(serve); return (meu.length > 5 ? meu : l).slice(0, 16); };
 export function init(c) { ctx = c; el.addEventListener('error', e => e.target.tagName === 'IMG' && e.target.remove(), true); el.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a) acao[a](); }; }
 const acao = { sai: () => ctx.casa(), prev: () => vai(pos - 1), prox: () => vai(pos + 1), abre: () => ctx.pais(hist[pos].c[0]), pausa: () => { roda = !roda; $('[data-a=pausa]', el).textContent = t(roda ? 'vivo.pausar' : 'vivo.continuar'); }, voz: () => { voz = !voz; $('[data-a=voz]', el).setAttribute('aria-pressed', voz); voz ? fala(hist[pos]) : para(); }, cheia: () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); } };
-export function liga(x) { on = true; roda = true; hist = []; pos = -1; vistos.clear(); fila = base(); if (x?.i) fila.unshift(x); el.hidden = false; ant = performance.now(); clearInterval(iv); iv = setInterval(tique, 100); vai(0); }
+export function liga(x) { prepara(); on = true; roda = true; hist = []; pos = -1; vistos.clear(); fila = base(); if (x?.i) fila.unshift(x); el.hidden = false; ant = performance.now(); clearInterval(iv); iv = setInterval(tique, 100); vai(0); }
 export function desliga() { if (!on) return; on = false; clearInterval(iv); el.hidden = true; para(); if (document.fullscreenElement) document.exitFullscreen(); }
 export function chegou(a) { if (on && serve(a)) { fila.unshift(a); if (roda && c > 5000) vai(pos + 1); } }
 function vai(p) { if (p < 0) return; if (p < hist.length) { pos = p; return mostra(hist[p]); } let x; while ((x = fila.shift()) && vistos.has(x.i)); if (!x) { x = W.list.find(a => serve(a) && !vistos.has(a.i)); if (!x) { vistos.clear(); fila = base(); x = fila.shift(); } } vistos.add(x.i); hist.push(x); pos = hist.length - 1; mostra(x); }
@@ -17,4 +17,4 @@ function mostra(x) {
   <div class="ctl">${[['prev', 'tv.anterior'], ['pausa', roda ? 'vivo.pausar' : 'vivo.continuar'], ['prox', 'tv.proxima']].map(([a, k]) => `<button data-a="${a}">${t(k)}</button>`).join('')}${pode() ? `<button data-a="voz" aria-pressed="${voz}">${t('tv.ouvir')}</button>` : ''}<button data-a="cheia">${t('tv.cheia')}</button><button data-a="abre">${esc(t('tv.abrir', { x: the(p) }))}</button><button class="fim" data-a="sai">${t('tv.sair')}</button></div><div class="escala"><i></i></div>`;
   varre(el); if (voz) fala(x);
 }
-function fala(x) { const v = versao(x), r = textoIA(x.r); le([{ id: x.i, txt: [{ t: C(x.c[0]).n + '.', l: I.loc }, r && r.l === I.l ? { t: r.t, l: I.loc } : { t: v.t, l: v.l === I.l || !v.l ? I.loc : v.l }] }]); }
+function fala(x) { temVoz(x.i) ? le([x.i]) : para(); }

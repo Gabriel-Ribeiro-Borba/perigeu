@@ -8,7 +8,7 @@ import { numeros } from './pais.js';
 import { acoes, app, cabecalho, el, fita, lista as listaN, mostra, noticia, paises, resumoIA, textoIA } from './folha.js';
 import { barras } from './arquivo.js';
 import { varre } from './trad.js';
-import { le, opcoes } from './voz.js';
+import { le, prepara as prepararVoz } from './voz.js';
 import { $, $$, C, ago, esc, flag, fold, join, lang, leio, lead, num, tag, title, topic, tt } from './util.js';
 const pag = (tit, sub, corpo, c, placa) => mostra(cabecalho(tit, sub, placa) + `<div class="pag corpo">${corpo}</div>`, c), ord = (a, b) => a.n.localeCompare(b.n, I.loc);
 
@@ -68,12 +68,12 @@ export function ajustes() {
   <h4>${t('aj.outros')}</h4><p class="small">${t('aj.outros.d')}</p><div class="lin" style="border:0"><select id="outro" aria-label="${t('aj.outros')}" translate="no">${OUTRAS.map(l => [l, nome(l)]).filter(x => x[0] !== x[1]).sort((a, b) => a[1].localeCompare(b[1], I.loc)).map(([l, n]) => `<option value="${l}" ${l === minha ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button class="bt" id="outrob">${t('aj.outros.b')}</button></div></section>
   <section><h3>${t('aj.leitura')}</h3>${sel('tema', [['claro', t('aj.tema.claro')], ['escuro', t('aj.tema.escuro')], ['auto', t('aj.tema.auto')]])}${sel('letra', [[1, '100%'], [.9, '90%'], [1.15, '115%'], [1.3, '130%'], [1.5, '150%']])}${chk('fonte')}</section>
   <section><h3>${t('aj.acesso')}</h3>${chk('contraste')}${chk('cores')}${chk('movimento')}${chk('leve')}${chk('jogoman')}${chk('lista')}${chk('dados')}${chk('orig')}</section><section class="so-teclado"><h3>${t('aj.atalhos')}</h3>${listaAtalhos()}</section>
-  <section><h3>${t('aj.voz')}</h3><p class="small">${t('aj.voz.d')}</p><label><span>${t('aj.voz.t')}</span><select data-cfg="voz">${[['perigeu', 'aj.voz.p'], ['aparelho', 'aj.voz.a']].map(([v, k]) => `<option value="${v}" ${(M.cfg('voz') || 'perigeu') === v ? 'selected' : ''}>${t(k)}</option>`).join('')}</select></label>${sel('ritmo', [[1, '1×'], [.85, '0,85×'], [1.15, '1,15×'], [1.3, '1,3×']])}${opcoes().length ? `<label><span>${t('aj.vozap')}</span><select data-cfg="vozap">${opcoes().slice(0, 30).map(v => `<option value="${esc(v.voiceURI)}" ${M.cfg('vozap') === v.voiceURI ? 'selected' : ''}>${esc(v.name.replace(/Microsoft |Google /, ''))}</option>`).join('')}</select></label>` : ''}<p style="margin-top:12px"><button class="bt" id="testa">${t('aj.testar')}</button></p></section>
+  <section><h3>${t('aj.voz')}</h3><p class="small">${t('aj.voz.d')}</p>${sel('ritmo', [[1, '1×'], [.85, '0,85×'], [1.15, '1,15×'], [1.3, '1,3×']])}<p style="margin-top:12px"><button class="bt" id="testa">${t('aj.testar')}</button></p></section>
   <section><h3>${t('meu.segue')}</h3>${'Notification' in self ? chk('avisos') : ''}${instala ? `<button class="bt" id="instala">${t('aj.instalar')}</button>` : ''}<p style="margin-top:16px"><button class="bt" id="limpa">${t('aj.limpar')}</button></p></section></div>`, { tipo: 'ajustes' });
   $$('[data-l]', el).forEach(b => b.onclick = () => { if (I.google) return void (location.href = `https://gabriel-ribeiro-borba.github.io/perigeu/?l=${b.dataset.l}`); M.set('idioma', b.dataset.l); const u = new URL(location.href); u.searchParams.delete('l'); location.replace(u); if (u.href === location.href) location.reload(); });
   $('#outrob').onclick = () => { location.href = pelaGoogle($('#outro').value); };
   $$('[data-cfg]', el).forEach(i => i.onchange = async () => { const k = i.dataset.cfg, v = i.type === 'checkbox' ? i.checked : k === 'letra' || k === 'ritmo' ? +i.value : i.value; if (k === 'avisos' && v && await Notification.requestPermission() !== 'granted') { i.checked = false; return app.aviso(t('aj.avisos.nao')); } M.set(k, v); if (['lista', 'cores', 'movimento', 'dados'].includes(k)) { app.aviso(t('aj.recarrega')); setTimeout(() => location.reload(), 900); } });
-  $('#testa').onclick = () => { le([{ id: 'abre', txt: t('vz.abre') }]); };
+  prepararVoz(); $('#testa').onclick = () => { le(['abre']); };
   $('#limpa').onclick = () => { M.apaga(); app.aviso(t('aj.limpar.ok')); ajustes(); }; const b = $('#instala'); if (b) b.onclick = async () => { instala.prompt(); instala = null; b.remove(); };
 }
 /** De onde vêm as notícias e o que está respondendo agora. */

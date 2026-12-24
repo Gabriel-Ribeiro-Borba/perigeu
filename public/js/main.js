@@ -12,6 +12,7 @@ import * as Capa from './capa.js';
 import * as Pag from './paginas.js';
 import * as Hoje from './hoje.js';
 import * as Checar from './checar.js';
+import { prepara as prepararVoz } from './voz.js';
 import * as Radar from './radar.js';
 import * as Planeta from './planeta.js';
 import * as Fio from './fio.js';
@@ -152,7 +153,7 @@ function rota() { let [a, ...b] = decodeURIComponent(location.hash.slice(1)).spl
   let ligaIdioma; const trad = I.google, dados = boot(new Promise(r => ligaIdioma = r)); dados.catch(() => {}); const pedido = new URLSearchParams(location.search).get('l'); if (NATIVAS[pedido] && !trad) M.set('idioma', pedido); await carrega(trad ? 'en' : escolhe(pedido || M.cfg('idioma'))); ligaIdioma(trad || M.cfg('orig') ? '' : I.l); aplica(); $('#bidioma').textContent = trad ? '文A' : I.l.toUpperCase(); $('#bidioma').setAttribute('aria-label', `${trad ? '文A' : I.l.toUpperCase()}, ${t('aj.idioma')}: ${NATIVAS[I.l]}`); $('#data').textContent = new Date().toLocaleDateString(I.loc, { weekday: 'long', day: 'numeric', month: 'long' }); document.title = t('titulo.site'); document.body.classList.toggle('semglobo', SEM); T.on ||= false;
   if (trad) { document.body.classList.add('google'); for (let i = 0; i < 50 && !/translated-/.test(document.documentElement.className); i++) await new Promise(r => setTimeout(r, 100)); if (/translated-rtl/.test(document.documentElement.className)) document.documentElement.dir = 'rtl'; }
   try { await dados; await nomes(); } catch (e) { console.error(e); return fail(t('erro.dados')); }
-  setInterval(relogio, 10000); menu(); linha(); relogio(); if (!trad) comeca();
+  setInterval(relogio, 10000); menu(); linha(); relogio(); if (!trad) comeca(); setTimeout(prepararVoz, 2500);
   let erro = false; if (SEM) G = nulo(); else try { G = await createGlobe({ canvas: $('#globe'), labelsEl: $('#labels'), onHover: passa, onPick: (id, ll) => { if (modo === 'jogo') return Jogo.clicou(id, ll); if (modo === 'natureza' && Planeta.clicou(id, ll)) return; if (id) app.pais(id); else if (modo !== 'home' && modo !== 'natureza') app.home(); }, onProgress: p => $('#orb').style.width = p * 100 + '%', lowPower: innerWidth < 700 || (navigator.deviceMemory || 8) < 4 || !!M.cfg('dados'), calma: calmo(), leve: !!M.cfg('leve'), credito, regua }); }
   catch (e) { console.error(e); erro = true; aviso(t('erro.globo')); G = nulo(); }
   const centros = {}; for (const c of D.geo.list) centros[c.id] = { ll: c.ll, small: !c.area || c.area < 24000 };

@@ -75,7 +75,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - O mapa de ruas vem do servidor do OpenStreetMap: crédito sempre à vista e nunca navegar nele com robô ou teste automático (nos testes, bloqueie `tile.openstreetmap.org`). O satélite é o Sentinel-2 cloudless 2016 da EOX (CC BY 4.0); os anos seguintes não permitem uso comercial.
 - A página Checar nunca dá sentença própria: só diz "falso" quando a manchete de uma agência de checagem diz.
 - Telas: até 999 px é o layout de celular e tablet (`largo()` em `main.js` e as regras do fim de `app.css`); a folha usa `@container folha` para se ajustar à própria largura, e a letra cresce com a tela.
-- A voz é uma só, feminina (F2 do Supertonic, em `scripts/voz.py`). No aparelho, `voz.js` prefere vozes femininas.
+- A voz é uma só no site inteiro, gravada pelo robô na tarefa `gravar` (`VOZ` em `scripts/voz.py`; o que ela lê sai de `resumos.mjs`, em `roteiro.json`). A voz do aparelho não entra nunca: sem gravação, o botão de ouvir some. O modelo não fala chinês.
 - `geo.js`: país cujo nome contém o de outro (República Democrática do Congo, Sudão do Sul, Guiné-Bissau) entra em `COMPOSTOS`.
 - Os jogos não repetem: listas fixas (países, capitais, palavras, gráficos) saem por `gira()` em `nucleo.js`, que só repete um item depois de usar todos.
 - Medidas de coluna em `grid-template-columns` vão em `rem`: a letra cresce com a tela, e coluna em `px` deixa texto colado.

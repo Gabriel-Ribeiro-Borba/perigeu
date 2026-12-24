@@ -75,7 +75,7 @@ jobs:
             data/ia/checa.json
           key: ceu1-${{ github.run_id }}
           restore-keys: ceu1-
-      - name: Recuperar resumos e vozes
+      - name: Recuperar resumos do formato antigo, só até o novo existir
         if: steps.pages.outputs.ligado
         uses: actions/cache/restore@v6
         with:
@@ -83,8 +83,32 @@ jobs:
             data/ia/resumos.json
             data/ia/roteiro.json
             data/ia/voz
-          key: res1-${{ github.run_id }}
+          key: res1-nenhum
           restore-keys: res1-
+      - name: Recuperar resumos
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            data/ia/resumos.json
+            data/ia/roteiro.json
+          key: res2-${{ github.run_id }}
+          restore-keys: res2-
+
+      - name: Recuperar vozes (a)
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: data/ia/voz-a
+          key: voz-a-${{ github.run_id }}
+          restore-keys: voz-a-
+      - name: Recuperar vozes (b)
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: data/ia/voz-b
+          key: voz-b-${{ github.run_id }}
+          restore-keys: voz-b-
 
       - name: Recuperar traduções (a)
         if: steps.pages.outputs.ligado
@@ -188,9 +212,8 @@ jobs:
           path: |
             data/ia/resumos.json
             data/ia/roteiro.json
-            data/ia/voz
-          key: res1-${{ github.run_id }}
-          restore-keys: res1-
+          key: res2-${{ github.run_id }}
+          restore-keys: res2-
       - uses: actions/cache/restore@v6
         with:
           path: data/trad
@@ -211,7 +234,7 @@ jobs:
           path: data/trad
           key: trad-${{ matrix.g }}-${{ github.run_id }}-${{ github.run_attempt }}
 
-  # Escreve resumos e grava vozes. Leva mais que uma rodada, então não é interrompida: a seguinte espera a vez.
+  # Escreve resumos. Leva mais que uma rodada, então não é interrompida: a seguinte espera a vez.
   resumir:
     needs: publicar
     if: needs.publicar.result == 'success' && github.ref == 'refs/heads/main' && github.repository == 'Gabriel-Ribeiro-Borba/perigeu'
@@ -238,15 +261,38 @@ jobs:
           path: data/store.json.gz
           key: acervo2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: acervo2-
-      - name: Recuperar resumos e vozes
+      - name: Recuperar resumos do formato antigo, só até o novo existir
         uses: actions/cache/restore@v6
         with:
           path: |
             data/ia/resumos.json
             data/ia/roteiro.json
             data/ia/voz
-          key: res1-${{ github.run_id }}
+          key: res1-nenhum
           restore-keys: res1-
+      - name: Recuperar resumos
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            data/ia/resumos.json
+            data/ia/roteiro.json
+          key: res2-${{ github.run_id }}
+          restore-keys: res2-
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/trad
+          key: trad-a-${{ github.run_id }}
+          restore-keys: trad-a-
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/trad
+          key: trad-b-${{ github.run_id }}
+          restore-keys: trad-b-
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/trad
+          key: trad-c-${{ github.run_id }}
+          restore-keys: trad-c-
       - name: Recuperar os modelos
         id: modelos
         uses: actions/cache@v6
@@ -269,22 +315,63 @@ jobs:
           npm i --no-save --omit=optional node-llama-cpp@3.22.5 @node-llama-cpp/linux-x64@3.22.5 --silent
           SOBRA=$(( INICIO + 555 - $(date +%s) ))
           if [ -s ~/modelos/$MODELO ] && [ "$SOBRA" -gt 60 ]; then node --max-old-space-size=5000 scripts/resumos.mjs "$SOBRA" ~/modelos/$MODELO; else node --max-old-space-size=5000 scripts/resumos.mjs 1; fi
-      - name: Gravar vozes
-        continue-on-error: true
-        timeout-minutes: 8
-        run: |
-          pip install -q --break-system-packages supertonic soundfile numpy
-          SOBRA=$(( INICIO + 710 - $(date +%s) )); [ "$SOBRA" -lt 270 ] && SOBRA=270
-          python3 scripts/voz.py "$SOBRA"
-      - name: Guardar resumos e vozes
+      - name: Guardar resumos
         if: always()
         uses: actions/cache/save@v6
         with:
           path: |
             data/ia/resumos.json
             data/ia/roteiro.json
-            data/ia/voz
-          key: res1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: res2-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # Grava, com a única voz do site, tudo o que ele lê em voz alta. Duas máquinas dividem os idiomas; usa o roteiro da última vez que os resumos ficaram prontos.
+  gravar:
+    needs: publicar
+    if: needs.publicar.result == 'success' && github.ref == 'refs/heads/main' && github.repository == 'Gabriel-Ribeiro-Borba/perigeu'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { g: a, l: 'pt,en,es' }
+          - { g: b, l: 'fr,de,it,ru,ar,hi,ja' }
+    concurrency:
+      group: gravar-${{ matrix.g }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            data/ia/resumos.json
+            data/ia/roteiro.json
+          key: res2-${{ github.run_id }}
+          restore-keys: res2-
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/ia/voz-${{ matrix.g }}
+          key: voz-${{ matrix.g }}-${{ github.run_id }}
+          restore-keys: voz-${{ matrix.g }}-
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/supertonic3
+            ~/.cache/huggingface
+          key: modelo-voz-1
+      - name: Gravar
+        run: |
+          pip install -q --break-system-packages supertonic soundfile numpy
+          if [ -s data/ia/roteiro.json ]; then python3 scripts/voz.py 540 "${{ matrix.l }}" ${{ matrix.g }}; fi
+      - name: Guardar vozes
+        uses: actions/cache/save@v6
+        with:
+          path: data/ia/voz-${{ matrix.g }}
+          key: voz-${{ matrix.g }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   # Espera 3 minutos e meio e chama a rodada seguinte. Uma sequência nova cancela a anterior.
   proxima:

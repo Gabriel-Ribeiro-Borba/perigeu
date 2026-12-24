@@ -43,7 +43,9 @@ if (existsSync(root + 'data/ia/mercado.json')) cpSync(root + 'data/ia/mercado.js
 // shot: o que aconteceu e o que isso muda, em uma frase cada
 const shot = mundo.stories.flatMap(h => { const g = IA['s:' + h.i]; return g && now - g.at < 2 * 86400 ? [{ id: h.i, at: g.at, pt: g.pt, es: g.es, en: Object.fromEntries(['o', 'i'].map(k => [k, { i: `s${k}${g.at}${h.i}`, t: g.en[k], l: 'en' }])) }] : []; }); writeFileSync(out + 'shot.json', JSON.stringify(shot));
 if (existsSync(root + 'data/ia/ceu.json')) cpSync(root + 'data/ia/ceu.json', out + 'ceu.json');
-if (existsSync(root + 'data/ia/voz')) cpSync(root + 'data/ia/voz', out + 'voz', { recursive: true });
+{ // as gravações das duas máquinas viram uma pasta e um índice só
+  const clipes = {}; rmSync(out + 'voz', { recursive: true, force: true }); mkdirSync(out + 'voz', { recursive: true }); for (const g of ['a', 'b']) { const d = `${root}data/ia/voz-${g}/`; if (!existsSync(d + 'indice.json')) continue; for (const [i, x] of Object.entries(JSON.parse(readFileSync(d + 'indice.json')).clipes)) for (const l in x) if (existsSync(d + x[l])) { cpSync(d + x[l], out + 'voz/' + x[l]); (clipes[i] ||= {})[l] = x[l]; } }
+  writeFileSync(out + 'voz/indice.json', JSON.stringify({ clipes })); }
 // traduções do robô (data/trad, ver scripts/traduz.mjs), separadas nos mesmos pacotes das notícias
 const TRAD = existsSync(root + 'data/trad') ? readdirSync(root + 'data/trad').filter(f => /^[a-z]{2}\.json$/.test(f)).map(f => [f.slice(0, 2), JSON.parse(readFileSync(root + 'data/trad/' + f))]) : []; rmSync(out + 't', { recursive: true, force: true });
 const traduz = (nome, ...obs) => { const v = new Map(), anda = o => { if (Array.isArray(o)) o.forEach(anda); else if (o && typeof o === 'object') { if (o.i && o.l && typeof o.t === 'string') v.set(o.i, o.l); if (o.r?.en) v.set(`ia${o.r.at}${o.r.en.length}`, 'en'); for (const k in o) if (o[k] && typeof o[k] === 'object') anda(o[k]); } }; anda(obs); for (const [l, t] of TRAD) { const p = {}; for (const [i, ol] of v) if (ol !== l && t[i]) p[i] = t[i]; mkdirSync(`${out}t/${l}`, { recursive: true }); writeFileSync(`${out}t/${l}/${nome}.json`, JSON.stringify(p)); } };

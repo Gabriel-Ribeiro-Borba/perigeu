@@ -64,8 +64,12 @@ if (modelo && pedidos.length) {
 }
 for (const k in G) if (now - G[k].at > 3 * 86400 || now - (G[k].uso || G[k].at) > 86400) delete G[k];
 writeFileSync(ARQ, JSON.stringify(G));
-// ---------- roteiro da voz: abertura e as principais histórias do dia ----------
-const frase = (h, l) => { const g = G['h:' + h.i], m = h.l === l ? h.t : h.a.find(a => a.l === l)?.t; return g?.[l] ? `${nome(h.c[0], l)}. ${g[l]}` : m ? `${nome(h.c[0], l)}. ${m.replace(/[.…]*$/, '')}.` : undefined; };
-const ab = { pt: 'Este é o Perigeu, com as principais notícias do mundo.', en: 'This is Perigeu, with the main news from around the world.', es: 'Esto es Perigeu, con las principales noticias del mundo.' }, fecha = { pt: 'Você ouviu o Perigeu. As notícias se renovam a cada quinze minutos.', en: 'That was Perigeu. The news is renewed every fifteen minutes.', es: 'Esto fue Perigeu. Las noticias se renuevan cada quince minutos.' };
-writeFileSync(raiz + 'data/ia/roteiro.json', JSON.stringify({ clipes: [{ id: 'abre', ...ab }, ...hist.slice(0, 22).map(h => ({ id: h.i, ...Object.fromEntries(['pt', 'en', 'es'].map(l => [l, frase(h, l)]).filter(x => x[1])) })), { id: 'fecha', ...fecha }] }));
+// ---------- roteiro da voz: tudo o que o site lê em voz alta, em todos os idiomas em que a voz sabe falar ----------
+const VOZ = ['pt', 'en', 'es', 'fr', 'de', 'it', 'ru', 'ar', 'hi', 'ja'], ler = f => existsSync(raiz + f) ? readFileSync(raiz + f, 'utf8') : '', TXT = Object.fromEntries(VOZ.map(l => [l, Object.fromEntries(ler(`public/i18n/${l}.txt`).split('\n').filter(x => x.includes('=')).map(x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]))])), TRAD = Object.fromEntries(VOZ.map(l => [l, JSON.parse(ler(`data/trad/${l}.json`) || '{}')]));
+const ponto = t => t && t.trim().replace(/[.…]*$/, '') + (/[?!。？！।؟]$/.test(t.trim()) ? '' : '.'), paisDe = (c, l) => /^(pt|en|es)$/.test(l) ? nome(c, l) : new Intl.DisplayNames([l], { type: 'region' }).of(c), titulo = (h, l) => h.l === l ? h.t : h.a.find(a => a.l === l)?.t || TRAD[l][h.i];
+const resumoL = (h, l) => { const g = G['h:' + h.i]; return g && (g[l] || (g.en && TRAD[l][`ia${g.at}${g.en.length}`])); }, frase = (h, l) => { const x = resumoL(h, l) || titulo(h, l); return x && `${paisDe(h.c[0], l)}. ${ponto(x)}`; };
+/** O cartão do Shot: manchete, o que aconteceu e o que isso muda. */
+const cartao = (h, l) => { const g = G['s:' + h.i], t = titulo(h, l), p = k => g && (g[l]?.[k] || TRAD[l][`s${k}${g.at}${h.i}`]), o = p('o'), q = p('i'); return t && o && q ? [ponto(t), ponto(o), ponto(TXT[l]['sh.i']), ponto(q)].join(' ') : undefined; };
+const emTodos = (id, f, ls = VOZ) => ({ id, ...Object.fromEntries(ls.map(l => [l, f(l)]).filter(x => x[1])) }), TRES = VOZ.slice(0, 3);
+writeFileSync(raiz + 'data/ia/roteiro.json', JSON.stringify({ clipes: [emTodos('abre', l => TXT[l]['vz.abre']), emTodos('fecha', l => TXT[l]['vz.fecha']), ...hist.slice(0, 24).flatMap((h, n) => [emTodos(h.i, l => frase(h, l), n < 12 ? VOZ : TRES), emTodos('s:' + h.i, l => cartao(h, l), n < 10 ? VOZ : TRES)]).filter(x => Object.keys(x).length > 1)] }));
 if (modelo) process.exit(0);
