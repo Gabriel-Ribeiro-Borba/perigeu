@@ -8,7 +8,7 @@ from supertonic import TTS
 
 FIM = time.time() + float(sys.argv[1] if len(sys.argv) > 1 else 150)
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'ia'); SAIDA = os.path.join(RAIZ, 'voz'); os.makedirs(SAIDA, exist_ok=True)
-VOZES = ['F5']  # uma só apresentadora: a voz feminina com a maior nota de naturalidade entre as testadas
+VOZES = ['F2']  # uma só apresentadora: a voz feminina mais expressiva entre as testadas, escolhida a pedido do dono
 FALA = {'pt': [(r'\bEUA\b', 'Estados Unidos'), (r'\bONU\b', 'Ônu'), (r'\bUE\b', 'União Europeia'), (r'US\$\s?([\d.,]+)', r'\1 dólares'), (r'R\$\s?([\d.,]+)', r'\1 reais'), (r'\bIA\b', 'inteligência artificial'), (r'\bPIB\b', 'pibe')],
         'en': [(r'US\$\s?([\d.,]+)', r'\1 dollars')], 'es': [(r'\bEE\.?\s?UU\.?', 'Estados Unidos'), (r'US\$\s?([\d.,]+)', r'\1 dólares'), (r'\bIA\b', 'inteligencia artificial')]}
 
