@@ -24,7 +24,7 @@ function sublunar(ms) {
 const EARTH_V = `varying vec2 vUv; varying vec3 vN; varying vec3 vP; void main(){ vUv=uv; vN=normalize(position); vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 const SURFACE = `
 uniform sampler2D uDay,uNight,uRelief; uniform vec3 uSun; uniform vec2 uTexel;
-vec3 surface(vec2 uv, vec3 n, vec3 view, float boost){
+vec3 surface(vec2 uv, vec3 n, vec3 view, float boost, float mar){
   vec3 day=texture2D(uDay,uv).rgb; vec3 rel=texture2D(uRelief,uv).rgb; vec3 night=texture2D(uNight,uv).rgb;
   vec3 e=normalize(cross(vec3(0.,1.,0.),n)+vec3(1e-5,0.,0.)); vec3 no=cross(n,e);
   float hx=texture2D(uRelief,uv+vec2(uTexel.x,0.)).r-texture2D(uRelief,uv-vec2(uTexel.x,0.)).r;
@@ -37,7 +37,7 @@ vec3 surface(vec2 uv, vec3 n, vec3 view, float boost){
   day=mix(day,dot(day,vec3(.3,.59,.11))*vec3(.5,1.12,1.62)+vec3(.0,.008,.014),water*.8*(1.-smoothstep(.22,.5,dot(day,vec3(.3,.59,.11)))));
   vec3 c=day*(max(nd,0.)*1.18+.12)*lit;
   vec3 h=normalize(uSun+view);
-  c+=vec3(1.,.96,.88)*pow(max(dot(bn,h),0.),140.)*water*.42*lit;
+  c+=vec3(1.,.96,.88)*pow(max(dot(bn,h),0.),140.)*water*.42*lit*mar;
   float relief=.75+.5*clamp(dot(bn,normalize(view+e*.6+no*.5)),0.,1.);
   vec3 dark=day*vec3(.25,.3,.4)*(boost)*relief+vec3(1.,.72,.4)*pow(night.r,1.5)*(boost>2.?.14:1.7);
   c+=dark*(1.-lit);
@@ -45,8 +45,11 @@ vec3 surface(vec2 uv, vec3 n, vec3 view, float boost){
   return c; }`;
 
 export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, onProgress, lowPower, calma, leve, credito, regua }) {
-  // nível de economia: 0 completo, 1 e 2 menos pontos na tela, 3 sem nuvens nem auroras. Sobe sozinho se o aparelho engasgar e fica lembrado; a cada visita tenta um nível melhor.
-  let nivel = leve ? 3 : 0; try { if (!leve) nivel = Math.max(0, Math.min(3, +localStorage.getItem('perigeu:nivel') || 0) - 1); } catch {} if (nivel > 1) lowPower = true;
+  // nível de economia: 0 completo; de 1 a 3, menos pontos na tela. Sobe sozinho se o aparelho engasgar e fica lembrado; a cada visita tenta um nível melhor.
+  let nivel = leve ? 3 : 0; try { if (!leve) nivel = Math.max(0, Math.min(3, +localStorage.getItem('perigeu:nivel') || 0) - 1); } catch {} 
+  // sem placa de vídeo, o processador desenha tudo: já começa no nível mais leve, em vez de descobrir travando
+  const semPlaca = (() => { try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'), q = g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(q); } catch { return false; } })();
+  if (semPlaca) nivel = 3; if (nivel > 1) lowPower = true;
   const renderer = new T.WebGLRenderer({ canvas, antialias: nivel < 2, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.setClearColor(0x060708, 1);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(35, 1, .01, 200);
@@ -72,7 +75,7 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
     fragmentShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vP; uniform sampler2D uIds,uLut; uniform vec2 uIdS; uniform float uDim; ${SURFACE}
     vec4 pick(vec2 t){ float k=texture2D(uIds,(t+.5)/uIdS).r; return texture2D(uLut,vec2((k*255.+.5)/256.,.5)); }
     void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vP);
-      vec3 c=surface(vUv,n,v,1.25);
+      vec3 c=surface(vUv,n,v,1.25,1.);
       vec2 t=vUv*uIdS-.5, f=fract(t); t=floor(t);
       vec4 o=mix(mix(pick(t),pick(t+vec2(1,0)),f.x),mix(pick(t+vec2(0,1)),pick(t+vec2(1,1)),f.x),f.y);
       float lum=dot(c,vec3(.3,.59,.11));
@@ -84,6 +87,35 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
 #include <colorspace_fragment>
     }` });
   const earth = new T.Mesh(sphere(1, small ? 96 : 160, small ? 64 : 96), earthMat); scene.add(earth);
+
+  // Terra pronta: a mistura de dia, noite, relevo e luz é pesada e quase não muda, então é pintada uma vez numa textura do tamanho das originais
+  // e refeita, em fatias, conforme o Sol anda. A cada quadro sobra ler essa textura e pôr por cima as cores dos países, o brilho do mar e o ar.
+  const pronta = new T.WebGLRenderTarget(day.image.width, day.image.height, { depthBuffer: false, generateMipmaps: false, minFilter: T.LinearMipmapLinearFilter, wrapS: T.RepeatWrapping, colorSpace: T.SRGBColorSpace, anisotropy: small ? 2 : 4 });
+  const cozinha = new T.Scene(), mira = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), FATIAS = small ? 12 : 32, solP = { value: sun.clone() }; let fatia = 0, assada = false, assadaEm = 0;
+  cozinha.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...shared, uSun: solP }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+    fragmentShader: `varying vec2 vUv; ${SURFACE} void main(){ float lo=(vUv.x*2.-1.)*3.14159265, la=(vUv.y-.5)*3.14159265; vec3 n=vec3(cos(la)*sin(lo),sin(la),cos(la)*cos(lo)); gl_FragColor=vec4(surface(vUv,n,n,1.25,0.),smoothstep(.45,.12,texture2D(uRelief,vUv).g)*smoothstep(-.16,.28,dot(n,uSun))); }` })));
+  /** Pinta a fatia seguinte; na última, a Terra pronta passa a valer. */
+  function assa() {
+    if (!fatia) solP.value.copy(sun); const h = Math.ceil(pronta.height / FATIAS); pronta.scissorTest = true; pronta.scissor.set(0, fatia * h, pronta.width, h); pronta.texture.generateMipmaps = ++fatia === FATIAS;
+    const v = renderer.getScissorTest(); renderer.setRenderTarget(pronta); renderer.render(cozinha, mira); renderer.setRenderTarget(null); renderer.setScissorTest(v);
+    if (fatia === FATIAS) { fatia = 0; assadaEm = performance.now(); if (!assada) { assada = true; earth.material = leveMat; } }
+  }
+  canvas.addEventListener('webglcontextrestored', () => { assada = false; fatia = 0; assadaEm = 0; earth.material = earthMat; });
+  const leveMat = new T.ShaderMaterial({ uniforms: { uSun: shared.uSun, uTerra: { value: pronta.texture }, uIds: { value: ids }, uLut: { value: lutT }, uIdS: { value: idSize }, uDim: earthMat.uniforms.uDim, uTem: { value: false }, uRelief: shared.uRelief, uNuv: { value: 0 }, uShift: { value: 0 } }, vertexShader: EARTH_V,
+    fragmentShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vP; uniform sampler2D uTerra,uIds,uLut; uniform vec2 uIdS; uniform vec3 uSun; uniform float uDim,uNuv,uShift; uniform sampler2D uRelief; uniform bool uTem;
+    float id(vec2 t){ return texture2D(uIds,(t+.5)/uIdS).r; } vec4 cor(float k){ return texture2D(uLut,vec2((k*255.+.5)/256.,.5)); }
+    void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vP); vec4 terra=texture2D(uTerra,vUv); vec3 c=terra.rgb;
+      if(terra.a>.01){ float h=max(dot(n,normalize(uSun+v)),0.); if(h>.95) c+=vec3(1.,.96,.88)*pow(h,140.)*terra.a*.3; }
+      if(uTem){ vec2 t=vUv*uIdS-.5, f=fract(t); t=floor(t); float a=id(t),b=id(t+vec2(1,0)),d=id(t+vec2(0,1)),e=id(t+vec2(1,1)); vec4 o=cor(a);
+        if(a!=b||a!=d||a!=e) o=mix(mix(o,cor(b),f.x),mix(cor(d),cor(e),f.x),f.y);
+        c=mix(c,o.rgb*(.5+dot(c,vec3(.3,.59,.11))*1.5),o.a); }
+      c*=1.-uDim; float d=dot(n,uSun), w=max(dot(n,v),0.);
+      float fr=pow(1.-w,3.2), s=smoothstep(-.35,.5,d);
+      c+=mix(vec3(.03,.06,.14),vec3(.34,.56,.86),s)*fr*(.25+.7*s);
+      if(uNuv>.02){ float l=smoothstep(-.2,.35,d); vec3 q=mix(mix(vec3(.1,.14,.26),vec3(1.),l),vec3(1.,.55,.3),.4*exp(-pow((d-.02)*8.,2.))); c=mix(c,q,smoothstep(.28,1.,texture2D(uRelief,vUv+vec2(uShift,0.)).b)*uNuv*smoothstep(0.,.3,w)*(.22+.6*l)); }
+      gl_FragColor=vec4(c,1.);
+#include <colorspace_fragment>
+    }` });
 
   // nuvens
   const cloudMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...shared, uShift: { value: 0 }, uOp: { value: .9 } }, vertexShader: EARTH_V,
@@ -98,12 +130,12 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   // atmosfera: brilho calculado pela altura do raio de visão sobre o horizonte
   const air = new T.Mesh(new T.SphereGeometry(1.35, 64, 48), new T.ShaderMaterial({ side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uSun: { value: sun } },
     vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec3 vP; uniform vec3 uSun; void main(){ vec3 d=normalize(vP-cameraPosition); vec3 c=cameraPosition-d*dot(cameraPosition,d); float r=length(c), h=max(r-1.,0.); vec3 n=c/r; float s=dot(n,uSun);
+    fragmentShader: `varying vec3 vP; uniform vec3 uSun; void main(){ vec3 d=normalize(vP-cameraPosition); vec3 c=cameraPosition-d*dot(cameraPosition,d); float r=length(c), h=max(r-1.,0.); if(h>.35) discard; vec3 n=c/r; float s=dot(n,uSun);
       float g=exp(-h*52.)*.7+exp(-h*14.)*.15; float day=smoothstep(-.3,.45,s); vec3 col=mix(vec3(.05,.08,.18),vec3(.42,.66,.95),day); col=mix(col,vec3(1.,.46,.2),.55*exp(-pow((s+.02)*5.,2.))*exp(-h*30.));
       gl_FragColor=vec4(col*g*(.28+.9*day)*smoothstep(.35,.18,h),1.); }` })); scene.add(air);
 
   // fronteiras
-  const seg = (list, r) => { const p = [], a = new T.Vector3(), b = new T.Vector3(); for (const l of list) { const c = decode(l); for (let i = 1; i < c.length; i++) { vec(...c[i - 1], r, a); vec(...c[i], r, b); p.push(a.x, a.y, a.z, b.x, b.y, b.z); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); return g; };
+  const seg = (list, r) => { const p = [], a = new T.Vector3(), b = new T.Vector3(); for (const l of list) { let c = decode(l); if (nivel > 2) { let u = c[0]; c = c.filter((q, i) => !i || i === c.length - 1 || Math.abs(q[0] - u[0]) + Math.abs(q[1] - u[1]) > .3 ? (u = q, 1) : 0); } for (let i = 1; i < c.length; i++) { vec(...c[i - 1], r, a); vec(...c[i], r, b); p.push(a.x, a.y, a.z, b.x, b.y, b.z); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); return g; };
   const coastM = new T.LineBasicMaterial({ color: 0xf0ead9, transparent: true, opacity: .34, depthWrite: false }), borderM = new T.LineBasicMaterial({ color: 0xf4efe2, transparent: true, opacity: .42, depthWrite: false });
   const coast = new T.LineSegments(seg(lines.coast, 1.0012), coastM), border = new T.LineSegments(seg(lines.border, 1.0012), borderM); coast.renderOrder = border.renderOrder = 1; scene.add(coast, border);
 
@@ -122,7 +154,7 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uPx: { value: 1 } }, vertexShader: `attribute float size; attribute vec3 color; varying vec3 vC; uniform float uPx; void main(){ vC=color; gl_PointSize=size*uPx; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vC*pow(max(1.-d,0.),1.6)*1.5,1.); }` });
     const pts = new T.Points(g, m); pts.frustumCulled = false; sky.add(pts); sky.userData.px = m.uniforms.uPx;
     // Via Láctea pintada uma única vez numa textura
-    const rt = new T.WebGLRenderTarget(small ? 1024 : 2048, small ? 512 : 1024, renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') ? { type: T.HalfFloatType } : {}), bs = new T.Scene(), bc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const rt = new T.WebGLRenderTarget(small ? 1024 : 2048, small ? 512 : 1024, { depthBuffer: false, colorSpace: T.SRGBColorSpace }), bs = new T.Scene(), bc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     bs.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { gp: { value: gp }, gc: { value: gc }, gy: { value: gy } }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
       fragmentShader: `varying vec2 vUv; uniform vec3 gp,gc,gy; float h(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); } float n(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
       float fb(vec3 p){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
@@ -130,7 +162,7 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
         float w=fb(d*3.+2.), w2=fb(d*8.+w*2.5); float core=exp(-b*b*(26.-14.*smoothstep(.2,1.,c)))*(.32+.85*smoothstep(-.6,1.,c)); float dust=smoothstep(.42,.72,fb(d*6.+9.)+.32*exp(-b*b*240.)-.02);
         vec3 col=mix(vec3(.2,.22,.27),vec3(.55,.49,.42),smoothstep(-.1,1.,c))*core*(.35+1.1*w2)*(1.-.86*dust); gl_FragColor=vec4(col*.05,1.); }` })));
     renderer.setRenderTarget(rt); renderer.render(bs, bc); renderer.setRenderTarget(null);
-    const mw = new T.Mesh(sphere(90, 48, 32), new T.MeshBasicMaterial({ map: rt.texture, side: T.BackSide, depthWrite: false, toneMapped: false, dithering: true })); mw.renderOrder = -2; sky.add(mw); }
+    const mw = new T.Mesh(sphere(90, 48, 32), new T.MeshBasicMaterial({ map: rt.texture, side: T.BackSide, depthWrite: false, toneMapped: false, dithering: true })); mw.renderOrder = 1; /* depois da Terra: o que ela cobre não é pintado */ sky.add(mw); }
 
   const near = { value: 1 };
   // auroras: cortinas de luz em volta dos polos magnéticos, só no lado da noite
@@ -207,7 +239,7 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
     const cap = new T.Mesh(cg, new T.ShaderMaterial({ transparent: true, uniforms: U, vertexShader: `varying vec2 vM; varying vec3 vP; uniform float uLift; void main(){ vM=uv; vP=position*(1.+uLift); gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.); }`,
       fragmentShader: `varying vec2 vM; varying vec3 vP; uniform sampler2D uMask; uniform vec4 uBox; uniform vec3 uTint; ${SURFACE}
       void main(){ vec4 m=texture2D(uMask,vM); float a=max(smoothstep(.35,.65,m.r),smoothstep(.3,.7,m.g)); if(a<.02) discard; vec2 ll=uBox.xy+vM*uBox.zw; vec2 uv=vec2((ll.x+180.)/360.,(ll.y+90.)/180.); vec3 n=normalize(vP);
-        vec3 c=surface(uv,n,normalize(cameraPosition-vP),2.6); c=mix(vec3(dot(c,vec3(.33))),c,1.12)*1.3+.01; c=mix(c,uTint*(.3+dot(c,vec3(.33))*1.5),.1); c=mix(c,mix(uTint,vec3(1.),.72),smoothstep(.3,.8,m.g)); gl_FragColor=vec4(c,a);
+        vec3 c=surface(uv,n,normalize(cameraPosition-vP),2.6,1.); c=mix(vec3(dot(c,vec3(.33))),c,1.12)*1.3+.01; c=mix(c,uTint*(.3+dot(c,vec3(.33))*1.5),.1); c=mix(c,mix(uTint,vec3(1.),.72),smoothstep(.3,.8,m.g)); gl_FragColor=vec4(c,a);
 #include <colorspace_fragment>
       }` })); cap.renderOrder = 2; g.add(cap);
     g.userData = { U, mask, size: Math.max(w * kx, h), c: [mx, my], h: .012 + Math.min(.05, Math.max(w * kx, h) * .0016), t: 0, dir: 1 }; return g;
@@ -283,6 +315,14 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
     const lim = W - api.margem; for (const p of pins) { tmp.copy(cam.position).sub(p.v).normalize(); const front = tmp.dot(p.v) > .12, w = p.w, h = p.h; let ok = front, x, y; if (front) { tmp.copy(p.v).project(cam); x = (tmp.x + 1) / 2 * W; y = (1 - tmp.y) / 2 * HH; ok = x > api.margemE && x < lim && y > api.topo && y < HH; } if (ok !== p.on) { p.on = ok; p.el.classList.toggle('on', ok); } if (!ok) continue; const px = x + 16 + w > lim - 6 ? x - w - 12 : x + 16; p.el.style.transform = `translate(${Math.max(api.margemE + 8, px).toFixed(1)}px,${(y - h - 14 < api.topo + 4 ? y + 14 : y - h - 14).toFixed(1)}px)`; }
   }
 
+  // peças de jogo desenhadas junto com o globo, numa chamada só: 0 é sinal (anel), 1 é lixo espacial (pedra girando). Como elementos da página, cada uma custava uma camada a mais por quadro.
+  let lista = null; const PM = 96, pecaG = new T.BufferGeometry(), pecaP = new T.BufferAttribute(new Float32Array(PM * 3), 3), pecaT = new T.BufferAttribute(new Float32Array(PM * 2), 2); pecaG.setAttribute('position', pecaP); pecaG.setAttribute('tipo', pecaT);
+  const pecaU = { uPx: { value: 1 }, uT: { value: 0 } }, pecaM = new T.Points(pecaG, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pecaU, vertexShader: `attribute vec2 tipo; varying vec2 vQ; varying float vA; uniform float uPx,uT; void main(){ vQ=vec2(tipo.x,tipo.x>.5?uT*2.1+tipo.y:0.); vec3 n=normalize(position); vA=smoothstep(.06,.2,dot(n,normalize(cameraPosition-position))); gl_PointSize=(tipo.x>.5?34.:22.)*uPx; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec2 vQ; varying float vA; void main(){ vec2 p=(gl_PointCoord-.5)*2.; float w=fwidth(p.x)*1.2, a; vec3 c; if(vQ.x<.5){ float r=length(p); a=1.-smoothstep(.86-w,.86,r); c=mix(vec3(.024,.027,.031),vec3(1.),smoothstep(.55-w,.55,r)); c=mix(vec3(.498,.89,.776),c,smoothstep(.34-w,.34,r)); if(r>.34&&r<.55) a*=.55; }
+      else { float s=sin(vQ.y),k=cos(vQ.y); p=mat2(k,-s,s,k)*p; float g=atan(p.y,p.x), m=6.2831853/6., q=length(p)*cos(mod(g+.18*sin(g*2.),m)-m*.5)/.8; a=1.-smoothstep(.92-w,.92,q); c=mix(vec3(.784,.271,.235),vec3(.165,.047,.04),smoothstep(.76-w,.76,q)); c*=1.-.16*step(0.,p.x+p.y*.6); } a*=vA; if(a<.01) discard; gl_FragColor=vec4(c,a); }` })); pecaM.frustumCulled = false; pecaM.renderOrder = 7; pecaM.visible = false; scene.add(pecaM);
+  function pecas(l) { lista = l; pecaM.visible = !!l; }
+  function drawPecas(now) { if (!lista) return; let n = 0; for (const p of lista) { if (p.fora || n >= PM) continue; vec(p.ll[0], p.ll[1], 1.01, tmp); pecaP.setXYZ(n, tmp.x, tmp.y, tmp.z); pecaT.setXY(n, p.tipo, p.ll[2] || 0); n++; } pecaG.setDrawRange(0, n); pecaP.needsUpdate = pecaT.needsUpdate = true; pecaU.uPx.value = dpr; pecaU.uT.value = still ? 0 : now / 1000 % 1000; }
+
   // cores por país (mapa de calor, blocos, destaque ao passar o mouse)
   const want = new Float32Array(1024), have = new Float32Array(1024); let idIndex = {};
   function setIds(list) { idIndex = {}; list.forEach((id, i) => { if (id) (idIndex[id] ||= []).push(i + 1); }); }
@@ -292,16 +332,16 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   let last = performance.now(), acc = 0, frames = 0, dpr = 1, lentas = 0, boas = 0, ultimo = 0, dimT = 0, cloudT = .9, needleT = 1, paused = false;
   const mexendo = () => aCada || ptr.size || fly || Math.abs(vel.x) + Math.abs(vel.y) > .002 * Math.min(1, view.d - 1) || solo.mexe || idle < .35 || (lifted && lifted.userData.t < 1) || dying.length || Math.abs(oxT - view.ox) + Math.abs(oyT - view.oy) > .002 || pintando;
   let aCada = null, vista = null; // aCada: jogo ligado ao desenho do globo; vista: parte da tela que a folha deixa à mostra
-  let pintando = true; const economiza = () => { if (nivel >= 3 || leve) return; nivel++; lentas = 0; try { localStorage.setItem('perigeu:nivel', nivel); } catch {} resize(); };
-  function resize() { W = canvas.clientWidth || innerWidth; HH = canvas.clientHeight || innerHeight; { const teto = [2.4e6, 1.6e6, 1.05e6, 7e5][nivel] * (aCada ? .8 : 1); dpr = Math.max(.5, Math.min([2, 1.25, .85, .65][nivel], devicePixelRatio || 1, small ? 1.5 : 2, Math.sqrt(teto / (W * HH)))); clouds.visible = nivel < 3; } renderer.setPixelRatio(dpr); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = W < HH ? 35 * Math.min(1.55, HH / W * .78) : 35; cam.updateProjectionMatrix(); sky.userData.px.value = dpr; recorta(); }
+  let pintando = true; const economiza = (n = 1) => { if (nivel >= 3 || leve) return; nivel = Math.min(3, nivel + n); lentas = -8; try { localStorage.setItem('perigeu:nivel', nivel); } catch {} resize(); };
+  function resize() { W = canvas.clientWidth || innerWidth; HH = canvas.clientHeight || innerHeight; { const teto = [2.4e6, 1.6e6, 1.05e6, 7e5][nivel] * (aCada ? .8 : 1); dpr = Math.max(.5, Math.min([2, 1.25, .85, .65][nivel], devicePixelRatio || 1, small ? 1.5 : 2, Math.sqrt(teto / (W * HH)))); } renderer.setPixelRatio(dpr); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = W < HH ? 35 * Math.min(1.55, HH / W * .78) : 35; cam.updateProjectionMatrix(); sky.userData.px.value = dpr; recorta(); }
   /** Só pinta o pedaço do globo que aparece: atrás da folha de leitura não há o que desenhar. */
   function recorta() { const v = vista; renderer.setScissorTest(!!v); if (v) renderer.setScissor(Math.floor(v[0] * W), Math.floor((1 - v[1] - v[3]) * HH), Math.ceil(v[2] * W), Math.ceil(v[3] * HH)); }
   new ResizeObserver(resize).observe(canvas); resize();
   function frame(now) {
     requestAnimationFrame(frame); if (paused) return;
     // parado, desenha poucas vezes por segundo; girando devagar, 30; quando a pessoa mexe, tudo o que o aparelho der
-    const ativo = mexendo(), passo = ativo ? 0 : nivel > 2 ? 250 : spin || pulses.some(p => p.t < 1) ? (nivel > 1 ? 45 : 30) : 125; if (now - ultimo < passo) return; const intervalo = now - ultimo; ultimo = now;
-    if (intervalo < 700) { if (intervalo > (aCada ? 25 : passo + 36)) { boas = 0; if (++lentas > 30) economiza(); } else if (++boas > 90) boas = lentas = 0; }
+    const ativo = mexendo(), passo = ativo ? 0 : nivel > 2 ? (spin || pulses.some(p => p.t < 1) ? 80 : 250) : spin || pulses.some(p => p.t < 1) ? (nivel > 1 ? 45 : 30) : 125; if (now - ultimo < passo) return; const intervalo = now - ultimo; ultimo = now;
+    if (intervalo < 700) { if (intervalo > (aCada ? 25 : passo + 36)) { boas = 0; lentas += intervalo > 90 ? 4 : intervalo > 50 ? 2 : 1; if (lentas > 30) economiza(intervalo > 90 ? 2 : 1); } else if (++boas > 90) boas = lentas = 0; }
     const real = Math.max(0, Math.min(.3, (now - last) / 1000)), dt = Math.min(.05, real); last = now; acc += dt; frames++; aCada?.(now);
     if (acc > 2.5) { acc = frames = 0; heavens(); }
     if (fly) { fly.t = Math.min(1, fly.t + real * 1000 / fly.ms); const k = ease(fly.t), { from: a, to: b } = fly; view.lon = a.lon + (b.lon - a.lon) * k; view.lat = a.lat + (b.lat - a.lat) * k; view.tilt = a.tilt + (b.tilt - a.tilt) * k; view.d = 1 + Math.exp(Math.log(a.d - 1) + (Math.log(b.d - 1) - Math.log(a.d - 1)) * k) + Math.sin(Math.PI * k) * fly.hop; if (fly.t >= 1) fly = null; }
@@ -309,12 +349,12 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
     const s = 1 - Math.exp(-real * 6); view.ox += (oxT - view.ox) * s; view.oy += (oyT - view.oy) * s; earthMat.uniforms.uDim.value += (dimT - earthMat.uniforms.uDim.value) * s; cloudMat.uniforms.uOp.value += (cloudT * (1 - solo.perto) * Math.min(1, Math.max(.12, (view.d - 1.25) * .9)) - cloudMat.uniforms.uOp.value) * s; needles.material.uniforms.uOp.value += (needleT * (1 - solo.perto) - needles.material.uniforms.uOp.value) * s;
     let ch = false; for (let i = 0; i < 1024; i++) { const d = want[i] - have[i]; if (Math.abs(d) > .4) { have[i] += d * s; ch = true; } } pintando = ch; if (hov !== hoverId) ch = true; hov = hoverId;
     if (ch || pintou) { pintou = ch;
-    for (let i = 0; i < 1024; i++) lut[i] = have[i]; if (hov && hov !== api.selected) for (const k of idIndex[hov] || []) { const a = lut[k * 4 + 3], q = k * 4; if (a < 60) { lut[q] = 190; lut[q + 1] = 215; lut[q + 2] = 255; lut[q + 3] = 95; } else { lut[q + 3] = Math.min(255, a + 45); } } lutT.needsUpdate = true; }
+    for (let i = 0; i < 1024; i++) lut[i] = have[i]; if (hov && hov !== api.selected) for (const k of idIndex[hov] || []) { const a = lut[k * 4 + 3], q = k * 4; if (a < 60) { lut[q] = 190; lut[q + 1] = 215; lut[q + 2] = 255; lut[q + 3] = 95; } else { lut[q + 3] = Math.min(255, a + 45); } } lutT.needsUpdate = true; let tem = false; for (let i = 3; i < 1024 && !tem; i += 4) tem = lut[i] > 0; leveMat.uniforms.uTem.value = tem; }
     if (lifted && lifted.userData.t < 1) { const u = lifted.userData; u.t = Math.min(1, u.t + real / (still ? .01 : 1.1)); const k = 1 - (1 - u.t) ** 3; u.U.uLift.value = .0016 + u.h * k; }
     for (let i = dying.length; i--;) { const g = dying[i], u = g.userData; u.t -= real * 2.6; u.U.uLift.value = .0016 + u.h * Math.max(0, u.t) ** 2; if (u.t <= 0) { scene.remove(g); g.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); u.mask.dispose(); dying.splice(i, 1); } }
     near.value = Math.max(.14, Math.min(1, (view.d - 1) / 2.1)); arcTime.value = needles.material.uniforms.uTime.value = now / 1000; cloudMat.uniforms.uShift.value = still ? 0 : -now / 1000 * .00016; const z = Math.min(1, 1.6 / view.d); coastM.opacity = (.2 + z * .3) * (1 - solo.perto); borderM.opacity = (.2 + z * .42) * (1 - solo.perto); if (lifted) lifted.visible = solo.perto < .7;
-    auroraU.uT.value = still ? 0 : now / 1000; meteors(real); drawPulses(real); place(); cam.updateMatrixWorld(); solo.quadro(view, W, HH, real); arcs.visible = solo.perto < .5; regua?.(view.d < 2.6 ? solo.mpx : 0); renderer.render(scene, cam); if (pins.size) drawPins(); if (frames % 2 === 0 || !ativo || real > .04) drawLabels();
+    auroraU.uT.value = still ? 0 : now / 1000; meteors(real); drawPulses(real); drawPecas(now); place(); cam.updateMatrixWorld(); solo.quadro(view, W, HH, real); arcs.visible = solo.perto < .5; regua?.(view.d < 2.6 ? solo.mpx : 0); if (!assada || fatia || (!aCada && now - assadaEm > 18e4)) assa(); { const n = cloudMat.uniforms.uOp.value, junto = nivel > 0 && assada; clouds.visible = !junto && n > .02; /* em aparelho mais fraco, as nuvens entram na própria pintura da Terra */ leveMat.uniforms.uNuv.value = junto ? n : 0; leveMat.uniforms.uShift.value = cloudMat.uniforms.uShift.value; } renderer.render(scene, cam); if (pins.size) drawPins(); if (frames % 2 === 0 || !ativo || real > .04) drawLabels();
   }
-  const api = { margem: 0, margemE: 0, piso: 1, topo: 60, view, selected: null, dentro, fronteira, pulse, pin, showLabels: v => { labelsEl.hidden = !v; }, hoverPaint: id => { hoverId = id; }, setIds, paint, setPoints, setArcs, setLabels, flyTo, zoom, select, setCenters: (c, a) => { centers = c; alias = a; }, offset: (x, y) => { oxT = x; oyT = y; }, spin: v => { spin = v && !still; idle = 0; }, mood: ({ dim = 0, clouds = .9, needles: n = 1 }) => { dimT = dim; cloudT = clouds; needleT = n; }, get nivel() { return nivel; }, vista: v => { if (String(v) === String(vista)) return; vista = v; recorta(); idle = 0; }, jogo: f => { aCada = f || null; pins.forEach(p => { p.m = 0; }); resize(); }, pause: v => { if (paused === v) return; paused = v; last = performance.now(); }, liftInfo: () => lifted?.userData, extent: id => { const p = S[id]?.polys; if (!p) return 2; const m = p.reduce((a, b) => a.area > b.area ? a : b); return Math.max((m.x1 - m.x0) * Math.cos((m.y0 + m.y1) / 2 * RAD), m.y1 - m.y0); }, still };
+  const api = { margem: 0, margemE: 0, piso: 1, topo: 60, view, selected: null, dentro, fronteira, pulse, pin, pecas, showLabels: v => { labelsEl.hidden = !v; }, hoverPaint: id => { hoverId = id; }, setIds, paint, setPoints, setArcs, setLabels, flyTo, zoom, select, setCenters: (c, a) => { centers = c; alias = a; }, offset: (x, y) => { oxT = x; oyT = y; }, spin: v => { spin = v && !still; idle = 0; }, mood: ({ dim = 0, clouds = .9, needles: n = 1 }) => { dimT = dim; cloudT = clouds; needleT = n; }, get nivel() { return nivel; }, vista: v => { if (String(v) === String(vista)) return; vista = v; recorta(); idle = 0; }, jogo: f => { aCada = f || null; pins.forEach(p => { p.m = 0; }); resize(); }, pause: v => { if (paused === v) return; paused = v; last = performance.now(); }, liftInfo: () => lifted?.userData, extent: id => { const p = S[id]?.polys; if (!p) return 2; const m = p.reduce((a, b) => a.area > b.area ? a : b); return Math.max((m.x1 - m.x0) * Math.cos((m.y0 + m.y1) / 2 * RAD), m.y1 - m.y0); }, still };
   view.d = still ? 3.35 : 9; onReady?.(api); requestAnimationFrame(frame); return api;
 }
