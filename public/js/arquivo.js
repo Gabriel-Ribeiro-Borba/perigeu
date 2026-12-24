@@ -3,7 +3,7 @@ import { D, extra, pacote, traducoes } from './data.js';
 import { I, t } from './i18n.js';
 import { TAGS } from './topics.js';
 import { W } from './live.js';
-import { C, fold, tag } from './util.js';
+import { legivel, C, fold, tag } from './util.js';
 let nomes = null; const aprende = () => { if (nomes) return; nomes = new Map(); for (const c of D.geo.list) for (const x of [c.n, c.pt, c.en, c.es]) if (x) nomes.set(fold(x), c.id); for (const [k, v] of [['eua', 'US'], ['usa', 'US'], ['estados unidos', 'US'], ['uk', 'GB'], ['inglaterra', 'GB'], ['england', 'GB'], ['holanda', 'NL'], ['coreia', 'KR']]) nomes.set(k, v); };
 /** Entende o pedido: "frase exata", nomes de países (em qualquer idioma) e assuntos conhecidos. */
 export function entende(q) {
@@ -33,8 +33,8 @@ export function corrige(q) {
   return mudou ? o : '';
 }
 /** Percorre os dias; chama passo(achadas, diasLidos, totalDias) e devolve tudo. Pare devolvendo false em passo. */
-export async function procura(q, { dias = 60, passo } = {}) {
-  const p = typeof q === 'string' ? entende(q) : q; if (!p.vazio && !p.todos && !p.alts && !p.paises.length) p.alts = await outrosIdiomas(typeof q === 'string' ? q : p.orig || [...p.frases, ...p.palavras].join(' ')); const base = p.todos ? () => true : teste(p), ok = p.filtro ? r => p.filtro(r) && base(r) : base, achou = [], visto = new Set(); if (p.vazio && !p.todos) return { p, l: [] }; const junta = r => { if (visto.has(r[7])) return; visto.add(r[7]); achou.push(vira(r)); };
+export async function procura(q, { dias = 60, passo, todos } = {}) {
+  const p = typeof q === 'string' ? entende(q) : q; if (!p.vazio && !p.todos && !p.alts && !p.paises.length) p.alts = await outrosIdiomas(typeof q === 'string' ? q : p.orig || [...p.frases, ...p.palavras].join(' ')); const base = p.todos ? () => true : teste(p), ok = p.filtro ? r => p.filtro(r) && base(r) : base, achou = [], visto = new Set(); if (p.vazio && !p.todos) return { p, l: [] }; p.fora = 0; const junta = r => { if (visto.has(r[7])) return; visto.add(r[7]); const x = vira(r); if (todos || legivel(x)) achou.push(x); else p.fora++; };
   for (const a of W.list) { const r = [a.t, a.s, a.l, a.c.join(''), a.k, a.g[0], a.d, a.u, 1, a.i]; if (ok(r)) junta(r); }
   const idx = (await extra('arquivo')).slice(0, dias + 1); for (let i = 0; i < idx.length; i += 4) { const lote = await Promise.all(idx.slice(i, i + 4).map(async ([k], j) => (await Promise.all([pacote('b', k).catch(() => []), i + j < 8 ? traducoes('b' + k) : null]))[0])); for (const l of lote) { aprendeV(l); for (const r of l) if (ok(r)) junta(r); } if (passo && passo(achou, Math.min(idx.length, i + 4), idx.length) === false) return { p, l: achou, parou: true }; }
   return { p, l: achou };

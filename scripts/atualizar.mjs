@@ -1,6 +1,8 @@
 // Uma rodada de atualização, usada pelo robô do GitHub (.github/workflows/publicar.yml).
 // Completa os arquivos do GDELT que faltam, lê os feeds e renova uma parte dos países no Google Notícias.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { pullHoje } from '../server/hoje.mjs';
+import { pullAcervo } from '../server/checa.mjs';
 import { pullCeu } from '../server/ceu.mjs';
 import { Store } from '../server/store.mjs';
 import { backfill } from '../server/ingest.mjs';
@@ -9,6 +11,8 @@ import { COUNTRIES, countriesIn } from '../server/geo.mjs';
 import { toItem } from '../public/js/core/wire.js';
 
 const s = new Store(new URL('../data/store.json.gz', import.meta.url).pathname), t0 = Date.now(), antes = s.items.size;
+// países que já foram confundidos com o vizinho de nome parecido (corrigido em geo.js): relê as manchetes guardadas
+for (const a of s.items.values()) if (a.c.some(c => ['CG', 'SD', 'GN', 'CD'].includes(c))) { const c = countriesIn(a.t, a.l); if (c.length) a.c = c; }
 const tenta = async (nome, f) => { try { console.log(nome + ':', await f()); } catch (e) { console.log(`::warning::${nome} falhou: ${e.message}`); } };
 await tenta('Arquivos do GDELT', () => backfill(s, { full: 12, hourly: 72, perDay: 4, concurrency: 4, max: 110 }));
 await tenta('Notícias novas dos feeds', async () => (await pullFeeds(s)).length);
@@ -43,6 +47,9 @@ await tenta('Câmbio', async () => {
 // Planeta: alertas de desastres, tsunamis, vulcões, gás carbônico, asteroides e lançamentos
 await tenta('Mercados', async () => { const { pullMercado } = await import('../server/mercado.mjs'), f = new URL('../data/ia/mercado.json', import.meta.url); mkdirSync(new URL('../data/ia/', import.meta.url), { recursive: true }); const o = await pullMercado(existsSync(f) ? JSON.parse(readFileSync(f)) : {}); writeFileSync(f, JSON.stringify(o)); return `${Object.keys(o.s).length} séries ${o.erros.join(' ')}`; });
 await tenta('Planeta', async () => { const f = new URL('../data/ia/ceu.json', import.meta.url); mkdirSync(new URL('../data/ia/', import.meta.url), { recursive: true }); const o = await pullCeu(existsSync(f) ? JSON.parse(readFileSync(f)) : {}); writeFileSync(f, JSON.stringify(o)); return `${o.alertas?.length} alertas${o.erros.length ? '; falhas: ' + o.erros.join(', ') : ''}`; });
+const ia = f => new URL('../data/ia/' + f, import.meta.url).pathname, leIA = f => existsSync(ia(f)) ? JSON.parse(readFileSync(ia(f))) : undefined;
+await tenta('Trends do dia', async () => { const o = await pullHoje(leIA('hoje.json')); writeFileSync(ia('hoje.json'), JSON.stringify(o)); return `${Object.keys(o.m).length} países com música, ${Object.keys(o.w).length} idiomas${o.erros.length ? '; sem: ' + o.erros.join(', ') : ''}`; });
+await tenta('Acervo de checagens', async () => { const base = JSON.parse(readFileSync(new URL('../content/checagens.json', import.meta.url))), { l, novas } = await pullAcervo([...(leIA('checa.json') || []), ...base]); writeFileSync(ia('checa.json'), JSON.stringify(l)); return `${l.length} guardadas, ${novas} novas`; });
 // Checagem de fatos: vai direto para o site, não entra no acervo
 await tenta('Checagens', async () => { const l = await pullChecagem(); writeFileSync(new URL('../public/data/checagem.json', import.meta.url), JSON.stringify(l)); return l.length; });
 if (!s.items.size) { console.error('Nenhuma notícia no acervo; nada para publicar.'); process.exit(1); }

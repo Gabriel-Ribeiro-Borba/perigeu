@@ -26,7 +26,7 @@ Um atlas vivo de notícias. Você gira o planeta, clica em um país e lê o que 
 
 ## Como o site se atualiza
 
-**Na hora:** o navegador de cada visitante ouve o canal público do Bluesky (Jetstream) só com 259 jornais verificados, como Reuters, AP, New York Times, O Globo, El País e Le Monde. A notícia aparece no segundo em que o jornal posta. A lista está em `scripts/fontes-ao-vivo.mjs`; o filtro, em `public/js/core/wire.js`. Se um dos quatro servidores do canal ficar mudo, a página passa sozinha para o seguinte.
+**Na hora:** o navegador de cada visitante ouve o canal público do Bluesky (Jetstream) só com 311 jornais verificados, como Reuters, AP, New York Times, O Globo, El País e Le Monde. A notícia aparece no segundo em que o jornal posta. A lista está em `scripts/fontes-ao-vivo.mjs`; o filtro, em `public/js/core/wire.js`. Se um dos quatro servidores do canal ficar mudo, a página passa sozinha para o seguinte.
 
 **A cada 8 ou 9 minutos:** o robô em `.github/workflows/publicar.yml` busca notícias, monta os arquivos e publica no GitHub Pages. Ao terminar, outras máquinas escrevem resumos, gravam vozes e traduzem, e uma delas chama a rodada seguinte, porque o agendamento do GitHub falha com frequência. Quem está com o site aberto recebe a edição nova sem recarregar.
 

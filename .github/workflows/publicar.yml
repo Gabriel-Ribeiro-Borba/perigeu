@@ -71,6 +71,8 @@ jobs:
             data/ia/ceu.json
             data/ia/mercado.json
             data/ia/jogos.json
+            data/ia/hoje.json
+            data/ia/checa.json
           key: ceu1-${{ github.run_id }}
           restore-keys: ceu1-
       - name: Recuperar resumos e vozes
@@ -129,6 +131,8 @@ jobs:
             data/ia/ceu.json
             data/ia/mercado.json
             data/ia/jogos.json
+            data/ia/hoje.json
+            data/ia/checa.json
           key: ceu1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/configure-pages@v6
@@ -267,10 +271,10 @@ jobs:
           if [ -s ~/modelos/$MODELO ] && [ "$SOBRA" -gt 60 ]; then node --max-old-space-size=5000 scripts/resumos.mjs "$SOBRA" ~/modelos/$MODELO; else node --max-old-space-size=5000 scripts/resumos.mjs 1; fi
       - name: Gravar vozes
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: |
           pip install -q --break-system-packages supertonic soundfile numpy
-          SOBRA=$(( INICIO + 710 - $(date +%s) )); [ "$SOBRA" -lt 45 ] && SOBRA=45
+          SOBRA=$(( INICIO + 710 - $(date +%s) )); [ "$SOBRA" -lt 270 ] && SOBRA=270
           python3 scripts/voz.py "$SOBRA"
       - name: Guardar resumos e vozes
         if: always()

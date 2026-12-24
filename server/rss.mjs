@@ -6,6 +6,65 @@ import { TAGS } from './themes.mjs';
 
 // idioma | site | endereço | país de quem publica (usado quando a manchete não cita nenhum)
 export const FEEDS = `
+pt|cartacapital.com.br|https://www.cartacapital.com.br/feed/|BR
+pt|gazetadopovo.com.br|https://www.gazetadopovo.com.br/feed/rss/mundo.xml|
+pt|jovempan.com.br|https://jovempan.com.br/feed|BR
+pt|exame.com|https://exame.com/feed/|BR
+pt|olhardigital.com.br|https://olhardigital.com.br/feed/|BR
+pt|operamundi.uol.com.br|https://operamundi.uol.com.br/feed/|
+pt|sicnoticias.pt|https://sicnoticias.pt/rss|PT
+pt|eco.sapo.pt|https://eco.sapo.pt/feed/|PT
+en|cbsnews.com|https://www.cbsnews.com/latest/rss/world|US
+en|abcnews.go.com|https://abcnews.go.com/abcnews/internationalheadlines|US
+en|foxnews.com|https://moxie.foxnews.com/google-publisher/world.xml|US
+en|news.sky.com|https://feeds.skynews.com/feeds/rss/world.xml|GB
+en|independent.co.uk|https://www.independent.co.uk/news/world/rss|GB
+en|theguardian.com|https://www.theguardian.com/world/rss|
+en|ndtv.com|https://feeds.feedburner.com/ndtvnews-world-news|IN
+en|smh.com.au|https://www.smh.com.au/rss/world.xml|AU
+en|jpost.com|https://www.jpost.com/rss/rssfeedsfrontpage.aspx|IL
+en|arabnews.com|https://www.arabnews.com/rss.xml|SA
+en|cgtn.com|https://www.cgtn.com/subscribe/rss/section/world.xml|CN
+en|dailymaverick.co.za|https://www.dailymaverick.co.za/dmrss/|ZA
+en|bangkokpost.com|https://www.bangkokpost.com/rss/data/world.xml|TH
+en|tass.com|https://tass.com/rss/v2.xml|RU
+en|euronews.com|https://www.euronews.com/rss?level=theme&name=news|
+en|politico.eu|https://www.politico.eu/feed/|
+es|elmundo.es|https://e00-elmundo.uecdn.es/elmundo/rss/internacional.xml|ES
+es|cnnespanol.cnn.com|https://cnnespanol.cnn.com/feed/|
+es|france24.com|https://www.france24.com/es/rss|
+es|elcomercio.pe|https://elcomercio.pe/arc/outboundfeeds/rss/?outputType=xml|PE
+es|lavanguardia.com|https://www.lavanguardia.com/rss/internacional.xml|ES
+fr|francetvinfo.fr|https://www.francetvinfo.fr/titres.rss|FR
+fr|lefigaro.fr|https://www.lefigaro.fr/rss/figaro_international.xml|FR
+fr|radio-canada.ca|https://ici.radio-canada.ca/rss/4159|CA
+de|zeit.de|https://newsfeed.zeit.de/index|DE
+de|faz.net|https://www.faz.net/rss/aktuell/|DE
+de|n-tv.de|https://www.n-tv.de/rss|DE
+de|orf.at|https://rss.orf.at/news.xml|AT
+it|corriere.it|https://xml2.corriereobjects.it/rss/homepage.xml|IT
+it|ilpost.it|https://www.ilpost.it/feed/|IT
+it|ilsole24ore.com|https://www.ilsole24ore.com/rss/mondo.xml|IT
+it|ilfattoquotidiano.it|https://www.ilfattoquotidiano.it/feed/|IT
+ru|meduza.io|https://meduza.io/rss/all|RU
+ru|interfax.ru|https://www.interfax.ru/rss.asp|RU
+ru|rbc.ru|https://rssexport.rbc.ru/rbcnews/news/30/full.rss|RU
+ru|dw.com|https://rss.dw.com/xml/rss-ru-all|
+ar|aljazeera.net|https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9|
+ar|dw.com|https://rss.dw.com/rdf/rss-ar-all|
+ar|news.un.org|https://news.un.org/feed/subscribe/ar/news/all/rss.xml|
+hi|ndtv.in|https://feeds.feedburner.com/ndtvkhabar-latest|IN
+hi|amarujala.com|https://www.amarujala.com/rss/breaking-news.xml|IN
+hi|dw.com|https://rss.dw.com/rdf/rss-hin-all|
+zh|dw.com|https://rss.dw.com/rdf/rss-chi-all|
+zh|rfi.fr|https://www.rfi.fr/cn/rss|
+zh|cna.com.tw|https://feeds.feedburner.com/rsscna/intworld|TW
+zh|ltn.com.tw|https://news.ltn.com.tw/rss/world.xml|TW
+ja|asahi.com|https://www.asahi.com/rss/asahi/newsheadlines.rdf|JP
+ja|mainichi.jp|https://mainichi.jp/rss/etc/mainichi-flash.rss|JP
+ja|gigazine.net|https://gigazine.net/news/rss_2.0/|JP
+ja|itmedia.co.jp|https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml|JP
+ja|cnn.co.jp|https://feeds.cnn.co.jp/rss/cnn/cnn.rdf|
 pt|g1.globo.com|https://g1.globo.com/rss/g1/mundo/|
 pt|g1.globo.com|https://g1.globo.com/rss/g1/economia/|BR
 pt|g1.globo.com|https://g1.globo.com/rss/g1/politica/|BR
@@ -130,7 +189,7 @@ export function parseRss(xml) {
     title: pick(x, 'title'), link: pick(x, 'link') || (x.match(/<link[^>]*href="([^"]+)"/i)?.[1] || ''), source: x.match(/<source[^>]*url="([^"]+)"/i)?.[1] || '', sourceName: pick(x, 'source'),
     date: Date.parse(pick(x, 'pubDate') || pick(x, 'dc:date') || pick(x, 'published') || pick(x, 'updated')), img: x.match(/<(?:media:content|media:thumbnail|enclosure)[^>]*url="(https:[^"]+?\.(?:jpe?g|png|webp)[^"]*)"/i)?.[1], desc: pick(x, 'description').replace(/<[^>]+>/g, ' ').slice(0, 400) }));
 }
-async function xml(u, ms = 9000) { const r = await fetch(u, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, text/xml, */*;q=0.5' }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(`${r.status} ${new URL(u).host}`); return r.text(); }
+export async function xml(u, ms = 9000) { const r = await fetch(u, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, text/xml, */*;q=0.5' }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(`${r.status} ${new URL(u).host}`); return r.text(); }
 
 const SOCIAL = /(instagram|facebook|youtube|tiktok|twitter|x|linkedin|threads|reddit)\.(com|net)$|cob\.org\.br/i;
 function toItem(r, l, s, home, dica) {
@@ -157,14 +216,14 @@ export function pullCountry(store, id, maxAge = 240000) {
 }
 
 // Agências de checagem, por idioma, lidas pelo Google Notícias (e o Fato ou Fake direto do g1).
-const CHECA = { pt: ['aosfatos.org', 'lupa.uol.com.br', 'projetocomprova.com.br', 'checamos.afp.com'], en: ['fullfact.org', 'politifact.com', 'factcheck.org', 'factcheck.afp.com', 'snopes.com'], es: ['maldita.es', 'newtral.es', 'chequeado.com', 'factual.afp.com', 'verifica.efe.com'], fr: ['factuel.afp.com'], de: ['correctiv.org/faktencheck', 'faktencheck.afp.com', 'dpa-factchecking.com'], it: ['pagellapolitica.it', 'facta.news'], tr: ['teyit.org', 'dogrulukpayi.com'], id: ['turnbackhoax.id', 'cekfakta.com'], ar: ['misbar.com', 'fatabyyano.net'], hi: ['hindi.boomlive.in', 'altnews.in/hindi'], ru: ['provereno.media'], ja: ['factcheckcenter.jp'], ko: ['factcheck.afp.com'], zh: ['tfc-taiwan.org.tw', 'mygopen.com'] };
-const ED = { pt: 'hl=pt-BR&gl=BR&ceid=BR:pt-419', en: 'hl=en-US&gl=US&ceid=US:en', es: 'hl=es-419&gl=MX&ceid=MX:es-419', zh: 'hl=zh-TW&gl=TW&ceid=TW:zh-Hant', ar: 'hl=ar&gl=EG&ceid=EG:ar', hi: 'hl=hi&gl=IN&ceid=IN:hi', ja: 'hl=ja&gl=JP&ceid=JP:ja', ko: 'hl=ko&gl=KR&ceid=KR:ko', id: 'hl=id&gl=ID&ceid=ID:id' };
+export const CHECA = { pt: ['aosfatos.org', 'lupa.uol.com.br', 'projetocomprova.com.br', 'checamos.afp.com'], en: ['fullfact.org', 'politifact.com', 'factcheck.org', 'factcheck.afp.com', 'snopes.com'], es: ['maldita.es', 'newtral.es', 'chequeado.com', 'factual.afp.com', 'verifica.efe.com'], fr: ['factuel.afp.com'], de: ['correctiv.org/faktencheck', 'faktencheck.afp.com', 'dpa-factchecking.com'], it: ['pagellapolitica.it', 'facta.news'], tr: ['teyit.org', 'dogrulukpayi.com'], id: ['turnbackhoax.id', 'cekfakta.com'], ar: ['misbar.com', 'fatabyyano.net'], hi: ['hindi.boomlive.in', 'altnews.in/hindi'], ru: ['provereno.media'], ja: ['factcheckcenter.jp'], ko: ['factcheck.afp.com'], zh: ['tfc-taiwan.org.tw', 'mygopen.com'] };
+export const ED_G = { pt: 'hl=pt-BR&gl=BR&ceid=BR:pt-419', en: 'hl=en-US&gl=US&ceid=US:en', es: 'hl=es-419&gl=MX&ceid=MX:es-419', zh: 'hl=zh-TW&gl=TW&ceid=TW:zh-Hant', ar: 'hl=ar&gl=EG&ceid=EG:ar', hi: 'hl=hi&gl=IN&ceid=IN:hi', ja: 'hl=ja&gl=JP&ceid=JP:ja', ko: 'hl=ko&gl=KR&ceid=KR:ko', id: 'hl=id&gl=ID&ceid=ID:id' };
 const LISTA = /^(\d+ |our top|top \d|looking back|últimas notícias|what we checked|week in|quiz)|\b(quiz|newsletter|podcast)\b/i;
 /** Checagens recentes que tratam de política, economia ou de outros países. */
 export async function pullChecagem() {
   const o = [], ls = Object.entries(CHECA), um = async ([l, sites]) => { const v = [];
     if (l === 'pt') try { for (const r of parseRss(await xml('https://g1.globo.com/rss/g1/fato-ou-fake/')).slice(0, 25)) v.push({ t: r.title, u: r.link, s: 'g1 Fato ou Fake', d: r.date }); } catch {}
-    try { for (const r of parseRss(await xml(`https://news.google.com/rss/search?q=${encodeURIComponent(`(${sites.map(s => 'site:' + s).join(' OR ')}) when:6d`)}&${ED[l] || `hl=${l}&gl=${l.toUpperCase()}&ceid=${l.toUpperCase()}:${l}`}`))) v.push({ t: r.title.replace(` - ${r.sourceName}`, ''), u: r.link, s: r.sourceName || new URL(r.source).hostname, d: r.date }); } catch {}
+    try { for (const r of parseRss(await xml(`https://news.google.com/rss/search?q=${encodeURIComponent(`(${sites.map(s => 'site:' + s).join(' OR ')}) when:6d`)}&${ED_G[l] || `hl=${l}&gl=${l.toUpperCase()}&ceid=${l.toUpperCase()}:${l}`}`))) v.push({ t: r.title.replace(` - ${r.sourceName}`, ''), u: r.link, s: r.sourceName || new URL(r.source).hostname, d: r.date }); } catch {}
     const n = {}, t = new Set(); for (const x of v.sort((a, b) => b.d - a.d)) { const k = x.t.toLowerCase().slice(0, 50); if (x.t.length < (/zh|ja|ko/.test(l) ? 12 : 28) || t.has(k) || LISTA.test(x.t) || !/^https:/.test(x.u) || !(x.d > Date.now() - 7 * 864e5) || !(classify(x.t, '') || countriesIn(x.t, l).length) || (n[x.s] = (n[x.s] || 0) + 1) > 4) continue; t.add(k); o.push({ ...x, l, d: Math.round(Math.min(x.d, Date.now()) / 1000) }); if (t.size >= 12) break; } };
   while (ls.length) await Promise.all(ls.splice(0, 5).map(um)); return o;
 }

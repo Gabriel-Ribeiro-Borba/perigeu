@@ -19,5 +19,5 @@ export const M = {
 };
 export const calmo = () => WEB && !!S.cfg.movimento || matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Aplica os ajustes de aparência na página. */
-export function veste() { if (!WEB) return; const h = document.documentElement, c = S.cfg, esc = c.tema === 'escuro' || (c.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.papel = esc ? 'escuro' : 'claro'; h.style.fontSize = c.letra ? 100 * c.letra + '%' : ''; for (const [a, k] of [['contraste', 'contraste'], ['simples', 'fonte'], ['calmo', 'movimento'], ['daltonico', 'cores']]) h.toggleAttribute('data-' + a, !!c[k]); }
+export function veste() { if (!WEB) return; const h = document.documentElement, c = S.cfg, esc = c.tema === 'escuro' || (c.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.papel = esc ? 'escuro' : 'claro'; h.style.setProperty('--letra', c.letra || 1); for (const [a, k] of [['contraste', 'contraste'], ['simples', 'fonte'], ['calmo', 'movimento'], ['daltonico', 'cores']]) h.toggleAttribute('data-' + a, !!c[k]); }
 if (WEB) { veste(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', veste); }

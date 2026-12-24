@@ -1,8 +1,8 @@
 // Assistir: o globo vira um canal de notícias. Passa pelos destaques do dia e, quando algo sai, interrompe para mostrar.
 import { D } from './data.js'; import { I, t } from './i18n.js'; import { W } from './live.js'; import { T, varre } from './trad.js'; import { editorial, resumo } from './capa.js'; import { V, le, para, pode } from './voz.js'; import { textoIA } from './folha.js';
-import { $, C, ago, esc, flag, foto, leio, num, safe, tag, the, title, tt, versao } from './util.js';
+import { $, C, ago, esc, flag, foto, legivel, leio, num, safe, tag, the, title, tt, versao } from './util.js';
 const el = $('#tv'); let ctx, on = false, fila = [], hist = [], pos = -1, c = 0, dur = 9000, iv, roda = true, voz = false; const vistos = new Set();
-export const ligada = () => on; const serve = a => T.on || I.google || leio(a) > 1;
+export const ligada = () => on; const serve = legivel;
 const base = () => { const u = new Set(), l = []; for (const x of [...editorial(), ...D.world.stories.map(s => ({ ...s, d: s.d1 })).sort((a, b) => leio(b) - leio(a))]) { if (u.has(x.c[0]) && l.length > 9) continue; u.add(x.c[0]); l.push(x); } const meu = l.filter(serve); return (meu.length > 5 ? meu : l).slice(0, 16); };
 export function init(c) { ctx = c; el.addEventListener('error', e => e.target.tagName === 'IMG' && e.target.remove(), true); el.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a) acao[a](); }; }
 const acao = { sai: () => ctx.casa(), prev: () => vai(pos - 1), prox: () => vai(pos + 1), abre: () => ctx.pais(hist[pos].c[0]), pausa: () => { roda = !roda; $('[data-a=pausa]', el).textContent = t(roda ? 'vivo.pausar' : 'vivo.continuar'); }, voz: () => { voz = !voz; $('[data-a=voz]', el).setAttribute('aria-pressed', voz); voz ? fala(hist[pos]) : para(); }, cheia: () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); } };

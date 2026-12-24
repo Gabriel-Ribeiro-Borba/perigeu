@@ -64,6 +64,6 @@ function noticias(b) {
   b.innerHTML = `<div class="filtro rolavel" role="group" aria-label="${t('n.temas')}"><button data-act="natn" data-x="" aria-pressed="${!N}">${t('k.todas')}</button>${NOT.map(k => `<button data-act="natn" data-x="${k}" aria-pressed="${N === k}"><span class="ini">${esc(tag(k))}</span></button>`).join('')}</div>${lista(r)}`; limpaPins();
 }
 Object.assign(acoes, {
-  voa: b => { const x = dados[+b.dataset.n]; G.flyTo(x.ll, 1.9, { tilt: .3 }); G.pulse(x.ll, COR[x.tp], 1.4); if (innerWidth < 820) el.classList.remove('alta'); }, nat: b => { F = b.dataset.x; desenha(); }, natn: b => { N = b.dataset.x; desenha(); }, iss: () => sol && G.flyTo(sol, 2.4),
+  voa: b => { const x = dados[+b.dataset.n]; G.flyTo(x.ll, 1.9, { tilt: .3 }); G.pulse(x.ll, COR[x.tp], 1.4); if (innerWidth < 1000) el.classList.remove('alta'); }, nat: b => { F = b.dataset.x; desenha(); }, natn: b => { N = b.dataset.x; desenha(); }, iss: () => sol && G.flyTo(sol, 2.4),
   nataba: b => { aba = b.dataset.t; $$('[role=tab]', el).forEach(x => x.setAttribute('aria-selected', x.dataset.t === aba)); desenha(); app.rota('natureza/' + aba); },
 });

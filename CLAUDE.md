@@ -26,6 +26,10 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Primeira página e cobertura completa | `public/js/capa.js` |
 | Página do país | `public/js/pais.js`, silhueta em `mapa.js` |
 | Pesquisa por palavra / dossiê Entenda | `public/js/pesquisa.js` / `entenda.js` (busca no arquivo de 60 dias em `arquivo.js`) |
+| Trends do dia | `public/js/hoje.js`; dados em `server/hoje.mjs` (Apple e Wikipédia, quatro países por rodada para não ser recusado) |
+| Checar notícia | `public/js/checar.js`; acervo em `server/checa.mjs` e `content/checagens.json` |
+| Radar (guerras e doenças) | `public/js/radar.js`; surtos da OMS em `server/ceu.mjs` |
+| Mapa de perto (satélite e ruas) | `public/js/chao.js` |
 | Shot (Edição Torrada) | `public/js/shot.js`; textos em `scripts/resumos.mjs` (chaves `s:`) |
 | Mercados | `public/js/bolsa.js`; séries em `server/mercado.mjs`; códigos da TradingView precisam ser conferidos no painel antes de entrar |
 | Jornais | `public/js/jornais.js` |
@@ -65,6 +69,12 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - As notícias de cada assunto ficam em `temas.json`, que chega depois da abertura; página nova que use `D.world.tags[x].a` precisa entrar na lista de espera em `app.vai()` (`main.js`).
 - A primeira página abre no modo essencial; o completo fica a um toque (`M.cfg('capa')`).
 - O globo economiza: para quando a página o cobre inteiro, desenha pouco quando ninguém mexe e baixa a qualidade sozinho em aparelho lento (`nivel` em `globe.js`). Animação nova precisa entrar em `mexendo()` se exigir velocidade máxima.
+- Tudo aparece no idioma de quem lê: `legivel()` em `util.js` decide, `limpa()` em `data.js` tira das listas o que ainda não tem tradução e o fio ao vivo guarda até o robô traduzir. Lista nova de notícias precisa passar por isso.
+- O mapa de ruas vem do servidor do OpenStreetMap: crédito sempre à vista e nunca navegar nele com robô ou teste automático (nos testes, bloqueie `tile.openstreetmap.org`). O satélite é o Sentinel-2 cloudless 2016 da EOX (CC BY 4.0); os anos seguintes não permitem uso comercial.
+- A página Checar nunca dá sentença própria: só diz "falso" quando a manchete de uma agência de checagem diz.
+- Telas: até 999 px é o layout de celular e tablet (`largo()` em `main.js` e as regras do fim de `app.css`); a folha usa `@container folha` para se ajustar à própria largura, e a letra cresce com a tela.
+- A voz é uma só, feminina (F5 do Supertonic, em `scripts/voz.py`). No aparelho, `voz.js` prefere vozes femininas.
+- `geo.js`: país cujo nome contém o de outro (República Democrática do Congo, Sudão do Sul, Guiné-Bissau) entra em `COMPOSTOS`.
 - No endereço, `#br` abre um país e `#capa` uma página. Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.
 - Todo texto vindo de fora (manchetes, nomes de sites) passa por `esc()` e todo link por `safe()` antes de virar HTML.

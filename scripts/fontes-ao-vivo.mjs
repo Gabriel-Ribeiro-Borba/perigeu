@@ -71,7 +71,23 @@ IL|en|972mag.com
 CN|en|chinadigitaltimes.net
 AU|en|thesaturdaypaper.com.au
 CA|en|calgaryherald.com ottawacitizen.com thetyee.ca thewalrus.ca winnipegfreepress.com
-CA|fr|journaldemontreal.com tvanouvelles.ca`;
+CA|fr|journaldemontreal.com tvanouvelles.ca
+IT|it|adnkronos.com pagellapolitica.it
+JP|ja|gigazine.net
+BR|pt|reporterbrasil.org.br alma-preta.bsky.social
+ES|es|elespanol.com climatica.coop agenciasinc.es
+US|en|ms.now rawstory.com huffpost.com denverpost.com sltrib.com dallasnews.com cleveland.com freep.com nymag.com detroitnews.com newyorker.com technologyreview.com quantamagazine.org mashable.com gizmodo.com pcgamer.com cnet.com justsecurity.org 19thnews.org calmatters.org lawfaremedia.org
+GB|en|nation.cymru
+CA|fr|noovo.info
+FR|fr|lesjours.fr franceinter.fr rue89strasbourg.com lavoixdunord.fr politis.fr next.ink
+BE|nl|apache.be
+CH|de|woz.ch
+DE|de|rbb24.de volksverpetzer.de uebermedien.de nd-aktuell.de
+-|en|hrw.org unhcr.org wfp.org
+AT|de|moment.at dossier.at kleinezeitung.at
+NL|nl|groene.nl bnr.nl tweakers.net
+SE|sv|etc.se
+UA|en|english.nv.ua`;
 const API = 'https://public.api.bsky.app/xrpc/', get = async u => { const r = await fetch(API + u, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error(r.status); return r.json(); }, out = {};
 const fila = FONTES.trim().split('\n').flatMap(l => { const [h, i, c] = l.split('|'); return c.split(' ').map(conta => ({ conta, h: h === '-' ? undefined : h, l: i })); }), total = fila.length;
 await Promise.all(Array.from({ length: 8 }, async () => { while (fila.length) { const f = fila.shift(); try { const p = await get('app.bsky.actor.getProfile?actor=' + f.conta), a = await get(`app.bsky.feed.getAuthorFeed?actor=${p.did}&limit=5`), d = Math.max(0, ...a.feed.map(x => Date.parse(x.post.record.createdAt))); if (Date.now() - d > 10 * 864e5) { console.log('parada:', f.conta); continue; } out[p.did] = { s: f.conta.replace('.bsky.social', '').replace('bbcnews-world-rss', 'bbc.com').replace('poder360', 'poder360.com.br').replace('nexojornal', 'nexojornal.com.br').replace('revistapiaui', 'piaui.folha.uol.com.br').replace('elpaisamerica', 'elpais.com').replace('lajornada', 'jornada.com.mx').replace('channel4news', 'channel4.com'), l: f.l, ...(f.h && { h: f.h }) }; } catch (e) { console.log('fora:', f.conta, e.message); } } }));

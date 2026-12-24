@@ -1,4 +1,4 @@
-import { D, TR } from './data.js';
+import { D, TR, filtro } from './data.js';
 import { I, t } from './i18n.js';
 import { ED, TAGS } from './topics.js';
 import { M } from './meu.js';
@@ -34,8 +34,15 @@ export const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 export const versao = x => { if (x.l === I.l) return x; if (I.l === 'pt' && x.pt) return { ...x, t: x.pt, l: 'pt', ou: x.t, ol: x.l }; const a = x.a || []; const proprio = a.find(a => a.l === I.l); if (proprio) return proprio; if (!M.cfg('orig') && !I.google) for (const y of [x, ...a.slice(0, 2)]) { const r = TR.get(y.i); if (r) return { ...y, u: y.u || a.find(z => z.i === y.i)?.u || a[0]?.u, s: y.s || a.find(z => z.i === y.i)?.s || a[0]?.s, t: r, l: I.l, ou: y.t, ol: y.l, auto: 1 }; } return (I.l !== 'pt' && x.l !== 'en' && a.find(a => a.l === 'en')) || x; };
 /** Quanto a pessoa consegue ler: 2 no idioma dela, 1 em inglês, 1,5 se foi traduzida pelo robô, 0 nos demais. */
 export const leio = x => { const v = versao(x), l = v.l; return v.auto ? 1.5 : l === I.l ? 2 : l === 'en' ? 1 : 0; };
+/** Regra da casa: só aparece notícia no idioma escolhido, original ou traduzida. A tradução do robô chega na edição seguinte.
+ *  Exceções: quem pediu as manchetes originais, a tradução do Google e a rara falha ao baixar as traduções. */
+export const legivel = x => !D.auto || I.google || M.cfg('orig') || leio(x) > 1 || (TR.size < 40 && !['pt', 'en', 'es'].includes(I.l));
+filtro.fn = legivel;
 export const title = x => versao(x).t;
-export const link = x => { const v = versao(x); return v.u || x.u || x.a?.[0]?.u; };
+export const cru = x => { const v = versao(x); return v.u || x.u || x.a?.[0]?.u; };
+export const gt = u => `https://translate.google.com/translate?sl=auto&tl=${I.l === 'zh' ? 'zh-CN' : I.l}&u=${encodeURIComponent(u)}`;
+/** Endereço da reportagem. Manchete traduzida abre a página já traduzida; a original fica num link ao lado. */
+export const link = x => { const u = cru(x); return versao(x).auto && u ? gt(u) : u; };
 export const fonte = x => { const v = versao(x); return v.s || x.s || x.a?.[0]?.s; };
 /** Marca uma manchete para a tradução automática do navegador. */
 export const tt = x => { const v = versao(x); return `${I.dir === 'rtl' ? 'dir="auto" ' : ''}data-tt="${esc(v.i || x.i)}" data-tl="${esc(v.l || I.l)}"${v.l && v.l !== I.l && !I.google ? ` lang="${esc(v.l)}"` : ''}`; };
