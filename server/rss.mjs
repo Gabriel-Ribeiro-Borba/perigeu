@@ -12,14 +12,12 @@ pt|jovempan.com.br|https://jovempan.com.br/feed|BR
 pt|exame.com|https://exame.com/feed/|BR
 pt|olhardigital.com.br|https://olhardigital.com.br/feed/|BR
 pt|operamundi.uol.com.br|https://operamundi.uol.com.br/feed/|
-pt|sicnoticias.pt|https://sicnoticias.pt/rss|PT
 pt|eco.sapo.pt|https://eco.sapo.pt/feed/|PT
 en|cbsnews.com|https://www.cbsnews.com/latest/rss/world|US
 en|abcnews.go.com|https://abcnews.go.com/abcnews/internationalheadlines|US
 en|foxnews.com|https://moxie.foxnews.com/google-publisher/world.xml|US
 en|news.sky.com|https://feeds.skynews.com/feeds/rss/world.xml|GB
 en|independent.co.uk|https://www.independent.co.uk/news/world/rss|GB
-en|theguardian.com|https://www.theguardian.com/world/rss|
 en|ndtv.com|https://feeds.feedburner.com/ndtvnews-world-news|IN
 en|smh.com.au|https://www.smh.com.au/rss/world.xml|AU
 en|jpost.com|https://www.jpost.com/rss/rssfeedsfrontpage.aspx|IL
@@ -29,9 +27,7 @@ en|dailymaverick.co.za|https://www.dailymaverick.co.za/dmrss/|ZA
 en|bangkokpost.com|https://www.bangkokpost.com/rss/data/world.xml|TH
 en|tass.com|https://tass.com/rss/v2.xml|RU
 en|euronews.com|https://www.euronews.com/rss?level=theme&name=news|
-en|politico.eu|https://www.politico.eu/feed/|
 es|elmundo.es|https://e00-elmundo.uecdn.es/elmundo/rss/internacional.xml|ES
-es|cnnespanol.cnn.com|https://cnnespanol.cnn.com/feed/|
 es|france24.com|https://www.france24.com/es/rss|
 es|elcomercio.pe|https://elcomercio.pe/arc/outboundfeeds/rss/?outputType=xml|PE
 es|lavanguardia.com|https://www.lavanguardia.com/rss/internacional.xml|ES
@@ -43,7 +39,6 @@ de|faz.net|https://www.faz.net/rss/aktuell/|DE
 de|n-tv.de|https://www.n-tv.de/rss|DE
 de|orf.at|https://rss.orf.at/news.xml|AT
 it|corriere.it|https://xml2.corriereobjects.it/rss/homepage.xml|IT
-it|ilpost.it|https://www.ilpost.it/feed/|IT
 it|ilsole24ore.com|https://www.ilsole24ore.com/rss/mondo.xml|IT
 it|ilfattoquotidiano.it|https://www.ilfattoquotidiano.it/feed/|IT
 ru|meduza.io|https://meduza.io/rss/all|RU
