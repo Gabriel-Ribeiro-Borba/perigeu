@@ -286,6 +286,7 @@ kbd{display:inline-grid;place-items:center;min-width:2.1em;height:2.1em;padding:
 .tdet{grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}.tdet dd{font-size:1.375rem}.tdet small{color:var(--soft);line-height:1.35;display:block;margin-top:3px}.favs button{display:flex;justify-content:space-between;gap:20px;width:100%;min-height:48px;align-items:center;border-top:1px solid var(--line);font:500 1.0625rem/1.3 var(--ler)}.favs li:first-child button{border:0}.favs b{font:600 1rem var(--ui)}.favs button:hover{text-decoration:underline;text-underline-offset:4px}.dosul .lua{transform:rotate(180deg)}
 @media(pointer:coarse){.meta .fonte{min-height:32px;min-width:32px}#bidioma{min-width:40px}input[type=checkbox],input[type=radio]{min-width:24px;min-height:24px}}
 .mag{display:inline-block;min-width:2.1rem;margin-inline-end:8px;font:700 1rem/1.3 var(--ui);font-variant-numeric:tabular-nums}
+body:has(#orbita) #aviso{top:calc(var(--topo) + 84px);bottom:auto}
 /* Mercados */
 body:is([data-modo=jogo],[data-modo=jogos],[data-modo=tv]) #regua{display:none}
 #folha{--mv:#1b7a46;--mr:#b32d3e;--mz:#d9d8d2;--j0:#d5d3cb;--j1:#c3d8ef;--j2:#94b9e0;--j3:#5f92c8;--j4:#2f69a8;--j5:#143f72;--s1c:#b32d3e;--s2c:#255c9e;--s3c:#b8870f;--s4c:#2c9a88;--s5c:#7855df;--s6c:#505901}

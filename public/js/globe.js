@@ -170,6 +170,19 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
     let best = null, bd = Math.max(.012, .011 * (view.d - 1) + .006); const q = vec(lon, lat); for (const id in centers) { const a = q.angleTo(vec(...centers[id].ll)); if (a < bd && centers[id].small) { bd = a; best = id; } } return best;
   }
 
+  /** O ponto está no território? Vale qualquer pedaço dele, ilhas e regiões afastadas também. */
+  const dentro = (id, lon, lat) => { for (const k in S) if ((k === id || alias(k) === id) && S[k].polys.some(p => inPoly(p, lon, lat))) return true; return false; };
+  const bordas = {};
+  /** Ponto mais próximo da fronteira: [graus, lon, lat]. Ignora ilhotas, para a seta não apontar para um rochedo. */
+  function fronteira(id, lon, lat) {
+    const ps = S[id]?.polys; if (!ps) return null; const b = bordas[id] ||= (() => { const mx = Math.max(...ps.map(p => p.area)), r = ps.filter(p => p.area >= mx * .04).map(p => p.rings[0]), v = []; for (const o of r) for (const [x, y] of o) { const c = Math.cos(y * RAD); v.push(c * Math.cos(x * RAD), c * Math.sin(x * RAD), Math.sin(y * RAD)); } return { r, v: Float32Array.from(v), p: r.flat() }; })();
+    const c = Math.cos(lat * RAD), X = c * Math.cos(lon * RAD), Y = c * Math.sin(lon * RAD), Z = Math.sin(lat * RAD); let m = -2, k = 0; for (let i = 0; i < b.v.length; i += 3) { const d = b.v[i] * X + b.v[i + 1] * Y + b.v[i + 2] * Z; if (d > m) { m = d; k = i / 3; } }
+    let o = [Math.acos(Math.min(1, m)) / RAD, b.p[k][0], b.p[k][1]];
+    // de perto, mede até a linha entre dois pontos: há fronteiras retas com centenas de quilômetros sem nenhum ponto no meio
+    if (o[0] < 20) for (const r of b.r) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const ax = wrap(r[j][0] - lon) * c, ay = r[j][1] - lat, bx = wrap(r[i][0] - lon) * c, by = r[i][1] - lat, dx = bx - ax, dy = by - ay; if (Math.abs(dx) > 90 * c) continue; const u = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))), x = ax + dx * u, y = ay + dy * u, d = Math.hypot(x, y); if (d < o[0]) o = [d, lon + x / c, lat + y]; }
+    return o;
+  }
+
   // país selecionado, levantado do globo como uma peça
   let lifted = null; const capU = { ...shared, uMask: { value: null }, uBox: { value: new T.Vector4() }, uLift: { value: 0 }, uTint: { value: new T.Color() }, uFade: { value: 1 } };
   function buildLift(id) {
@@ -302,6 +315,6 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
     near.value = Math.max(.14, Math.min(1, (view.d - 1) / 2.1)); arcTime.value = needles.material.uniforms.uTime.value = now / 1000; cloudMat.uniforms.uShift.value = still ? 0 : -now / 1000 * .00016; const z = Math.min(1, 1.6 / view.d); coastM.opacity = (.2 + z * .3) * (1 - solo.perto); borderM.opacity = (.2 + z * .42) * (1 - solo.perto); if (lifted) lifted.visible = solo.perto < .7;
     auroraU.uT.value = still ? 0 : now / 1000; meteors(real); drawPulses(real); place(); cam.updateMatrixWorld(); solo.quadro(view, W, HH, real); arcs.visible = solo.perto < .5; regua?.(view.d < 2.6 ? solo.mpx : 0); renderer.render(scene, cam); if (pins.size) drawPins(); if (frames % 2 === 0 || !ativo || real > .04) drawLabels();
   }
-  const api = { margem: 0, margemE: 0, piso: 1, topo: 60, view, selected: null, pulse, pin, showLabels: v => { labelsEl.hidden = !v; }, hoverPaint: id => { hoverId = id; }, setIds, paint, setPoints, setArcs, setLabels, flyTo, zoom, select, setCenters: (c, a) => { centers = c; alias = a; }, offset: (x, y) => { oxT = x; oyT = y; }, spin: v => { spin = v && !still; idle = 0; }, mood: ({ dim = 0, clouds = .9, needles: n = 1 }) => { dimT = dim; cloudT = clouds; needleT = n; }, get nivel() { return nivel; }, vista: v => { if (String(v) === String(vista)) return; vista = v; recorta(); idle = 0; }, jogo: f => { aCada = f || null; pins.forEach(p => { p.m = 0; }); resize(); }, pause: v => { if (paused === v) return; paused = v; last = performance.now(); }, liftInfo: () => lifted?.userData, extent: id => { const p = S[id]?.polys; if (!p) return 2; const m = p.reduce((a, b) => a.area > b.area ? a : b); return Math.max((m.x1 - m.x0) * Math.cos((m.y0 + m.y1) / 2 * RAD), m.y1 - m.y0); }, still };
+  const api = { margem: 0, margemE: 0, piso: 1, topo: 60, view, selected: null, dentro, fronteira, pulse, pin, showLabels: v => { labelsEl.hidden = !v; }, hoverPaint: id => { hoverId = id; }, setIds, paint, setPoints, setArcs, setLabels, flyTo, zoom, select, setCenters: (c, a) => { centers = c; alias = a; }, offset: (x, y) => { oxT = x; oyT = y; }, spin: v => { spin = v && !still; idle = 0; }, mood: ({ dim = 0, clouds = .9, needles: n = 1 }) => { dimT = dim; cloudT = clouds; needleT = n; }, get nivel() { return nivel; }, vista: v => { if (String(v) === String(vista)) return; vista = v; recorta(); idle = 0; }, jogo: f => { aCada = f || null; pins.forEach(p => { p.m = 0; }); resize(); }, pause: v => { if (paused === v) return; paused = v; last = performance.now(); }, liftInfo: () => lifted?.userData, extent: id => { const p = S[id]?.polys; if (!p) return 2; const m = p.reduce((a, b) => a.area > b.area ? a : b); return Math.max((m.x1 - m.x0) * Math.cos((m.y0 + m.y1) / 2 * RAD), m.y1 - m.y0); }, still };
   view.d = still ? 3.35 : 9; onReady?.(api); requestAnimationFrame(frame); return api;
 }
