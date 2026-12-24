@@ -37,7 +37,8 @@ export const wireFor = id => W.list.filter(a => a.c.slice(0, 3).includes(id));
 /** O mesmo fato em quatro ou mais jornais do fio na última hora: vira a manchete da tela inicial. */
 const SOLTA = new Set('government president minister presidente governo ministro gobierno after sobre dezembro december police'.split(' ')), nomes = s => new Set((s.normalize('NFD').replace(/\p{M}/gu, '').match(/(?<=\S\s+)\p{Lu}[\p{L}\d-]{3,}/gu) || []).map(w => w.toLowerCase()).filter(w => !SOLTA.has(w)).map(w => w.slice(0, 6)));
 export function emAlta(z = Date.now() / 1000) {
-  const l = W.list.filter(a => z - a.d < 3600).map(a => ({ a, p: a.p ||= nomes(a.t) })); let m = null;
-  for (const x of l) { const g = l.filter(y => y.a.c.some(c => x.a.c.includes(c)) && (y === x || [...y.p].filter(w => x.p.has(w)).length >= 2)), n = new Set(g.map(y => y.a.s)).size; if (n >= 4 && (!m || n > m.n)) m = { n, x: x.a, l: g.map(y => y.a) }; }
+  // junta por país antes de comparar: cada notícia só é confrontada com as do mesmo lugar
+  const l = W.list.filter(a => z - a.d < 3600).slice(0, 220).map(a => ({ a, p: a.p ||= nomes(a.t) })), por = new Map(); for (const x of l) for (const c of new Set(x.a.c)) (por.get(c) || por.set(c, []).get(c)).push(x); let m = null;
+  for (const x of l) { if (x.p.size < 2) continue; const g = new Set([x]); for (const c of x.a.c) for (const y of por.get(c)) { if (g.has(y)) continue; let n = 0; for (const w of y.p) if (x.p.has(w) && ++n === 2) { g.add(y); break; } } if (g.size < 4) continue; const n = new Set([...g].map(y => y.a.s)).size; if (n >= 4 && (!m || n > m.n)) m = { n, x: x.a, l: [...g].map(y => y.a) }; }
   if (!m) return null; const v = new Set(), a = m.l.sort((p, q) => q.d - p.d).filter(p => !v.has(p.s) && v.add(p.s)); return { ...m.x, a, n: m.n, nl: new Set(a.map(p => p.l)).size, d0: a.at(-1).d, d1: a[0].d, ja: 1 };
 }

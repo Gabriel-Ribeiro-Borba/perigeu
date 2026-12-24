@@ -153,10 +153,10 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   // Sol e Lua nas posições reais
   const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, '#fff'); g.addColorStop(.07, '#fff'); g.addColorStop(.12, 'rgba(255,240,214,.75)'); g.addColorStop(.3, 'rgba(255,214,160,.2)'); g.addColorStop(1, 'rgba(255,190,120,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); return new T.CanvasTexture(c); })();
   const sunS = new T.Sprite(new T.SpriteMaterial({ map: glow, blending: T.AdditiveBlending, depthWrite: false })); sunS.scale.setScalar(19); scene.add(sunS);
-  const moonU = { map: { value: null }, uSun: { value: sun } }; loader.load('assets/moon.webp', t => { t.colorSpace = T.SRGBColorSpace; moonU.map.value = t; });
+  const moonU = { map: { value: null }, uSun: { value: sun } }; setTimeout(() => loader.load('assets/moon.webp', t => { t.colorSpace = T.SRGBColorSpace; moonU.map.value = t; moon.visible = true; }), 3500);
   const moon = new T.Mesh(new T.SphereGeometry(.27, 40, 28), new T.ShaderMaterial({ uniforms: moonU, vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv=uv; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec2 vUv; varying vec3 vN; uniform sampler2D map; uniform vec3 uSun; void main(){ float l=smoothstep(-.08,.5,dot(normalize(vN),uSun)); gl_FragColor=vec4(texture2D(map,vUv).rgb*(l*1.25+.03),1.);
 #include <colorspace_fragment>
-  }` })); scene.add(moon);
+  }` })); moon.visible = false; scene.add(moon);
   function heavens() { const t = Date.now(); vec(...subsolar(t), 1, sun); sunS.position.copy(sun).multiplyScalar(70); vec(...sublunar(t), 9, moon.position); moon.lookAt(0, 0, 0); sky.rotation.y = -gmst(t) * RAD; }
   heavens();
 
@@ -263,8 +263,12 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
       if (ok) { shown++; boxes.push([x, y, l.w, l.h]); l.el.style.transform = `translate(${(x - l.w / 2).toFixed(1)}px,${(y - l.h / 2).toFixed(1)}px)`; } if (ok !== l.on) { l.on = ok; l.el.classList.toggle('on', ok); } }
   }
 
-  const pins = new Set(); const pin = (el, ll) => { const p = { el, v: vec(ll[0], ll[1], 1.01) }; pins.add(p); const off = () => { pins.delete(p); el.remove(); }; off.vai = q => vec(q[0], q[1], 1.01, p.v); return off; };
-  function drawPins() { for (const p of pins) { tmp.copy(cam.position).sub(p.v).normalize(); const front = tmp.dot(p.v) > .12, lim = W - api.margem; tmp.copy(p.v).project(cam); const x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * HH, w = p.el.offsetWidth, h = p.el.offsetHeight, ok = front && x > api.margemE && x < lim && y > api.topo && y < HH, px = x + 16 + w > lim - 6 ? x - w - 12 : x + 16; p.el.classList.toggle('on', ok); if (ok) p.el.style.transform = `translate(${Math.max(api.margemE + 8, px).toFixed(1)}px,${(y - h - 14 < api.topo + 4 ? y + 14 : y - h - 14).toFixed(1)}px)`; } }
+  const pins = new Set(); const pin = (el, ll) => { const p = { el, v: vec(ll[0], ll[1], 1.01), m: 0, w: 0, h: 0, on: null }; pins.add(p); const off = () => { pins.delete(p); el.remove(); }; off.vai = q => vec(q[0], q[1], 1.01, p.v); return off; };
+  function drawPins() {
+    // mede todos antes de mover qualquer um: ler e escrever alternado obriga o navegador a refazer o layout a cada marcador
+    const z = performance.now(); for (const p of pins) if (!p.m || z - p.m > 1500) { p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; p.m = z; }
+    const lim = W - api.margem; for (const p of pins) { tmp.copy(cam.position).sub(p.v).normalize(); const front = tmp.dot(p.v) > .12, w = p.w, h = p.h; let ok = front, x, y; if (front) { tmp.copy(p.v).project(cam); x = (tmp.x + 1) / 2 * W; y = (1 - tmp.y) / 2 * HH; ok = x > api.margemE && x < lim && y > api.topo && y < HH; } if (ok !== p.on) { p.on = ok; p.el.classList.toggle('on', ok); } if (!ok) continue; const px = x + 16 + w > lim - 6 ? x - w - 12 : x + 16; p.el.style.transform = `translate(${Math.max(api.margemE + 8, px).toFixed(1)}px,${(y - h - 14 < api.topo + 4 ? y + 14 : y - h - 14).toFixed(1)}px)`; }
+  }
 
   // cores por país (mapa de calor, blocos, destaque ao passar o mouse)
   const want = new Float32Array(1024), have = new Float32Array(1024); let idIndex = {};
@@ -273,16 +277,19 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
   let hov = 0, pintou = true;
 
   let last = performance.now(), acc = 0, frames = 0, dpr = 1, lentas = 0, boas = 0, ultimo = 0, dimT = 0, cloudT = .9, needleT = 1, paused = false;
-  const mexendo = () => ptr.size || fly || Math.abs(vel.x) + Math.abs(vel.y) > .002 * Math.min(1, view.d - 1) || solo.mexe || idle < .35 || (lifted && lifted.userData.t < 1) || dying.length || Math.abs(oxT - view.ox) + Math.abs(oyT - view.oy) > .002 || pintando;
+  const mexendo = () => aCada || ptr.size || fly || Math.abs(vel.x) + Math.abs(vel.y) > .002 * Math.min(1, view.d - 1) || solo.mexe || idle < .35 || (lifted && lifted.userData.t < 1) || dying.length || Math.abs(oxT - view.ox) + Math.abs(oyT - view.oy) > .002 || pintando;
+  let aCada = null, vista = null; // aCada: jogo ligado ao desenho do globo; vista: parte da tela que a folha deixa à mostra
   let pintando = true; const economiza = () => { if (nivel >= 3 || leve) return; nivel++; lentas = 0; try { localStorage.setItem('perigeu:nivel', nivel); } catch {} resize(); };
-  function resize() { W = canvas.clientWidth || innerWidth; HH = canvas.clientHeight || innerHeight; { const teto = [3e6, 1.7e6, 1.1e6, 8e5][nivel]; dpr = Math.max(.5, Math.min([2, 1.25, .85, .65][nivel], devicePixelRatio || 1, small ? 1.5 : 2, Math.sqrt(teto / (W * HH)))); clouds.visible = nivel < 3; } renderer.setPixelRatio(dpr); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = W < HH ? 35 * Math.min(1.55, HH / W * .78) : 35; cam.updateProjectionMatrix(); sky.userData.px.value = dpr; }
+  function resize() { W = canvas.clientWidth || innerWidth; HH = canvas.clientHeight || innerHeight; { const teto = [2.4e6, 1.6e6, 1.05e6, 7e5][nivel] * (aCada ? .8 : 1); dpr = Math.max(.5, Math.min([2, 1.25, .85, .65][nivel], devicePixelRatio || 1, small ? 1.5 : 2, Math.sqrt(teto / (W * HH)))); clouds.visible = nivel < 3; } renderer.setPixelRatio(dpr); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = W < HH ? 35 * Math.min(1.55, HH / W * .78) : 35; cam.updateProjectionMatrix(); sky.userData.px.value = dpr; recorta(); }
+  /** Só pinta o pedaço do globo que aparece: atrás da folha de leitura não há o que desenhar. */
+  function recorta() { const v = vista; renderer.setScissorTest(!!v); if (v) renderer.setScissor(Math.floor(v[0] * W), Math.floor((1 - v[1] - v[3]) * HH), Math.ceil(v[2] * W), Math.ceil(v[3] * HH)); }
   new ResizeObserver(resize).observe(canvas); resize();
   function frame(now) {
     requestAnimationFrame(frame); if (paused) return;
     // parado, desenha poucas vezes por segundo; girando devagar, 30; quando a pessoa mexe, tudo o que o aparelho der
     const ativo = mexendo(), passo = ativo ? 0 : nivel > 2 ? 250 : spin || pulses.some(p => p.t < 1) ? (nivel > 1 ? 45 : 30) : 125; if (now - ultimo < passo) return; const intervalo = now - ultimo; ultimo = now;
-    if (intervalo < 700) { if (intervalo > passo + 36) { boas = 0; if (++lentas > 30) economiza(); } else if (++boas > 90) boas = lentas = 0; }
-    const real = Math.max(0, Math.min(.3, (now - last) / 1000)), dt = Math.min(.05, real); last = now; acc += dt; frames++;
+    if (intervalo < 700) { if (intervalo > (aCada ? 25 : passo + 36)) { boas = 0; if (++lentas > 30) economiza(); } else if (++boas > 90) boas = lentas = 0; }
+    const real = Math.max(0, Math.min(.3, (now - last) / 1000)), dt = Math.min(.05, real); last = now; acc += dt; frames++; aCada?.(now);
     if (acc > 2.5) { acc = frames = 0; heavens(); }
     if (fly) { fly.t = Math.min(1, fly.t + real * 1000 / fly.ms); const k = ease(fly.t), { from: a, to: b } = fly; view.lon = a.lon + (b.lon - a.lon) * k; view.lat = a.lat + (b.lat - a.lat) * k; view.tilt = a.tilt + (b.tilt - a.tilt) * k; view.d = 1 + Math.exp(Math.log(a.d - 1) + (Math.log(b.d - 1) - Math.log(a.d - 1)) * k) + Math.sin(Math.PI * k) * fly.hop; if (fly.t >= 1) fly = null; }
     else if (!ptr.size) { view.lon += vel.x; view.lat = Math.max(-82, Math.min(82, view.lat + vel.y)); vel.x *= .93; vel.y *= .93; idle += dt; if (spin && idle > 1.2 && view.d > 2.2 && !api.selected) view.lon += dt * 1.5 * Math.min(1, (idle - 1.2) / 2); }
@@ -295,6 +302,6 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
     near.value = Math.max(.14, Math.min(1, (view.d - 1) / 2.1)); arcTime.value = needles.material.uniforms.uTime.value = now / 1000; cloudMat.uniforms.uShift.value = still ? 0 : -now / 1000 * .00016; const z = Math.min(1, 1.6 / view.d); coastM.opacity = (.2 + z * .3) * (1 - solo.perto); borderM.opacity = (.2 + z * .42) * (1 - solo.perto); if (lifted) lifted.visible = solo.perto < .7;
     auroraU.uT.value = still ? 0 : now / 1000; meteors(real); drawPulses(real); place(); cam.updateMatrixWorld(); solo.quadro(view, W, HH, real); arcs.visible = solo.perto < .5; regua?.(view.d < 2.6 ? solo.mpx : 0); renderer.render(scene, cam); if (pins.size) drawPins(); if (frames % 2 === 0 || !ativo || real > .04) drawLabels();
   }
-  const api = { margem: 0, margemE: 0, piso: 1, topo: 60, view, selected: null, pulse, pin, showLabels: v => { labelsEl.hidden = !v; }, hoverPaint: id => { hoverId = id; }, setIds, paint, setPoints, setArcs, setLabels, flyTo, zoom, select, setCenters: (c, a) => { centers = c; alias = a; }, offset: (x, y) => { oxT = x; oyT = y; }, spin: v => { spin = v && !still; idle = 0; }, mood: ({ dim = 0, clouds = .9, needles: n = 1 }) => { dimT = dim; cloudT = clouds; needleT = n; }, get nivel() { return nivel; }, pause: v => { if (paused === v) return; paused = v; last = performance.now(); }, liftInfo: () => lifted?.userData, extent: id => { const p = S[id]?.polys; if (!p) return 2; const m = p.reduce((a, b) => a.area > b.area ? a : b); return Math.max((m.x1 - m.x0) * Math.cos((m.y0 + m.y1) / 2 * RAD), m.y1 - m.y0); }, still };
+  const api = { margem: 0, margemE: 0, piso: 1, topo: 60, view, selected: null, pulse, pin, showLabels: v => { labelsEl.hidden = !v; }, hoverPaint: id => { hoverId = id; }, setIds, paint, setPoints, setArcs, setLabels, flyTo, zoom, select, setCenters: (c, a) => { centers = c; alias = a; }, offset: (x, y) => { oxT = x; oyT = y; }, spin: v => { spin = v && !still; idle = 0; }, mood: ({ dim = 0, clouds = .9, needles: n = 1 }) => { dimT = dim; cloudT = clouds; needleT = n; }, get nivel() { return nivel; }, vista: v => { if (String(v) === String(vista)) return; vista = v; recorta(); idle = 0; }, jogo: f => { aCada = f || null; pins.forEach(p => { p.m = 0; }); resize(); }, pause: v => { if (paused === v) return; paused = v; last = performance.now(); }, liftInfo: () => lifted?.userData, extent: id => { const p = S[id]?.polys; if (!p) return 2; const m = p.reduce((a, b) => a.area > b.area ? a : b); return Math.max((m.x1 - m.x0) * Math.cos((m.y0 + m.y1) / 2 * RAD), m.y1 - m.y0); }, still };
   view.d = still ? 3.35 : 9; onReady?.(api); requestAnimationFrame(frame); return api;
 }
