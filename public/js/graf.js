@@ -1,0 +1,30 @@
+// Gráfico de linha dos Mercados: desenhado na largura real da tela (o texto nunca encolhe), com troca de período e leitura ponto a ponto por dedo, mouse ou teclado.
+import { I } from './i18n.js'; import { acoes, el } from './folha.js'; import { $, $$, num } from './util.js';
+const G = new Map(); let n = 0; const PER = [[30, 'month', 1], [182, 'month', 6], [365, 'year', 1], [1826, 'year', 5], [3652, 'year', 10]];
+const un = (q, u, d = 'long') => new Intl.NumberFormat(I.loc, { style: 'unit', unit: u, unitDisplay: d }).format(q);
+/** Casas decimais conforme o tamanho do número. */
+export const casas = v => { v = Math.abs(v); return v >= 1000 ? 0 : v >= 100 ? 1 : v >= 1 ? 2 : v >= .01 ? 4 : 6; };
+export const data = (d, curto) => new Date(d * 864e5).toLocaleDateString(I.loc, curto ? { month: 'short', year: 'numeric', timeZone: 'UTC' } : { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const esquece = () => { olho.disconnect(); G.clear(); };
+/** s: [[dia, valor]...]; antes e depois: o que vai em volta do número; neutro: subir não é bom nem ruim (juros, medo); pp: variação em pontos. */
+export function graf(s, { antes = '', depois = '', neutro, pp, per = 365, nome = '', mensal } = {}) {
+  const id = 'g' + ++n, vao = s.at(-1)[0] - s[0][0], ps = PER.filter(([d], i) => (d <= 200 ? !mensal && s.length > 25 : 1) && (d <= vao + 40 || (i && PER[i - 1][0] < vao - 20 && !PER.slice(0, i).some(q => q[0] >= vao - 40)))), p = ps.some(x => x[0] === per) ? per : ps.at(-1)?.[0] || 3652; G.set(id, { s, antes, depois, neutro, pp, per: p, mensal });
+  return `<div class="gf" data-g="${id}"><div class="gfc"><p class="gfv" role="status"></p>${ps.length > 1 ? `<div class="filtro" role="group">${ps.map(([d, u, q]) => `<button data-act="gfp" data-d="${d}" aria-pressed="${d === p}">${un(q, u)}</button>`).join('')}</div>` : ''}</div><svg tabindex="0" role="img" aria-label="${nome}"></svg></div>`;
+}
+const passoBom = x => { const e = 10 ** Math.floor(Math.log10(x)), r = x / e; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * e; };
+const olho = new ResizeObserver(l => l.forEach(x => { const g = G.get(x.target.dataset.g); if (g && g.W !== Math.round(x.contentRect.width)) desenha(x.target); }));
+/** Liga os gráficos que acabaram de entrar na página. */
+export const liga = (r = el) => $$('.gf', r).forEach(d => { if (!d.dataset.ok) { d.dataset.ok = 1; olho.observe(d); } });
+const muda = (g, a, b) => { const v = g.pp ? b - a : (b / a - 1) * 100; return `<small class="${g.neutro ? 'neutro' : v >= 0 ? 'sobe' : 'desce'}">${v >= 0 ? '▲' : '▼'} ${num(Math.abs(v), g.pp ? 2 : 1)}${g.pp ? ' ' + g.pp : '%'}</small>`; };
+function le(d, g, i) { const p = g.v[i ?? g.v.length - 1], ini = g.v[0]; $('.gfv', d).innerHTML = `<b>${g.antes}${num(p[1], casas(p[1]))}${g.depois}</b> ${p === ini ? '' : muda(g, ini[1], p[1])} <span>${data(p[0], g.mensal)}</span>`; }
+function desenha(d) {
+  const g = G.get(d.dataset.g), svg = $('svg', d), W = g.W = Math.round(d.clientWidth); if (W < 60) return; const H = W < 480 ? 210 : W < 900 ? 260 : 300, u = g.s.at(-1)[0], v = g.v = g.s.filter(p => p[0] >= u - g.per - 3); if (v.length < 2) g.v = g.s.slice(-2);
+  const ys = g.v.map(p => p[1]); let mn = Math.min(...ys), mx = Math.max(...ys); if (mn === mx) { mn -= Math.abs(mn) * .05 || 1; mx += Math.abs(mx) * .05 || 1; } const st = passoBom((mx - mn) / 4), y0 = Math.floor(mn / st) * st, y1 = Math.ceil(mx / st) * st, tk = []; for (let y = y0; y <= y1 + st / 9; y += st) tk.push(y);
+  const dec = Math.max(0, Math.min(6, -Math.floor(Math.log10(st) + 1e-9) + (String(st / 10 ** Math.floor(Math.log10(st))).startsWith('2.5') ? 1 : 0))), rot = tk.map(y => num(y, dec)), R = Math.max(...rot.map(x => x.length)) * 7.6 + 12, x0 = g.v[0][0], x1 = u, X = g.X = x => 2 + (x - x0) / (x1 - x0 || 1) * (W - R - 8), Y = g.Y = y => 10 + (1 - (y - y0) / (y1 - y0)) * (H - 38), pts = g.v.map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`), nx = Math.max(2, Math.min(6, Math.floor((W - R) / 105))), cls = g.neutro ? 'neutro' : ys.at(-1) >= ys[0] ? 'sobe' : 'desce', [ux, uy] = pts.at(-1).split(' ');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px'; svg.setAttribute('class', cls);
+  svg.innerHTML = `${tk.map((y, i) => `<path class="gr" d="M0 ${Y(y).toFixed(1)}H${W - R}"/><text x="${W - R + 8}" y="${(Y(y) + 4.5).toFixed(1)}">${rot[i]}</text>`).join('')}${Array.from({ length: nx }, (_, i) => { const x = x0 + (x1 - x0) * i / (nx - 1); return `<text x="${X(x).toFixed(1)}" y="${H - 6}" text-anchor="${i ? i === nx - 1 ? 'end' : 'middle' : 'start'}">${g.per <= 200 ? new Date(x * 864e5).toLocaleDateString(I.loc, { day: 'numeric', month: 'short', timeZone: 'UTC' }) : data(x, 1)}</text>`; }).join('')}<path class="area" d="M${pts.join('L')}L${ux} ${H - 28}L${X(x0)} ${H - 28}Z"/><path class="ln" d="M${pts.join('L')}"/><circle cx="${ux}" cy="${uy}" r="4"/><g class="mr" hidden><path d=""/><circle r="5"/></g>`;
+  const mira = i => { g.i = i; const m = $('.mr', svg); if (i == null) { m.setAttribute('hidden', ''); return le(d, g); } const p = g.v[i]; m.removeAttribute('hidden'); $('path', m).setAttribute('d', `M${X(p[0]).toFixed(1)} 6V${H - 28}`); const c = $('circle', m); c.setAttribute('cx', X(p[0])); c.setAttribute('cy', Y(p[1])); le(d, g, i); };
+  svg.onpointermove = svg.onpointerdown = e => { const b = svg.getBoundingClientRect(), t = x0 + ((e.clientX - b.left) * W / b.width - 2) / (W - R - 8) * (x1 - x0); let a = 0, z = g.v.length - 1; while (z - a > 1) { const m = (a + z) >> 1; g.v[m][0] < t ? a = m : z = m; } mira(t - g.v[a][0] < g.v[z][0] - t ? a : z); }; svg.onpointerleave = () => mira(null); svg.onblur = () => mira(null);
+  svg.onkeydown = e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!k) return; e.preventDefault(); e.stopPropagation(); mira(Math.max(0, Math.min(g.v.length - 1, (g.i ?? g.v.length - 1) + k))); }; mira(null);
+}
+Object.assign(acoes, { gfp: b => { const d = b.closest('.gf'), g = G.get(d.dataset.g); g.per = +b.dataset.d; $$('[data-act=gfp]', d).forEach(x => x.setAttribute('aria-pressed', x === b)); desenha(d); } });
