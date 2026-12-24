@@ -95,20 +95,48 @@ jobs:
           key: res2-${{ github.run_id }}
           restore-keys: res2-
 
-      - name: Recuperar vozes (a)
+      - name: Recuperar vozes (pt)
         if: steps.pages.outputs.ligado
         uses: actions/cache/restore@v6
         with:
-          path: data/ia/voz-a
-          key: voz-a-${{ github.run_id }}
-          restore-keys: voz-a-
-      - name: Recuperar vozes (b)
+          path: data/ia/voz-pt
+          key: duda-pt-${{ github.run_id }}
+          restore-keys: duda-pt-
+      - name: Recuperar vozes (en)
         if: steps.pages.outputs.ligado
         uses: actions/cache/restore@v6
         with:
-          path: data/ia/voz-b
-          key: voz-b-${{ github.run_id }}
-          restore-keys: voz-b-
+          path: data/ia/voz-en
+          key: duda-en-${{ github.run_id }}
+          restore-keys: duda-en-
+      - name: Recuperar vozes (es)
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: data/ia/voz-es
+          key: duda-es-${{ github.run_id }}
+          restore-keys: duda-es-
+      - name: Recuperar vozes (c)
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: data/ia/voz-c
+          key: duda-c-${{ github.run_id }}
+          restore-keys: duda-c-
+      - name: Recuperar vozes (d)
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: data/ia/voz-d
+          key: duda-d-${{ github.run_id }}
+          restore-keys: duda-d-
+      - name: Recuperar vozes (e)
+        if: steps.pages.outputs.ligado
+        uses: actions/cache/restore@v6
+        with:
+          path: data/ia/voz-e
+          key: duda-e-${{ github.run_id }}
+          restore-keys: duda-e-
 
       - name: Recuperar traduções (a)
         if: steps.pages.outputs.ligado
@@ -332,13 +360,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { g: a, l: 'pt,en,es' }
-          - { g: b, l: 'fr,de,it,ru,ar,hi,ja' }
+          - { g: pt, l: 'pt', pip: qwen-tts }
+          - { g: en, l: 'en', pip: qwen-tts }
+          - { g: es, l: 'es', pip: qwen-tts }
+          - { g: c, l: 'fr,de,it', pip: qwen-tts }
+          - { g: d, l: 'ru,ja,zh', pip: qwen-tts }
+          - { g: e, l: 'ar,hi', pip: voxcpm }
     concurrency:
       group: gravar-${{ matrix.g }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
     env:
@@ -355,23 +387,26 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: data/ia/voz-${{ matrix.g }}
-          key: voz-${{ matrix.g }}-${{ github.run_id }}
-          restore-keys: voz-${{ matrix.g }}-
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cache/supertonic3
-            ~/.cache/huggingface
-          key: modelo-voz-1
-      - name: Gravar
+          key: duda-${{ matrix.g }}-${{ github.run_id }}
+          restore-keys: duda-${{ matrix.g }}-
+      - name: Conferir o que falta
+        id: falta
         run: |
-          pip install -q --break-system-packages supertonic soundfile numpy
-          if [ -s data/ia/roteiro.json ]; then python3 scripts/voz.py 540 "${{ matrix.l }}" ${{ matrix.g }}; fi
+          if [ -s data/ia/roteiro.json ]; then n=$(python3 scripts/voz.py 0 "${{ matrix.l }}" ${{ matrix.g }} | tee /dev/stderr | tail -1 | grep -o '[0-9]*$'); else n=0; fi
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+      # o modelo é baixado a cada vez, sem guardar: ele tomaria o espaço do acervo de notícias
+      - name: Gravar
+        if: steps.falta.outputs.n != '0'
+        run: |
+          python3 -m venv v
+          v/bin/pip install -q torch==2.9.1 torchaudio==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          v/bin/pip install -q ${{ matrix.pip }} soundfile
+          v/bin/python scripts/voz.py 600 "${{ matrix.l }}" ${{ matrix.g }}
       - name: Guardar vozes
         uses: actions/cache/save@v6
         with:
           path: data/ia/voz-${{ matrix.g }}
-          key: voz-${{ matrix.g }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: duda-${{ matrix.g }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   # Espera 3 minutos e meio e chama a rodada seguinte. Uma sequência nova cancela a anterior.
   proxima:
