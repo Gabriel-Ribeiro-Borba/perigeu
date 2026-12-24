@@ -286,7 +286,7 @@ jobs:
             data/ia/voz
           key: res1-${{ github.run_id }}-${{ github.run_attempt }}
 
-  # Espera 5 minutos e meio e chama a rodada seguinte. Uma sequência nova cancela a anterior.
+  # Espera 3 minutos e meio e chama a rodada seguinte. Uma sequência nova cancela a anterior.
   proxima:
     needs: publicar
     if: always() && needs.publicar.result != 'cancelled' && github.ref == 'refs/heads/main' && github.repository == 'Gabriel-Ribeiro-Borba/perigeu'
@@ -299,7 +299,7 @@ jobs:
       actions: write
     steps:
       - name: Esperar
-        run: sleep 330
+        run: sleep 210
       - name: Chamar a próxima rodada
         env:
           GH_TOKEN: ${{ github.token }}

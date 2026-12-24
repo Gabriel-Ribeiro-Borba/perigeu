@@ -1,5 +1,5 @@
 // Jogos de mesa da edição: Quatro grupos, Palavra do dia, Mais ou menos e Linha do tempo.
-import { avanca, C, D, I, material, resultado, som, sorte, t, tela } from './nucleo.js'; import { $, $$, big, esc, flag, fold, num, safe, tag, usd } from '../util.js'; import { propria } from '../i18n.js'; import { varre } from '../trad.js';
+import { avanca, gira, C, D, I, material, resultado, som, sorte, t, tela } from './nucleo.js'; import { $, $$, big, esc, flag, fold, num, safe, tag, usd } from '../util.js'; import { propria } from '../i18n.js'; import { varre } from '../trad.js';
 const palco = $('#palco');
 // ---------- Quatro grupos ----------
 function montaGrupos(j, r) {
@@ -18,7 +18,7 @@ export async function grupos(ctx) {
 // ---------- Palavra do dia ----------
 export const temPalavra = () => propria('jogo.palavras');
 export function palavra(ctx) {
-  const r = sorte('palavra'), alvo = fold(r.um(t('jogo.palavras').split('|'))), N = alvo.length, L = [], T = {}; let at = ''; const ordem = 'qwertyuiop|asdfghjkl|zxcvbnm'.split('|');
+  const r = sorte('palavra'), alvo = fold(gira('palavra', t('jogo.palavras').split('|'), 1)[0]), N = alvo.length, L = [], T = {}; let at = ''; const ordem = 'qwertyuiop|asdfghjkl|zxcvbnm'.split('|');
   const cor = p => { const o = Array(N).fill('n'), s = [...alvo]; [...p].forEach((c, i) => { if (c === s[i]) { o[i] = 'c'; s[i] = ''; } }); [...p].forEach((c, i) => { if (o[i] === 'n' && s.includes(c)) { o[i] = 'q'; s[s.indexOf(c)] = ''; } }); return o; };
   const acaba = ok => { document.removeEventListener('keydown', kd); resultado(ctx, 'palavra', ok ? [100, 90, 75, 60, 45, 30][L.length - 1] : 0, { txt: t('pl.era', { x: `<b>${esc(alvo.toUpperCase())}</b>` }), grade: L.map(p => cor(p).map(x => ({ c: '🟩', q: '🟨', n: '⬛' })[x]).join('')).join('\n'), extra: `<p><button class="lk" id="plq">${t('pl.entenda', { x: esc(alvo) })}</button></p>` }); $('#plq').onclick = () => ctx.vai('entenda', alvo); };
   const poe = (msg = t('pl.regra', { n: N })) => { tela(ctx, 'palavra', `<p id="jd" role="status">${msg}</p><div class="letras" style="--n:${N}">${Array.from({ length: 6 }, (_, l) => { const p = L[l] || (l === L.length ? at.padEnd(N) : ''.padEnd(N)), c = L[l] ? cor(L[l]) : []; return [...p].map((x, i) => `<i class="${c[i] || ''}">${x === ' ' ? '' : x}</i>`).join(''); }).join('')}</div><div class="teclado">${ordem.map((l, i) => `<div>${i === 2 ? `<button data-c="ok" class="larga">${t('pl.ok')}</button>` : ''}${[...l].map(c => `<button data-c="${c}" class="${T[c] || ''}" aria-label="${c}${T[c] ? ', ' + t('pl.' + T[c]) : ''}">${c}</button>`).join('')}${i === 2 ? `<button data-c="del" class="larga" aria-label="${t('pl.apagar')}">←</button>` : ''}</div>`).join('')}</div>`, `<span>${t('jogo.de', { i: Math.min(6, L.length + 1), n: 6 })}</span>`); $$('.teclado button', palco).forEach(b => b.onclick = () => tecla(b.dataset.c)); };

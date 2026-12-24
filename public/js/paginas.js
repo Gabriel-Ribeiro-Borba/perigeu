@@ -45,7 +45,7 @@ export function comparar(x) {
 const REG = ['Américas', 'Europa', 'África', 'Ásia', 'Oceania'];
 export const lista = () => pag(t('n.lista'), '', REG.map(r => `<section><h3>${t('reg.' + r)}</h3><div class="temas">${D.geo.list.filter(c => c.reg === r).sort(ord).map(c => { const s = D.world.stats[c.id]; return `<button data-act="pais" data-id="${c.id}" style="grid-template-columns:auto minmax(0,1fr) auto">${flag(c.id)}<strong>${esc(c.n)}</strong><small>${s ? t('hoje', { n: num(s.n) }) : ''}</small></button>`; }).join('')}</div></section>`).join(''), { tipo: 'lista' });
 /** Tudo o que o site tem, em grupos. */
-const GRUPOS = [['mn.noticias', ['capa', 'shot', 'hoje', 'pesquisa', 'temas', 'tv', 'jornal']], ['mn.entender', ['radar', 'checar', 'entenda', 'net', 'bloc', 'tempo', 'comparar']], ['mn.dados', ['mercados', 'natureza', 'lista']], ['mn.voce', ['meu', 'jogos', 'ajustes']], ['mn.perigeu', ['sobre', 'fontes', 'privacidade']]];
+const GRUPOS = [['mn.noticias', ['capa', 'shot', 'hoje', 'pesquisa', 'temas', 'tv', 'jornal']], ['mn.entender', ['radar', 'checar', 'entenda', 'net', 'bloc', 'tempo', 'comparar']], ['mn.dados', ['mercados', 'natureza', 'lista']], ['mn.voce', ['meu', 'jogos', 'ajustes']], ['mn.perigeu', ['sobre', 'fontes', 'termos', 'privacidade']]];
 export const menuTela = () => { pag(t('n.menu'), '', `<div class="mapa-site">${GRUPOS.map(([g, l]) => `<section><h3>${t(g)}</h3><ul>${l.filter(k => !M.cfg('lista') || !['tv', 'tempo'].includes(k)).map(k => `<li><button data-act="vai" data-id="${k}">${t(k === 'comparar' ? k : 'n.' + k)}</button></li>`).join('')}${g === 'mn.perigeu' ? `<li><a href="${correio()}">${t('sobre.b5')}</a></li>` : ''}</ul></section>`).join('')}</div>`, { tipo: 'menu' }); app.alta(); };
 const correio = () => `mailto:borba.gribeiro@gmail.com?subject=${encodeURIComponent('Perigeu: ' + t('sobre.b5'))}&body=${encodeURIComponent(`\n\n\n---\n${location.href}\n${innerWidth}x${innerHeight}, ${I.l}\n${navigator.userAgent}`)}`;
 // ---------- atalhos do teclado ----------
@@ -55,6 +55,7 @@ const listaAtalhos = () => `<div class="atl"><div><h4>${t('at.mapa')}</h4><ul>${
 export function atalhos() { let d = $('#atalhos'); if (d?.open) return d.close(); d?.remove(); d = document.createElement('dialog'); d.id = 'atalhos'; d.innerHTML = `<header><h2>${t('aj.atalhos')}</h2><button data-f>${t('fechar')}</button></header>${listaAtalhos()}`; document.body.append(d); d.onclick = e => { if (e.target === d || e.target.closest('[data-f]')) d.close(); }; d.onclose = () => d.remove(); d.showModal(); }
 const texto = a => a.map(([h, p]) => `<section>${h ? `<h3>${t(h)}</h3>` : ''}<p class="txt">${t(p)}</p></section>`).join('');
 export const sobre = () => pag(t('n.sobre'), t('slogan'), texto([1, 2, 3, 4].map(i => ['sobre.t' + i, 'sobre.p' + i])) + `<section><h3>${t('sobre.t5')}</h3><p class="txt">${t('sobre.p5')}</p><p class="ac"><a class="bt cheio" href="${correio()}">${t('sobre.b5')}</a><a href="mailto:borba.gribeiro@gmail.com">borba.gribeiro@gmail.com</a></p></section>`, { tipo: 'sobre' });
+export const termos = () => pag(t('n.termos'), t('te.d'), texto([1, 2, 3, 4, 5].map(i => ['te.t' + i, 'te.p' + i])), { tipo: 'termos' });
 export const privacidade = () => pag(t('n.privacidade'), '', texto([1, 2, 3].map(i => ['', 'priv.p' + i])), { tipo: 'privacidade' });
 
 // ---------- ajustes ----------

@@ -1,5 +1,5 @@
 // Jogos rápidos da edição: Silhueta (que país tem este formato?) e Manchete com lacuna (que palavra falta?).
-import { avanca, C, D, material, resultado, som, sorte, t, tela } from './nucleo.js'; import { $, $$, esc, flag, fold } from '../util.js'; import { silhueta as desenho } from '../mapa.js';
+import { avanca, gira, C, D, material, resultado, som, sorte, t, tela } from './nucleo.js'; import { $, $$, esc, flag, fold } from '../util.js'; import { silhueta as desenho } from '../mapa.js';
 const N = 6;
 function rodadas(ctx, nome, l, refaz) {
   const g = []; let i = 0; const passo = () => {
@@ -9,7 +9,7 @@ function rodadas(ctx, nome, l, refaz) {
 }
 export async function silhueta(ctx) {
   const j = await material(), r = sorte('silhueta'), gr = D.geo.list.filter(c => c.area > 25000 && c.pop?.[1] > 1e6 && c.id !== 'AQ'), l = [];
-  for (const c of r.mix(gr.filter(c => (j.st[c.id] || 0) > 20))) { if (l.length === N) break; const d = await desenho(c.id, 260, 170); if (!d) continue; const o = r.mix([c, ...r.mix(gr.filter(z => z.id !== c.id && z.reg === c.reg)).slice(0, 3)]); if (o.length < 4) continue; l.push({ p: t('si.pergunta'), x: `<svg class="forma" viewBox="0 0 260 170" role="img" aria-label="${esc(t('si.alt', { x: c.reg }))}">${d}</svg>`, o: o.map(z => ({ h: esc(z.n), ok: z.id === c.id })), certa: C(c.id).n, pais: c.id }); }
+  for (const c of gira('silhueta', gr, 12)) { if (l.length === N) break; const d = await desenho(c.id, 260, 170); if (!d) continue; const o = r.mix([c, ...r.mix(gr.filter(z => z.id !== c.id && z.reg === c.reg)).slice(0, 3)]); if (o.length < 4) continue; l.push({ p: t('si.pergunta'), x: `<svg class="forma" viewBox="0 0 260 170" role="img" aria-label="${esc(t('si.alt', { x: c.reg }))}">${d}</svg>`, o: o.map(z => ({ h: esc(z.n), ok: z.id === c.id })), certa: C(c.id).n, pais: c.id }); }
   l.length ? rodadas(ctx, 'silhueta', l, () => silhueta(ctx)) : ctx.vai('jogos');
 }
 /** Palavra que vale esconder: minúscula, longa e que apareça uma vez só na manchete. */

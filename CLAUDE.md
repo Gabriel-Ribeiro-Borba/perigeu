@@ -36,6 +36,8 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Tradução das manchetes | `scripts/traduz.mjs` e `tradutor.mjs` (robô), `TR` em `public/js/data.js`, `versao()` em `util.js` |
 | Conexões / Minha página | `public/js/conexoes.js` / `minha.js` |
 | Assuntos, alianças, comparar, ajustes, fontes, sobre | `public/js/paginas.js` |
+| Previsão do tempo mundial / Sol e Lua por lugar | `public/js/clima.js` (Open-Meteo) / `astro.js` |
+| Laboratório de mercados | `public/js/lab.js` (painéis da TradingView e contas próprias) |
 | Planeta: eventos, clima, céu | `public/js/planeta.js`; dados do robô em `server/ceu.mjs` |
 | Mercados | `public/js/mercados.js` |
 | Planeta, câmera, agulhas, arcos, luz | `public/js/globe.js` |
@@ -57,7 +59,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 
 ## Cuidados
 
-- O robô anda em cadeia, com autorização do dono (23/12/2026): a tarefa `proxima` de `publicar.yml` espera 5 minutos e meio e chama a rodada seguinte, o que dá uma edição a cada 8 ou 9 minutos. Todo envio para a `main` reinicia a cadeia. Se o site ficar mais de 30 minutos sem edição nova, veja a aba Actions; um envio ou o botão Run workflow religa.
+- O robô anda em cadeia, com autorização do dono (23/12/2026): a tarefa `proxima` de `publicar.yml` espera 3 minutos e meio e chama a rodada seguinte, o que dá uma edição a cada 6 ou 7 minutos. Todo envio para a `main` reinicia a cadeia. Se o site ficar mais de 30 minutos sem edição nova, veja a aba Actions; um envio ou o botão Run workflow religa.
 - O horário do robô (`cron`) precisa ser gravado pela conta do dono do repositório; quando outra conta grava, o GitHub não dispara. Só mexa nele com autorização do dono.
 - O site tem três modos, escolhidos em `public/js/data.js`: publicado (existe `data/version.json`), com servidor (`/api`) e edição salva. Não envie `public/data/version.json` para o repositório; o robô o cria.
 - `public/data/c`, `world.json` e `editorial.json` do repositório são só uma edição de reserva. O robô gera os novos a cada rodada, então não é preciso atualizá-los.
@@ -75,6 +77,8 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - Telas: até 999 px é o layout de celular e tablet (`largo()` em `main.js` e as regras do fim de `app.css`); a folha usa `@container folha` para se ajustar à própria largura, e a letra cresce com a tela.
 - A voz é uma só, feminina (F5 do Supertonic, em `scripts/voz.py`). No aparelho, `voz.js` prefere vozes femininas.
 - `geo.js`: país cujo nome contém o de outro (República Democrática do Congo, Sudão do Sul, Guiné-Bissau) entra em `COMPOSTOS`.
+- Os jogos não repetem: listas fixas (países, capitais, palavras, gráficos) saem por `gira()` em `nucleo.js`, que só repete um item depois de usar todos.
+- Medidas de coluna em `grid-template-columns` vão em `rem`: a letra cresce com a tela, e coluna em `px` deixa texto colado.
 - No endereço, `#br` abre um país e `#capa` uma página. Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.
 - Todo texto vindo de fora (manchetes, nomes de sites) passa por `esc()` e todo link por `safe()` antes de virar HTML.

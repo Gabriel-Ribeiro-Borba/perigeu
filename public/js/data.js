@@ -39,6 +39,6 @@ export function listen(cb) {
     document.addEventListener('visibilitychange', () => { if (!document.hidden && es.readyState === 2) open(); });
   } else if (D.auto) {
     let at = Date.now(); const look = async () => { if (document.hidden) return; at = Date.now(); try { const { gen } = await get(`data/version.json?t=${at}`, 8000); if (gen > D.world.gen) { const w = await get(`data/world.json?v=${gen}`, 25000); D.v = `?v=${gen}`; await traducoes('w'); limpa(w); junta(w); await temas; D.world = w; cache.clear(); packs.clear(); D.x = {}; cb({ type: 'world', gen }); } } catch {} };
-    setInterval(look, 120000); document.addEventListener('visibilitychange', () => { if (Date.now() - at > 60000) look(); });
+    setInterval(look, 45000); document.addEventListener('visibilitychange', () => { if (Date.now() - at > 30000) look(); });
   }
 }
