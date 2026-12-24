@@ -7,7 +7,7 @@ import { W, wireFor } from './live.js';
 import { varre } from './trad.js';
 import { silhueta } from './mapa.js';
 import { ask } from './ai.js';
-import { acoes, app, cabecalho, chegou, ctx, el, fita, lista, mostra, noticia, paises, reg, resumoIA } from './folha.js';
+import { acoes, app, cabecalho, chegou, ctx, el, fita, lista, mostra, noticia, paises, reg, resumoIA, dicaK } from './folha.js';
 import { $, C, ago, big, esc, flag, icon, join, kDe, lead, leio, num, safe, tag, title, topic, topicMin, tt, usd } from './util.js';
 const ia = new Map(), RANGE = { h: 3600, d: 86400, w: 604800, m: 2678400, x: 5270400 };
 
@@ -16,7 +16,7 @@ function panorama(d) {
   const tot = ED.reduce((a, k) => a + (s[k] || 0), 0) || 1, k = lead(s), r = s.r === null || n < 10 ? '' : s.r >= 1.4 ? t('pan.mais', { x: `<b>${num(s.r, 1)}</b>` }) : t(s.r <= .7 ? 'pan.menos' : 'pan.igual'), tg = join(s.t.slice(0, 2).map(x => `<b>${esc(tag(x))}</b>`)), dif = s.o30 === null || s.n < 25 ? 0 : s.o - s.o30, j = d.rel[0];
   return `<p class="txt">${[t('pan.n', { n: `<b>${num(n)}</b>`, r }), s[k] / tot > .45 ? t('pan.foco', { k: `<b>${topicMin(k)}</b>`, t: tg }) : t('pan.dividido', { t: tg }), dif <= -.9 ? t('pan.neg') : dif >= .9 ? t('pan.pos') : '', j ? t('pan.junto', { x: `<b>${esc(C(j.c).n)}</b>`, t: esc(tag(j.t[0])) }) : ''].filter(Boolean).join(' ')}</p>`;
 }
-const filtroK = (st, on) => { const tt = ED.reduce((a, k) => a + (st[k] || 0), 0) || 1; return `<div class="barra" aria-hidden="true" style="margin:16px 0 4px">${ED.filter(k => st[k]).map(k => `<i class="f${k}" style="flex:${st[k]}"></i>`).join('')}</div><div class="filtro" role="group"><button data-act="k" data-k="" aria-pressed="${!on}">${t('k.todas')}</button>${ED.filter(k => st[k] / tt >= .01).map(k => `<button class="${k}" data-act="k" data-k="${k}" aria-pressed="${on === k}">${topic(k)} ${Math.round(st[k] / tt * 100)}%</button>`).join('')}</div>`; };
+const filtroK = (st, on) => { const tt = ED.reduce((a, k) => a + (st[k] || 0), 0) || 1; return `<div class="barra viva" aria-hidden="true">${ED.filter(k => st[k]).map(k => `<i class="f${k}" style="flex:${st[k]}" data-act="k" data-k="${on === k ? '' : k}" data-tip="${dicaK(k, st[k], tt)}"></i>`).join('')}</div><div class="filtro" role="group"><button data-act="k" data-k="" aria-pressed="${!on}">${t('k.todas')}</button>${ED.filter(k => st[k] / tt >= .01).map(k => `<button class="${k}" data-act="k" data-k="${k}" aria-pressed="${on === k}">${topic(k)} ${Math.round(st[k] / tt * 100)}%</button>`).join('')}</div>`; };
 const nota = (x, id) => (x.top ? 5 : 0) + Math.log2(1 + (x.n || 1)) * 2.4 + [-2, 2, 6][leio(x)] + (x.c[0] === id ? 4 : 0) - Math.max(0, now() - x.d) / 86400 * (ctx?.range === 'd' || ctx?.range === 'h' ? 7 : 1);
 function filtra() { const { d, k, range, day, sort, id, so } = ctx; let l = d.items.filter(x => (!k || x.k === k) && (!so || x.l === I.l || (I.l === 'pt' && x.pt))); l = day ? l.filter(x => Math.floor(x.d / 86400) === day) : l.filter(x => now() - x.d < RANGE[range] + (range === 'h' ? 0 : 1800)); if (sort) return l.sort((a, b) => b.d - a.d); const seen = {}; return l.map(x => [x, nota(x, id)]).sort((a, b) => b[1] - a[1]).map(([x, v]) => [x, v - 2.2 * (seen[x.s] = (seen[x.s] || 0) + 1)]).sort((a, b) => b[1] - a[1]).map(x => x[0]); }
 const dt = (k, o = { day: 'numeric', month: 'short' }) => new Date(k * 864e5).toLocaleDateString(I.loc, { ...o, timeZone: 'UTC' });

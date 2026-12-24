@@ -5,7 +5,7 @@ import { ED, TAGS } from './topics.js';
 import { M } from './meu.js';
 import { W } from './live.js';
 import { numeros } from './pais.js';
-import { acoes, app, cabecalho, el, fita, lista as listaN, mostra, noticia, paises, resumoIA, textoIA } from './folha.js';
+import { acoes, app, cabecalho, el, fita, lista as listaN, mostra, noticia, paises, resumoIA, textoIA, dicaK } from './folha.js';
 import { barras } from './arquivo.js';
 import { varre } from './trad.js';
 import { le, prepara as prepararVoz } from './voz.js';
@@ -20,7 +20,7 @@ export function temas(x) {
   const T = D.world.tags || {}, o = Object.entries(T).filter(([i]) => TAGS[i]).sort((a, b) => b[1].n - a[1].n), mx = o[0]?.[1].n || 1, v = T[x], atual = `<span>${t('atualizado', { t: `<span data-ago="${D.world.gen}">${ago(D.world.gen)}</span>` })}</span>`;
   if (!v || !TAGS[x]) {
     const tot = Object.fromEntries(ED.map(k => [k, o.filter(([i]) => TAGS[i] === k).reduce((s, y) => s + y[1].n, 0)])), soma = Object.values(tot).reduce((a, b) => a + b, 0) || 1, alta = o.map(([i, y]) => [i, sobe(i), y.n]).filter(y => y[1] >= 1.12 && y[2] > mx * .03).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    return pag(t('n.temas'), t('temas.d'), `<section><h3>${t('temas.divide')}</h3><div class="barra alta" role="img" aria-label="${ED.map(k => `${topic(k)} ${Math.round(tot[k] / soma * 100)}%`).join(', ')}">${ED.map(k => `<i class="f${k}" style="flex:${tot[k]}" data-tip="<b>${topic(k)}</b><br>${num(tot[k])}"></i>`).join('')}</div><div class="legb">${ED.map(k => `<a href="#t-${k}" class="${k}" data-act="ancora" data-x="t-${k}"><i class="pinta f${k}"></i>${topic(k)} <b>${Math.round(tot[k] / soma * 100)}%</b></a>`).join('')}</div></section>
+    return pag(t('n.temas'), t('temas.d'), `<section><h3>${t('temas.divide')}</h3><div class="barra alta viva" role="img" aria-label="${ED.map(k => `${topic(k)} ${Math.round(tot[k] / soma * 100)}%`).join(', ')}">${ED.map(k => `<i class="f${k}" style="flex:${tot[k]}" data-act="ancora" data-x="t-${k}" data-tip="${dicaK(k, tot[k], soma)}"></i>`).join('')}</div><div class="legb">${ED.map(k => `<a href="#t-${k}" class="${k}" data-act="ancora" data-x="t-${k}"><i class="pinta f${k}"></i>${topic(k)} <b>${Math.round(tot[k] / soma * 100)}%</b></a>`).join('')}</div></section>
     ${alta.length ? `<section><h3>${t('temas.subindo')}</h3><p class="small">${t('temas.subindo.d')}</p><ol class="sobem">${alta.map(([i, s]) => `<li class="${TAGS[i]}"><button data-act="vai" data-id="temas" data-x="${i}"><strong>${esc(tag(i))}</strong>${mini(i, TAGS[i])}${vari(s)}</button></li>`).join('')}</ol></section>` : ''}
     ${ED.map(k => `<section id="t-${k}"><h3>${topic(k)}</h3><p class="small" style="margin-bottom:6px">${t(`k.${k}.d`)}</p><div class="temas">${o.filter(([i]) => TAGS[i] === k).map(([i, y]) => `<button data-act="vai" data-id="temas" data-x="${i}"><strong>${esc(tag(i))}</strong><span class="tr"><i class="f${k}" style="width:${Math.max(3, Math.sqrt(y.n / mx) * 100)}%"></i></span>${mini(i, k)}<small>${num(y.n)}</small></button>`).join('')}</div></section>`).join('')}<p class="small" style="margin-top:18px">${t('temas.nota')}</p>`, { tipo: 'temas' }, atual);
   }
