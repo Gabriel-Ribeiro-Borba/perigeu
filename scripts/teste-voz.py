@@ -8,8 +8,8 @@ def go(n,p):
 modo=sys.argv[1]
 if modo!='bf16':
     tm.float()
-    try: tm.config.dtype='float32'
-    except Exception as e: print(e)
+    tm.config.dtype='float32'
+    for n in ('base_lm','residual_lm'): getattr(tm,n).setup_cache(1,tm.config.max_length,'cpu',torch.float32)
 if modo=='q8':
     for n in ('base_lm','residual_lm','feat_decoder','feat_encoder'):
         if hasattr(tm,n): setattr(tm,n,torch.ao.quantization.quantize_dynamic(getattr(tm,n),{torch.nn.Linear},dtype=torch.qint8))
