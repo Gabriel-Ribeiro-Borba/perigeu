@@ -46,8 +46,12 @@ export const link = x => { const u = cru(x); return versao(x).auto && u ? gt(u) 
 export const fonte = x => { const v = versao(x); return v.s || x.s || x.a?.[0]?.s; };
 /** Marca uma manchete para a tradução automática do navegador. */
 export const tt = x => { const v = versao(x); return `${I.dir === 'rtl' ? 'dir="auto" ' : ''}data-tt="${esc(v.i || x.i)}" data-tl="${esc(v.l || I.l)}"${v.l && v.l !== I.l && !I.google ? ` lang="${esc(v.l)}"` : ''}`; };
-/** O desenho da notícia: um mapa feito pelo próprio site (mapa.js). As fotos dos jornais têm dono e não entram aqui. cls 'grande' é o mapa da região; os demais, a silhueta do país. */
-export const figura = (x, cls = '') => { const c = x.c.filter(i => D.byId[i]).slice(0, 4); return c.length ? `<mapa-pais class="${cls} ${x.k}" data-c="${c}" aria-hidden="true"></mapa-pais>` : ''; };
+export const foto = x => M.cfg('dados') || !D.auto ? null : x.m || (x.a || []).find(a => a.m)?.m;
+const daFoto = x => { const a = x.m && x.s ? x : (x.a || []).find(a => a.m) || x, s = a.ms || a.s; return { s, u: a.ms ? (a.x || []).find(y => y.s === s)?.u : a.u }; };
+/** Crédito da foto: o veículo que a publicou, com o link da reportagem. */
+export const credito = x => { const f = daFoto(x); return !f.s ? '' : `<p class="cred">${t('foto.de', { s: f.u ? `<a href="${safe(f.u)}" target="_blank" rel="noopener">${esc(f.s)}</a>` : esc(f.s) })}</p>`; };
+/** Foto da notícia, sempre carregada do site do veículo. A grande leva o crédito embaixo; a pequena, ao passar o mouse. */
+export const img = (x, cls = '') => { const m = foto(x); if (!m) return ''; const i = `<img class="${cls}" src="${safe(m)}" alt="" title="${esc(t('foto.de', { s: daFoto(x).s || '' }))}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`; return cls === 'grande' ? `<div class="foto">${i}${credito(x)}</div>` : i; };
 /** Atualiza uma lista (itens com data-i) mexendo só no que mudou: não pisca, não perde foto nem tradução. */
 export function refaz(ol, itens, html) {
   const tem = new Map([...ol.children].map(e => [e.dataset.i, e])), fica = new Set(itens.map(a => String(a.i))); for (const [i, e] of tem) if (!i || !fica.has(i)) e.remove();

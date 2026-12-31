@@ -1,5 +1,5 @@
 // Dados do mundo: 28 indicadores do Banco Mundial e três medidas do noticiário, no globo, no mapa e em ranking; cruzamento de dois deles; tabela para baixar.
-import { D, extra } from './data.js'; import { I, t } from './i18n.js'; import { IND } from './indicadores.js'; import { graf, liga, esquece } from './graf.js'; import { mundo } from './mapa.js'; import { tabela } from './tabela.js';
+import { D, extra } from './data.js'; import { I, t } from './i18n.js'; import { IND } from './indicadores.js'; import { graf, liga, esquece } from './graf.js'; import { mundo } from './mapa.js'; import { tabela } from './tabela.js'; import { spearman } from './core/planilha.js';
 import { acoes, aoFechar, app, cabecalho, ctx, el, mostra } from './folha.js'; import { $, $$, C, HEX, esc, flag, num } from './util.js';
 const REG = ['Américas', 'Europa', 'África', 'Ásia', 'Oceania'], VIVO = { nn: ['agora', '', 'x', 0], nr: ['agora', '', '×', 1], no: ['agora', '', '', 1] }, TODOS = { ...VIVO, ...IND }, GR = ['agora', 'povo', 'eco', 'soc', 'amb'], LOG = new Set(['pop', 'dens', 'pib', 'pc', 'ppp', 'nn', 'homic', 'co2', 'medicos', 'infantil']);
 let V = null, em = ''; const F = { k: 'vida', x: 'pc', y: 'vida', aba: 'rank', reg: '', sobe: false, max: 20, pais: '' };
@@ -43,7 +43,6 @@ async function pais() {
 }
 // ---------- cruzar dois indicadores ----------
 /** Correlação de postos (Spearman): de −1 a 1, sem depender de escala. */
-export function spearman(l) { const pos = v => { const o = v.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]), r = []; for (let i = 0; i < o.length;) { let j = i; while (j < o.length && o[j][0] === o[i][0]) j++; for (let q = i; q < j; q++) r[o[q][1]] = (i + j - 1) / 2; i = j; } return r; }, a = pos(l.map(p => p[0])), b = pos(l.map(p => p[1])), n = l.length, m = (n - 1) / 2; let s = 0, x = 0, y = 0; for (let i = 0; i < n; i++) { s += (a[i] - m) * (b[i] - m); x += (a[i] - m) ** 2; y += (b[i] - m) ** 2; } return x && y ? s / Math.sqrt(x * y) : 0; }
 function cruzar(b) {
   b.innerHTML = `<p class="txt">${t('da.cruzar.d')}</p><div class="onde2">${escolhe('dax', F.x, t('da.eixox'))}${escolhe('day', F.y, t('da.eixoy'))}</div><p class="txt" id="dac"></p><div id="das"></div><div class="ac"><button data-act="dacsvx">${t('da.baixa')}</button></div><p class="small">${t('in.fonte')}</p>`;
   for (const [id, k] of [['dax', 'x'], ['day', 'y']]) $('#' + id, b).onchange = e => { F[k] = e.target.value; F.max = 20; pontos(); }; pontos();

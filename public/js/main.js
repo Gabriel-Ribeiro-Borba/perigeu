@@ -19,7 +19,7 @@ import { pacote } from './data.js';
 import { vira } from './arquivo.js';
 import { ED } from './topics.js';
 import { cotas } from './mercados.js';
-import { $, $$, C, HEX, ago, esc, flag, fold, kDe, lead, num, tag, title, topic, topicMin, tt } from './util.js';
+import { $, $$, C, HEX, ago, esc, flag, fold, img, kDe, lead, num, tag, title, topic, topicMin, tt } from './util.js';
 
 // Páginas que só são baixadas quando alguém abre (ou, com o site já pronto, aos poucos em segundo plano). com(f) roda f quando o arquivo chega, se a pessoa ainda estiver nela.
 let contexto = null; const tarde = (imp, liga) => { let m = null, p = null; const vem = () => p ||= imp().then(x => { if (liga) x.init(contexto); return m = x; }, e => { p = null; throw e; }); return { get m() { return m; }, vem, com(f) { if (m) return f(m); const q = modo; vem().then(x => { if (modo === q) { f(x); enquadra(!F.el.hidden); } }, () => aviso(t('erro.pais'))); } }; };

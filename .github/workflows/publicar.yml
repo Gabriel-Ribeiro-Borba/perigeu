@@ -48,6 +48,41 @@ jobs:
         if: github.event_name != 'schedule'
         run: npm test
 
+      # 31/12/2026, uma vez só: traz o acervo guardado antes do corte de fontes (ver scripts/atualizar.mjs). Pode ser apagado depois que o volume voltar
+      - uses: actions/cache/restore@v6
+        if: steps.pages.outputs.ligado
+        with:
+          path: data/store.json.gz
+          key: acervo2-53024834138-1
+      - uses: actions/cache/restore@v6
+        if: steps.pages.outputs.ligado
+        with:
+          path: |
+            data/ia/ceu.json
+            data/ia/mercado.json
+            data/ia/jogos.json
+            data/ia/hoje.json
+            data/ia/checa.json
+          key: ceu1-53024834138-1
+      - uses: actions/cache/restore@v6
+        if: steps.pages.outputs.ligado
+        with:
+          path: data/trad
+          key: trad-a-53024834138-1
+      - uses: actions/cache/restore@v6
+        if: steps.pages.outputs.ligado
+        with:
+          path: data/trad
+          key: trad-b-53024834138-1
+      - uses: actions/cache/restore@v6
+        if: steps.pages.outputs.ligado
+        with:
+          path: data/trad
+          key: trad-c-53024834138-1
+      - name: Separar o acervo de antes
+        if: steps.pages.outputs.ligado
+        run: mkdir -p data/antes; mv data/store.json.gz data/ia/mercado.json data/ia/checa.json data/trad data/antes/ || true
+
       - name: Recuperar o acervo da última rodada
         if: steps.pages.outputs.ligado
         uses: actions/cache/restore@v6
@@ -160,6 +195,10 @@ jobs:
           key: trad-c-${{ github.run_id }}
           restore-keys: trad-c-
 
+      - name: Juntar as traduções de antes
+        if: steps.pages.outputs.ligado
+        run: node scripts/traducoes-de-antes.mjs
+
       - name: Buscar notícias
         if: steps.pages.outputs.ligado
         run: node --max-old-space-size=6000 scripts/atualizar.mjs
@@ -245,6 +284,11 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: data/trad
+          key: trad-${{ matrix.g }}-53024834138-1
+      - run: mkdir -p data/antes; mv data/trad data/antes/ || true
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/trad
           key: trad-${{ matrix.g }}-${{ github.run_id }}
           restore-keys: trad-${{ matrix.g }}-
       - uses: actions/cache@v6
@@ -253,6 +297,7 @@ jobs:
           key: modelos-trad-${{ matrix.g }}-1
       - name: Traduzir
         run: |
+          node scripts/traducoes-de-antes.mjs
           npm i --no-save @browsermt/bergamot-translator@0.4.9 --silent
           node --max-old-space-size=6000 scripts/snapshot.mjs --site
           node --max-old-space-size=5000 scripts/traduz.mjs 500 "${{ matrix.l }}" ${{ matrix.g }}
