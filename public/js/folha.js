@@ -6,7 +6,8 @@ import { W } from './live.js';
 import { T, varre } from './trad.js';
 import { ask } from './ai.js';
 import { termsIn } from './glossary.js';
-import { $, $$, C, ago, esc, flag, foto, fonte, img, kDe, lang, legivel, link, cru, gt, num, quando, safe, tag, title, tt, versao, when } from './util.js';
+import './mapa.js';
+import { $, $$, C, ago, esc, figura, flag, fonte, kDe, lang, legivel, link, cru, gt, num, quando, safe, tag, title, tt, versao, when } from './util.js';
 export const el = $('#folha'), reg = new Map(), acoes = {}; export let ctx = null; export let app = null; const aiX = new Map(); let volta = null;
 export const liga = a => { app = a; };
 /** Quem quer pôr algo em toda folha que abre (o Shot usa para o botão de voltar). */
@@ -28,7 +29,7 @@ export const meta = x => { const v = versao(x), n = x.n || 1, d = est(x) ? x.d1 
 /** Uma notícia. chapeu: 'pais' (listas do mundo) ou 'tag' (página de um país). */
 export function noticia(x, { tam = '', fotoG, chapeu = 'pais', semBotoes, curto, aberta } = {}) {
   reg.set(x.i, x); const ch = chapeu === 'pais' ? C(x.c[0]).n : tag(x.g[0]);
-  return `<article class="${tam} ${x.k}" data-art="${esc(x.i)}">${fotoG ? img(x, 'grande') : img(x, 'mini')}<p class="chapeu">${esc(ch)}</p>${x.ed ? `<button class="h" data-act="historia" data-i="${x.i}">${esc(x.t)}</button><p class="resumo">${esc(x.txt)}</p>` : `<a class="h" ${tt(x)} href="${safe(link(x))}" target="_blank" rel="noopener">${esc(title(x))}</a>`}${original(x)}${meta(x)}${semBotoes ? '' : botoes(x, curto)}${aberta ? porque(x) : ''}</article>`;
+  return `<article class="${tam} ${x.k}" data-art="${esc(x.i)}">${fotoG ? figura(x, 'grande') : chapeu === 'pais' ? figura(x, 'mini') : ''}<p class="chapeu">${esc(ch)}</p>${x.ed ? `<button class="h" data-act="historia" data-i="${x.i}">${esc(x.t)}</button><p class="resumo">${esc(x.txt)}</p>` : `<a class="h" ${tt(x)} href="${safe(link(x))}" target="_blank" rel="noopener">${esc(title(x))}</a>`}${original(x)}${meta(x)}${semBotoes ? '' : botoes(x, curto)}${aberta ? porque(x) : ''}</article>`;
 }
 /** Texto do robô no idioma de quem lê; sem ele, em inglês (que o navegador pode traduzir). */
 export const textoIA = r => !r ? null : r[I.l] ? { t: r[I.l], l: I.l } : r.en && TR.has(`ia${r.at}${r.en.length}`) ? { t: TR.get(`ia${r.at}${r.en.length}`), l: I.l } : r.en && (I.google || M.cfg('orig')) ? { t: r.en, l: 'en' } : null;
@@ -36,7 +37,7 @@ export const resumoIA = (r, tit = '') => { const x = textoIA(r); return x ? `<di
 /** Texto que aparece sobre cada cor das barras de editoria: nome e porcentagem. */
 export const dicaK = (k, v, soma) => { const p = v / (soma || 1) * 100; return `<b>${esc(t('k.' + k))}</b><br>${p < 1 ? '&lt; 1' : Math.round(p)}%`; };
 export const lista = (l, o) => `<div class="lista">${l.map(x => noticia(x, o)).join('')}</div>`;
-export const curta = a => { reg.set(a.i, a); return `<li class="${a.k}" data-i="${esc(a.i)}"><time data-hora="${a.d || a.d1}">${quando(a.d || a.d1)}</time><div><p class="chapeu">${esc(C(a.c[0]).n)}</p><a class="h" ${tt(a)} href="${safe(link(a))}" target="_blank" rel="noopener">${esc(title(a))}</a></div></li>`; };
+export const curta = a => { reg.set(a.i, a); return `<li class="${a.k}" data-i="${esc(a.i)}"><time data-hora="${a.d || a.d1}">${quando(a.d || a.d1)}</time><div><p class="chapeu">${esc(C(a.c[0]).n)}</p><a class="h" ${tt(a)} href="${safe(link(a))}" target="_blank" rel="noopener">${esc(title(a))}</a><p class="small">${esc(fonte(a) || '')}</p></div></li>`; };
 export function porque(x) {
   const g = x.g[0], terms = !propria('g.fmi') ? [] : termsIn([x.t, title(x), ...(x.a || []).map(a => a.t || '')].join(' ')), src = est(x) ? x.a : x.x || [], ai = aiX.get(x.i);
   return `<div class="expl">${ai ? aiTexto(ai) : propria(`tag.${g}.q`) ? `<p><b>${t('porque.oque', { x: esc(tag(g)) })}</b> ${esc(t(`tag.${g}.o`))}</p><p><b>${t('porque.importa')}</b> ${esc(t(`tag.${g}.q`))}</p>` : ''}
@@ -46,7 +47,7 @@ export function porque(x) {
   ${D.ai && !ai ? `<div><button class="bt" data-act="explica" data-i="${esc(x.i)}">${t('ia.explicar')}</button></div>` : ''}</div>`;
 }
 const aiTexto = a => [['ia.fato', a.o_que], ['ia.contexto', a.contexto], ['ia.importa', a.por_que], ['ia.olho', a.olho]].filter(x => x[1]).map(([h, s]) => `<p><b>${t(h)}.</b> ${esc(s)}</p>`).join('');
-const cartao = a => { reg.set(a.i, a); return `<li data-i="${esc(a.i)}" class="${a.k}"><a class="h" style="font-weight:400" href="${safe(link(a))}" target="_blank" rel="noopener">${foto(a) ? img(a) : `<span class="semfoto">${flag(a.c[0])}</span>`}<span class="h" ${tt(a)}>${esc(title(a))}</span></a><p class="meta"><time data-hora="${a.d}">${quando(a.d)}</time><span>${esc(a.s)}</span></p></li>`; };
+const cartao = a => { reg.set(a.i, a); return `<li data-i="${esc(a.i)}" class="${a.k}"><a class="h" style="font-weight:400" href="${safe(link(a))}" target="_blank" rel="noopener">${ctx?.tipo === 'pais' ? '' : figura(a, 'cart')}<span class="h" ${tt(a)}>${esc(title(a))}</span></a><p class="meta"><time data-hora="${a.d}">${quando(a.d)}</time><span>${esc(a.s)}</span></p></li>`; };
 export const fita = (l, tit = t('sec.fio')) => `<section id="novas" ${l.length ? '' : 'hidden'}><h3>${tit}</h3><ul class="fita">${l.slice(0, 14).map(cartao).join('')}</ul></section>`;
 /** Notícia nova com a folha aberta: entra no lugar certo sem mexer no resto da leitura. */
 export function chegou(a) {
@@ -66,6 +67,6 @@ Object.assign(acoes, {
   explica: async b => { const x = reg.get(b.dataset.i), a = b.closest('article'); b.disabled = true; b.textContent = t('ia.busca'); try { aiX.set(x.i, await ask('explicar', { i: x.i, t: x.t, s: fonte(x), c: x.c, g: x.g, o: (x.a || []).slice(1, 5).map(y => y.t) })); if (a.isConnected) $('.expl', a).outerHTML = porque(x); } catch (e) { b.disabled = false; b.textContent = t('tentar'); b.insertAdjacentHTML('afterend', `<p class="small">${esc(e.message)}</p>`); } },
 });
 el.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) acoes[b.dataset.act]?.(b); });
-el.addEventListener('error', e => { if (e.target.tagName !== 'IMG') return; const f = e.target.closest('.fita'); f ? e.target.replaceWith(Object.assign(document.createElement('span'), { className: 'semfoto' })) : e.target.remove(); }, true);
-el.addEventListener('scroll', () => { if (innerWidth < 1000 && el.scrollTop > 30) el.classList.add('alta'); }, { passive: true });
+el.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+el.addEventListener('scroll', () => { if (innerWidth < 1000 && innerHeight > 500 && el.scrollTop > 30) el.classList.add('alta'); }, { passive: true });
 const dica = $('#chart-tip'); let somedica; const mostraDica = e => { clearTimeout(somedica); const x = e.target.closest('[data-tip]'); if (!x) { dica.hidden = true; return; } dica.innerHTML = x.dataset.tip; dica.hidden = false; dica.style.left = Math.min(innerWidth - dica.offsetWidth - 8, Math.max(8, e.clientX - dica.offsetWidth / 2)) + 'px'; dica.style.top = e.clientY - dica.offsetHeight - (e.pointerType === 'touch' ? 30 : 14) + 'px'; if (e.pointerType === 'touch') somedica = setTimeout(() => { dica.hidden = true; }, 2200); }; el.addEventListener('pointermove', mostraDica); el.addEventListener('pointerdown', mostraDica); el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') dica.hidden = true; });

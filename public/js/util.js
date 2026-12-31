@@ -46,8 +46,8 @@ export const link = x => { const u = cru(x); return versao(x).auto && u ? gt(u) 
 export const fonte = x => { const v = versao(x); return v.s || x.s || x.a?.[0]?.s; };
 /** Marca uma manchete para a tradução automática do navegador. */
 export const tt = x => { const v = versao(x); return `${I.dir === 'rtl' ? 'dir="auto" ' : ''}data-tt="${esc(v.i || x.i)}" data-tl="${esc(v.l || I.l)}"${v.l && v.l !== I.l && !I.google ? ` lang="${esc(v.l)}"` : ''}`; };
-export const foto = x => M.cfg('dados') || !D.auto ? null : x.m || (x.a || []).find(a => a.m)?.m;
-export const img = (x, cls = '') => { const m = foto(x); return m ? `<img class="${cls}" src="${safe(m)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''; };
+/** O desenho da notícia: um mapa feito pelo próprio site (mapa.js). As fotos dos jornais têm dono e não entram aqui. cls 'grande' é o mapa da região; os demais, a silhueta do país. */
+export const figura = (x, cls = '') => { const c = x.c.filter(i => D.byId[i]).slice(0, 4); return c.length ? `<mapa-pais class="${cls} ${x.k}" data-c="${c}" aria-hidden="true"></mapa-pais>` : ''; };
 /** Atualiza uma lista (itens com data-i) mexendo só no que mudou: não pisca, não perde foto nem tradução. */
 export function refaz(ol, itens, html) {
   const tem = new Map([...ol.children].map(e => [e.dataset.i, e])), fica = new Set(itens.map(a => String(a.i))); for (const [i, e] of tem) if (!i || !fica.has(i)) e.remove();

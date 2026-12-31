@@ -2,7 +2,7 @@
 // Completa os arquivos do GDELT que faltam, lê os feeds e renova uma parte dos países no Google Notícias.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pullHoje } from '../server/hoje.mjs';
-import { pullAcervo } from '../server/checa.mjs';
+import { pullAberto, pullAcervo } from '../server/checa.mjs';
 import { pullCeu } from '../server/ceu.mjs';
 import { Store } from '../server/store.mjs';
 import { backfill } from '../server/ingest.mjs';
@@ -42,7 +42,7 @@ await tenta('Câmbio', async () => {
   const cod = (base, d) => new Date(Date.parse(base) - d * 864e5).toISOString().slice(0, 10).replaceAll('-0', '-').replaceAll('-', '.'), a = await pega('latest'), [m, y] = await Promise.all([pega(cod(a.date, 30)), pega(cod(a.date, 365))]);
   // o dia anterior de verdade: em fim de semana e feriado a cotação se repete, então volta até achar uma diferente
   let o = { usd: {} }; for (let d = 1; d < 6; d++) { const x = await pega(cod(a.date, d)).catch(() => null); if (!x) continue; o = x; if (['eur', 'brl', 'jpy'].some(k => Math.abs(x.usd[k] / a.usd[k] - 1) > 1e-5)) break; }
-  const f = new URL('../public/data/countries.json', import.meta.url), g = JSON.parse(readFileSync(f)); g.fxd = [a.date, m.date, y.date];
+  const f = new URL('../public/data/countries.json', import.meta.url), g = JSON.parse(readFileSync(f)); g.fxd = [a.date, m.date, y.date]; g.mt = Object.fromEntries(['xau', 'btc'].filter(k => a.usd[k]).map(k => [k, [a, o].map(x => x.usd[k] ? +(1 / x.usd[k]).toPrecision(6) : null)]));
   for (const c of g.list) { const k = c.cur?.[0].toLowerCase(); if (k && a.usd[k]) c.fx = [a, m, y, o].map(x => x.usd[k] ? +x.usd[k].toPrecision(6) : null); }
   writeFileSync(f, JSON.stringify(g)); return a.date;
 });
@@ -51,7 +51,9 @@ await tenta('Mercados', async () => { const { pullMercado } = await import('../s
 await tenta('Planeta', async () => { const f = new URL('../data/ia/ceu.json', import.meta.url); mkdirSync(new URL('../data/ia/', import.meta.url), { recursive: true }); const o = await pullCeu(existsSync(f) ? JSON.parse(readFileSync(f)) : {}); writeFileSync(f, JSON.stringify(o)); return `${o.alertas?.length} alertas${o.erros.length ? '; falhas: ' + o.erros.join(', ') : ''}`; });
 const ia = f => new URL('../data/ia/' + f, import.meta.url).pathname, leIA = f => existsSync(ia(f)) ? JSON.parse(readFileSync(ia(f))) : undefined;
 await tenta('Trends do dia', async () => { const o = await pullHoje(leIA('hoje.json')); writeFileSync(ia('hoje.json'), JSON.stringify(o)); return `${Object.keys(o.m).length} países com música, ${Object.keys(o.w).length} idiomas${o.erros.length ? '; sem: ' + o.erros.join(', ') : ''}`; });
-await tenta('Acervo de checagens', async () => { const base = JSON.parse(readFileSync(new URL('../content/checagens.json', import.meta.url))), { l, novas } = await pullAcervo([...(leIA('checa.json') || []), ...base]); writeFileSync(ia('checa.json'), JSON.stringify(l)); return `${l.length} guardadas, ${novas} novas`; });
+await tenta('Acervo de checagens', async () => { const base = JSON.parse(readFileSync(new URL('../content/checagens.json', import.meta.url))), velho = leIA('checa.json') || []; // o arquivo aberto do Data Commons é grande: uma vez por dia basta
+  if (Date.now() - (s.google._aberto || 0) > 864e5) try { velho.unshift(...await pullAberto()); s.google._aberto = Date.now(); } catch (e) { console.log('::warning::' + e.message); }
+  const { l, novas } = await pullAcervo([...velho, ...base]); writeFileSync(ia('checa.json'), JSON.stringify(l)); return `${l.length} guardadas, ${novas} novas`; });
 // Checagem de fatos: vai direto para o site, não entra no acervo
 await tenta('Checagens', async () => { const l = await pullChecagem(); writeFileSync(new URL('../public/data/checagem.json', import.meta.url), JSON.stringify(l)); return l.length; });
 if (!s.items.size) { console.error('Nenhuma notícia no acervo; nada para publicar.'); process.exit(1); }

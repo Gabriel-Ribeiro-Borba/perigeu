@@ -67,9 +67,8 @@ function parse(buf, slotMs) {
     const ents = new Map();
     for (const n of c[12].split(';')) { const i = n.lastIndexOf(','); const e = n.slice(0, i); if (e.length > 4 && e.length < 40 && e.includes(' ')) ents.set(e, (ents.get(e) || 0) + 1); }
     const en = [...ents].sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
-    const img = /^https:\/\/[^\s"'<>]+$/.test(c[18]) && c[18].length < 400 && !/logo|default|fb\.png|placeholder|og-?image\.(png|jpg)$/i.test(c[18]) ? c[18] : undefined;
     out.push({ i: hash(url), u: url, t: title, s: c[3].replace(/^www\./, ''), l: lang, d: Math.round(Math.min(d, slotMs, Date.now()) / 1000), k: cl.k, g: cl.tags, w: LOCAL.test(url) ? Math.round(cl.score * 5) / 10 : cl.score,
-      c: cs.map(x => x[0]), p: cs[0][1].pt || undefined, o: Math.round(+tone[0] * 10) / 10, m: img, e: en });
+      c: cs.map(x => x[0]), p: cs[0][1].pt || undefined, o: Math.round(+tone[0] * 10) / 10, e: en });
   }
   return { items: out, total };
 }
