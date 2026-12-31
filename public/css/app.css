@@ -373,6 +373,22 @@ article>.mini~:is(.chapeu,.h){display:flow-root}article>.mini~.meta{clear:both}
  body[data-modo=vivo] #fio{bottom:0;inset-inline:0 var(--trilho);width:auto}
  #palco{inset-inline:auto var(--trilho);bottom:0;width:min(56vw,480px);max-height:none!important;top:var(--topo)}body[data-modo=jogo] #palco{inset-inline-end:0;top:var(--topo)}
 }
+/* ---------- uso com a mão ---------- */
+/* enquanto o globo não chega, a notícia já está na tela; a barra de carga fica no lugar dele */
+#boot.cedo{background:none;pointer-events:none;z-index:1}#boot.cedo .marca{display:none}
+button,a,summary,label,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#folha{overscroll-behavior:none}#mao{display:none}
+@media(max-width:999px){
+ #boot.cedo{inset:var(--topo) 0 auto;height:40vh}
+ button:active,a:active,summary:active{opacity:.55}
+ [data-papel=escuro] #folha{border-image:repeating-linear-gradient(90deg,#ecebe5 0 26px,#131517 26px 52px) 9}
+ .marca{padding-block:10px;font-size:min(1.4375rem,6.8vw)}#abas button{font-size:min(.8125rem,3.7vw)}#folha:has([data-cmp]) table{table-layout:fixed}#folha:has([data-cmp]) :is(td,th){overflow-wrap:anywhere;hyphens:auto}#folha:has([data-cmp]) select{max-width:100%}.paises button,.nomep{min-height:40px}#fio header button{min-height:40px;padding-inline:4px}.ancora{min-height:36px}.rank button,.par{min-height:40px}
+ #mao:not([hidden]){position:fixed;z-index:6;inset:auto 0 calc(53px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;background:#fff;color:#14161a;border-top:2px solid #14161a;animation:mao .18s}#mao button{min-height:46px;padding:0 20px;font-weight:600;font-size:.9375rem;text-decoration:underline;text-underline-offset:4px}
+ [data-papel=escuro] #mao:not([hidden]){background:#131517;color:#ecebe5;border-color:#ecebe5}body:has(#tocador:not([hidden])) #mao{display:none!important}
+}
+@keyframes mao{from{translate:0 20px;opacity:0}}
+@media(max-width:999px) and (max-height:500px){#mao:not([hidden]){inset:auto auto 0 0;inset-inline:0 var(--trilho)}body:is([data-modo=pais],[data-modo=natureza],[data-modo=net],[data-modo=bloc]) #mao{inset-inline-start:36%}#mao button{min-height:40px}#boot.cedo{inset-inline:52% var(--trilho);height:auto;bottom:0}#boot.cedo .escala{width:160px}}
+@media(min-width:1000px){#boot.cedo{inset-inline-start:42%}}
 @media print{#topo,#fio,#globe,#labels,#abas,#zoom,#home,.ac,.fecha{display:none!important}#folha{position:static;width:100%!important;border:0;overflow:visible}body{overflow:visible;background:#fff}}
 [data-calmo] *{animation:none!important;transition:none!important}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ---------- boletim por e-mail e compartilhar evento ---------- */

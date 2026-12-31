@@ -54,6 +54,7 @@ erro.pais=Les informations n'ont pas pu être chargées.
 tentar=Réessayer
 buscando=Recherche des informations.
 fechar=Fermer
+mao.alto=Haut de page
 manchete.leia=Couverture complète
 tip.n={n} articles en 24 heures
 tip.pouco=Peu d'informations aujourd'hui

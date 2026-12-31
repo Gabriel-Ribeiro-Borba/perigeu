@@ -54,6 +54,7 @@ erro.pais=The news did not load.
 tentar=Try again
 buscando=Fetching the news.
 fechar=Close
+mao.alto=Back to top
 manchete.leia=Full coverage
 tip.n={n} stories in 24 hours
 tip.pouco=Little news today

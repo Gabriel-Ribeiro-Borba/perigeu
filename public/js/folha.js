@@ -1,5 +1,5 @@
 // A folha de leitura: painel de papel onde todas as páginas aparecem, e os componentes de notícia que elas usam.
-import { D, TR, now } from './data.js';
+import * as Mao from './mao.js'; import { D, TR, now } from './data.js';
 import { I, propria, t } from './i18n.js';
 import { M } from './meu.js';
 import { W } from './live.js';
@@ -59,7 +59,7 @@ export function chegou(a) {
 /** Copia (ou manda, no celular) um link que abre o país com esta notícia no alto. */
 export const passa = x => x && app.compartilha(title(x), '#' + (x.c[0] || '').toLowerCase() + (x.ed || !x.c[0] ? '' : '/' + encodeURIComponent(x.i)));
 Object.assign(acoes, {
-  fecha: () => app.home(), pais: b => app.pais(b.dataset.id), historia: b => app.historia(reg.get(b.dataset.i)), vai: b => app.vai(b.dataset.id, b.dataset.x),
+  fecha: () => { const de = Mao.veioDe(); /* detalhe aberto de dentro de outra página volta para ela; o resto volta ao globo */ (ctx?.tipo === 'historia' || ctx?.tipo === 'jornal' && de !== 'jornal' || ctx?.tipo === 'pais' && de !== 'pais') && de && de !== 'home' && de !== 'menu' ? history.back() : app.home(); }, pais: b => app.pais(b.dataset.id), historia: b => app.historia(reg.get(b.dataset.i)), vai: b => app.vai(b.dataset.id, b.dataset.x),
   porque: b => { const a = b.closest('article'), w = $('.expl', a), on = !w; w ? w.remove() : (a.insertAdjacentHTML('beforeend', porque(reg.get(b.dataset.i))), varre(a)); b.setAttribute('aria-expanded', on); },
   salva: b => { const s = M.salva(reg.get(b.dataset.i)); $$(`[data-act=salva][data-i="${CSS.escape(b.dataset.i)}"]`, el).forEach(x => { x.setAttribute('aria-pressed', s); x.textContent = t(s ? 'salva' : 'salvar'); }); },
   passa: b => passa(reg.get(b.dataset.i)),

@@ -54,6 +54,7 @@ erro.pais=Le notizie non si sono caricate.
 tentar=Riprova
 buscando=Cerco le notizie.
 fechar=Chiudi
+mao.alto=Torna su
 manchete.leia=Copertura completa
 tip.n={n} notizie in 24 ore
 tip.pouco=Poche notizie oggi

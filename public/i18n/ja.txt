@@ -54,6 +54,7 @@ erro.pais=ニュースを読み込めませんでした。
 tentar=もう一度
 buscando=ニュースを探しています。
 fechar=閉じる
+mao.alto=上に戻る
 manchete.leia=報道をまとめて読む
 tip.n=24時間で {n} 件
 tip.pouco=今日はニュースが少なめです
