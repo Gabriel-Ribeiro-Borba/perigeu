@@ -54,6 +54,7 @@ erro.pais=新闻未能加载。
 tentar=重试
 buscando=正在查找新闻。
 fechar=关闭
+mao.alto=回到顶部
 manchete.leia=完整报道
 tip.n=24小时内 {n} 条新闻
 tip.pouco=今天新闻不多

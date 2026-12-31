@@ -54,6 +54,7 @@ erro.pais=لم تُحمَّل الأخبار.
 tentar=حاول مجددًا
 buscando=جارٍ البحث عن الأخبار.
 fechar=إغلاق
+mao.alto=إلى الأعلى
 manchete.leia=التغطية الكاملة
 tip.n={n} خبر في 24 ساعة
 tip.pouco=أخبار قليلة اليوم

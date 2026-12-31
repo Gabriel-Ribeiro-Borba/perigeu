@@ -54,6 +54,7 @@ erro.pais=Die Nachrichten wurden nicht geladen.
 tentar=Erneut versuchen
 buscando=Nachrichten werden gesucht.
 fechar=Schließen
+mao.alto=Nach oben
 manchete.leia=Alle Berichte
 tip.n={n} Meldungen in 24 Stunden
 tip.pouco=Heute wenige Nachrichten
