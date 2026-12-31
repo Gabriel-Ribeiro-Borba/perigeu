@@ -42,7 +42,7 @@ await tenta('Câmbio', async () => {
   const cod = (base, d) => new Date(Date.parse(base) - d * 864e5).toISOString().slice(0, 10).replaceAll('-0', '-').replaceAll('-', '.'), a = await pega('latest'), [m, y] = await Promise.all([pega(cod(a.date, 30)), pega(cod(a.date, 365))]);
   // o dia anterior de verdade: em fim de semana e feriado a cotação se repete, então volta até achar uma diferente
   let o = { usd: {} }; for (let d = 1; d < 6; d++) { const x = await pega(cod(a.date, d)).catch(() => null); if (!x) continue; o = x; if (['eur', 'brl', 'jpy'].some(k => Math.abs(x.usd[k] / a.usd[k] - 1) > 1e-5)) break; }
-  const f = new URL('../public/data/countries.json', import.meta.url), g = JSON.parse(readFileSync(f)); g.fxd = [a.date, m.date, y.date]; g.mt = Object.fromEntries(['xau', 'btc'].filter(k => a.usd[k]).map(k => [k, [a, o].map(x => x.usd[k] ? +(1 / x.usd[k]).toPrecision(6) : null)]));
+  const f = new URL('../public/data/countries.json', import.meta.url), g = JSON.parse(readFileSync(f)); g.fxd = [a.date, m.date, y.date];
   for (const c of g.list) { const k = c.cur?.[0].toLowerCase(); if (k && a.usd[k]) c.fx = [a, m, y, o].map(x => x.usd[k] ? +x.usd[k].toPrecision(6) : null); }
   writeFileSync(f, JSON.stringify(g)); return a.date;
 });
