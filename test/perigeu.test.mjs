@@ -95,3 +95,14 @@ test('compartilhar: postagem cabe no X e o link acha a notícia', async () => {
   assert.ok(tamX(s) <= 280 && s.startsWith('A Geórgia está') && s.includes('1) ') && !s.includes('3) ')); assert.ok(!postX('Cuba', '3', []).includes('puxa')); assert.equal(tamX('aé日'), 4);
   const g = { i: 'x', a: [{ i: 'x' }, { i: 'y' }] }, d = { stories: [], items: [{ i: 'z' }] }; assert.equal(acha(d, 'y', [g]), g); assert.equal(acha(d, 'z', [g]).i, 'z'); assert.equal(acha(d, 'sumiu', [g]), null);
 });
+
+test('pedidos de veículos: vazio não tira nada; com pedido, sai só o que foi pedido', async () => {
+  const { FORA, SEM_FOTO, dono, saiu } = await import('../public/js/core/fora.js'), { atende, Store, slim } = await import('../server/store.mjs');
+  assert.ok(Array.isArray(FORA) && Array.isArray(SEM_FOTO)); const a = () => ({ i: '1', t: 'T', s: 'g1.globo.com', u: 'u1', l: 'pt', n: 3, m: 'https://s2.glbimg.com/a.jpg', x: [{ s: 'bbc.com', u: 'u2', l: 'en' }, { s: 'dw.com', u: 'u3', l: 'de' }] });
+  assert.deepEqual(atende(a(), [], []), a()); assert.ok(saiu('g1.globo.com', ['globo.com']) && !saiu('oglobo.com', ['globo.com']));
+  const b = atende(a(), ['globo.com'], []); assert.equal(b.s, 'bbc.com'); assert.equal(b.m, undefined); assert.equal(b.x.length, 1);
+  assert.equal(atende({ ...a(), x: undefined }, ['globo.com'], []), null); const c = atende(a(), [], ['globo.com']); assert.equal(c.s, 'g1.globo.com'); assert.equal(c.m, undefined);
+  const s = new Store(), n = { t: 'Mesma manchete do dia', k: 'p', c: ['BR'], g: [], w: 1, d: 1, l: 'pt', o: 0 }; s.add({ ...n, i: 'a', s: 'x.com', u: '1' }); s.add({ ...n, i: 'b', s: 'y.com', u: '2', m: 'https://y.com/f.jpg' }); assert.equal(slim(s.items.get('a')).ms, 'y.com');
+  s.add({ ...n, i: 'c', s: 'reuters.com', u: '3' }); assert.equal(s.items.get('a').s, 'reuters.com'); assert.equal(s.items.get('a').ms, 'y.com');
+  assert.equal(dono(a()), 's2.glbimg.com'); assert.equal(dono({ ...a(), m: 'https://ichef.bbc.com/x.jpg' }), 'bbc.com'); assert.equal(dono({ s: 'z.com', m: 'https://cdn.z/x.jpg' }), 'z.com');
+});

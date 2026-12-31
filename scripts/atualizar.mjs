@@ -10,7 +10,10 @@ import { feedHealth, saude, pullChecagem, pullCountry, pullFeeds, pullBuscas, pu
 import { COUNTRIES, countriesIn } from '../server/geo.mjs';
 import { toItem } from '../public/js/core/wire.js';
 
-const s = new Store(new URL('../data/store.json.gz', import.meta.url).pathname), t0 = Date.now(), antes = s.items.size;
+const lugar = f => new URL('../data/' + f, import.meta.url).pathname, t0 = Date.now(); let s = new Store(lugar('store.json.gz'));
+// 31/12/2026, uma vez só: o acervo volta a ser o de antes do corte de fontes (com fotos, Google Notícias e feeds); a rodada completa o que falta e, no fim, soma o que entrou depois
+const recente = existsSync(lugar('antes/store.json.gz')) && !s.google._antes ? s : null; if (recente) { const v = new Store(lugar('antes/store.json.gz')); if (v.items.size > 20000) { v.file = s.file; s = v; } s.google._antes = Date.now(); console.log(`acervo de antes: ${v.items.size}; o recente: ${recente.items.size}`); }
+const antes = s.items.size;
 // países que já foram confundidos com o vizinho de nome parecido (corrigido em geo.js): relê as manchetes guardadas
 for (const a of s.items.values()) if (a.c.some(c => ['CG', 'SD', 'GN', 'CD'].includes(c))) { const c = countriesIn(a.t, a.l); if (c.length) a.c = c; }
 const tenta = async (nome, f) => { try { console.log(nome + ':', await f()); } catch (e) { console.log(`::warning::${nome} falhou: ${e.message}`); } };
@@ -47,14 +50,16 @@ await tenta('Câmbio', async () => {
   writeFileSync(f, JSON.stringify(g)); return a.date;
 });
 // Planeta: alertas de desastres, tsunamis, vulcões, gás carbônico, asteroides e lançamentos
-await tenta('Mercados', async () => { const { pullMercado } = await import('../server/mercado.mjs'), f = new URL('../data/ia/mercado.json', import.meta.url); mkdirSync(new URL('../data/ia/', import.meta.url), { recursive: true }); const o = await pullMercado(existsSync(f) ? JSON.parse(readFileSync(f)) : {}); writeFileSync(f, JSON.stringify(o)); return `${Object.keys(o.s).length} séries ${o.erros.join(' ')}`; });
+await tenta('Mercados', async () => { const { pullMercado } = await import('../server/mercado.mjs'), f = new URL('../data/ia/mercado.json', import.meta.url); mkdirSync(new URL('../data/ia/', import.meta.url), { recursive: true }); let g = existsSync(f) ? JSON.parse(readFileSync(f)) : {}; if (g.v === 2) g = existsSync(lugar('antes/mercado.json')) ? JSON.parse(readFileSync(lugar('antes/mercado.json'))) : {}; const o = await pullMercado(g); writeFileSync(f, JSON.stringify(o)); return `${Object.keys(o.s).length} séries ${o.erros.join(' ')}`; });
 await tenta('Planeta', async () => { const f = new URL('../data/ia/ceu.json', import.meta.url); mkdirSync(new URL('../data/ia/', import.meta.url), { recursive: true }); const o = await pullCeu(existsSync(f) ? JSON.parse(readFileSync(f)) : {}); writeFileSync(f, JSON.stringify(o)); return `${o.alertas?.length} alertas${o.erros.length ? '; falhas: ' + o.erros.join(', ') : ''}`; });
 const ia = f => new URL('../data/ia/' + f, import.meta.url).pathname, leIA = f => existsSync(ia(f)) ? JSON.parse(readFileSync(ia(f))) : undefined;
 await tenta('Trends do dia', async () => { const o = await pullHoje(leIA('hoje.json')); writeFileSync(ia('hoje.json'), JSON.stringify(o)); return `${Object.keys(o.m).length} países com música, ${Object.keys(o.w).length} idiomas${o.erros.length ? '; sem: ' + o.erros.join(', ') : ''}`; });
-await tenta('Acervo de checagens', async () => { const base = JSON.parse(readFileSync(new URL('../content/checagens.json', import.meta.url))), { l, novas } = await pullAcervo([...(leIA('checa.json') || []), ...base]); writeFileSync(ia('checa.json'), JSON.stringify(l)); return `${l.length} guardadas, ${novas} novas`; });
+await tenta('Acervo de checagens', async () => { const base = JSON.parse(readFileSync(new URL('../content/checagens.json', import.meta.url))), { l, novas } = await pullAcervo([...(leIA('checa.json') || []), ...(recente && existsSync(lugar('antes/checa.json')) ? JSON.parse(readFileSync(lugar('antes/checa.json'))) : []), ...base]); writeFileSync(ia('checa.json'), JSON.stringify(l)); return `${l.length} guardadas, ${novas} novas`; });
 // Checagem de fatos: vai direto para o site, não entra no acervo
 await tenta('Checagens', async () => { const l = await pullChecagem(); writeFileSync(new URL('../public/data/checagem.json', import.meta.url), JSON.stringify(l)); return l.length; });
 if (!s.items.size) { console.error('Nenhuma notícia no acervo; nada para publicar.'); process.exit(1); }
+if (recente && recente !== s) for (const a of recente.items.values()) s.add(a);
+if (recente) { const { dono } = await import('../public/js/core/fora.js'), src = JSON.parse(readFileSync(new URL('../public/data/fontes.json', import.meta.url))); for (const a of s.items.values()) if (a.m && !a.ms) { const d = dono(a, src); if (d !== a.s) a.ms = d; } }
 s.updated = Date.now();
 s.prune(); s.save();
 const { fontes } = saude(s);

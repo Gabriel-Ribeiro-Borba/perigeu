@@ -94,5 +94,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.
 - Todo texto vindo de fora (manchetes, nomes de sites) passa por `esc()` e todo link por `safe()` antes de virar HTML.
 - Guardamos manchete, link, fonte e horário; nunca o texto da reportagem.
+- Decisão do dono (31/12/2026): fotos dos jornais, Google Notícias, feeds, Open-Meteo, FRED e Binance ficam. Não corte fonte, foto, volume nem dado sem ele escolher antes. O risco de processo se reduz sem tirar nada: manchete com fonte e link, foto aberta do site do veículo (nunca copiada para cá) com crédito (`img()` e `credito()` em `util.js`; `ms` é o dono da foto quando não é o da notícia) e pedido de remoção atendido em `public/js/core/fora.js` (`FORA` tira o veículo; `SEM_FOTO`, só as fotos dele).
+- Google Notícias, Open-Meteo, FRED e Binance não permitem uso comercial nos planos gratuitos: antes de pôr anúncio, patrocínio ou assinatura paga no site, fale com o dono sobre essas fontes.
 - Repositório público: nenhuma chave ou senha em arquivo.
 - O campo de e-mail só aparece com `LISTA` preenchida, e só em português. O site não guarda o e-mail: abre a assinatura do Substack já preenchida. Mudou o serviço? Atualize `bo.aviso` e `bo.priv` (privacidade).

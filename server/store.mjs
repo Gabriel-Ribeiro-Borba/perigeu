@@ -3,6 +3,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { COUNTRIES } from './geo.mjs';
 import { TAGS } from '../public/js/core/themes.js';
+import { saiu, SEM_FOTO } from '../public/js/core/fora.js';
 
 const H = 3600, D = 86400, DIAS = 60, ED = 'gpecsv', zero = () => ({ g: 0, p: 0, e: 0, c: 0, s: 0, v: 0, n: 0, o: 0 });
 const dura = a => a.k === 'g' || a.k === 'p' || a.k === 'e';
@@ -30,6 +31,13 @@ const inc = (o, k, v = 1) => { o[k] = (o[k] || 0) + v; };
 // grupos grandes demais para contar notícias entre membros
 const GERAL = new Set('g20 apec ocde csnu commonwealth g7 ua liga brics ue otan'.split(' '));
 
+/** Atende os pedidos de veículos (core/fora.js). Se o veículo que saiu era só um dos que deram a notícia, ela fica com o seguinte. */
+export function atende(a, fora, semFoto = SEM_FOTO) {
+  if (a.m && (saiu(a.ms || a.s, fora) || saiu(a.ms || a.s, semFoto))) { delete a.m; delete a.ms; }
+  if (a.x) a.x = a.x.filter(x => !saiu(x.s, fora)); if (!saiu(a.s, fora)) return a;
+  const o = a.x?.shift(); if (!o) return null; if (a.m) a.ms ||= a.s; return Object.assign(a, { s: o.s, u: o.u, l: o.l, n: Math.max(1, (a.n || 1) - 1) });
+}
+
 export class Store {
   constructor(file) {
     this.file = file; this.items = new Map(); this.titles = new Map(); this.slots = new Set();
@@ -37,12 +45,13 @@ export class Store {
     if (file && existsSync(file)) this.load();
   }
   add(a) {
+    a = atende(a); if (!a) return null;
     const key = norm(a.t); const dup = this.items.get(a.i) || this.items.get(this.titles.get(key));
     if (dup) {
       if (dup.u !== a.u && dup.s !== a.s && !(dup.x || []).some(x => x.s === a.s)) {
         dup.n = (dup.n || 1) + 1; (dup.x ||= []).length < 10 && dup.x.push({ s: a.s, u: a.u, l: a.l });
-        if (isTop(a.s) && !isTop(dup.s)) { const o = { s: dup.s, u: dup.u, l: dup.l }; dup.s = a.s; dup.u = a.u; dup.l = a.l; dup.x[dup.x.length - 1] = o; }
-        if (!dup.m && a.m) dup.m = a.m;
+        if (isTop(a.s) && !isTop(dup.s)) { const o = { s: dup.s, u: dup.u, l: dup.l }; if (dup.m) dup.ms ||= dup.s; /* a foto continua sendo de quem a publicou */ dup.s = a.s; dup.u = a.u; dup.l = a.l; dup.x[dup.x.length - 1] = o; }
+        if (!dup.m && a.m) { dup.m = a.m; dup.ms = a.ms || a.s; }
       }
       return null;
     }
@@ -251,6 +260,6 @@ export class Store {
     return { iso, gen: Math.round(now), stat: this.stats(now)[iso] || null, sources: new Set(recent.flatMap(a => [a.s, ...(a.x || []).map(x => x.s)])).size, stories, items: pick.sort((a, b) => b.d - a.d).map(slim), daily, rel, src: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]) };
   }
   save() { if (!this.file) return; const tmp = this.file + '.tmp'; writeFileSync(tmp, gzipSync(JSON.stringify({ v: 1, items: [...this.items.values()], slots: [...this.slots], hours: this.hours, days: this.days, lastSlot: this.lastSlot, updated: this.updated, google: this.google }))); renameSync(tmp, this.file); }
-  load() { try { const j = JSON.parse(gunzipSync(readFileSync(this.file))); for (const a of j.items) { if (a.d > j.updated / 1000) a.d = Math.round(j.updated / 1000) - 300; this.items.set(a.i, a); this.titles.set(norm(a.t), a.i); } Object.assign(this, { slots: new Set(j.slots), hours: j.hours, days: j.days, lastSlot: j.lastSlot || {}, updated: j.updated, google: j.google || {} }); } catch (e) { console.error('Memória ilegível, começando do zero:', e.message); } }
+  load() { try { const j = JSON.parse(gunzipSync(readFileSync(this.file))); for (let a of j.items) { a = atende(a); if (!a) continue; if (a.d > j.updated / 1000) a.d = Math.round(j.updated / 1000) - 300; this.items.set(a.i, a); this.titles.set(norm(a.t), a.i); } Object.assign(this, { slots: new Set(j.slots), hours: j.hours, days: j.days, lastSlot: j.lastSlot || {}, updated: j.updated, google: j.google || {} }); } catch (e) { console.error('Memória ilegível, começando do zero:', e.message); } }
 }
-export const slim = a => ({ i: a.i, u: a.u, t: a.t, s: a.s, l: a.l, d: a.d, k: a.k, g: a.g.slice(0, 3), c: a.c, o: a.o, ...(a.n > 1 && { n: a.n }), ...(a.m && { m: a.m }), ...(a.x && { x: a.x.slice(0, 4) }), ...(isTop(a.s) && { top: 1 }), ...(a.vivo && { vivo: 1 }) });
+export const slim = a => ({ i: a.i, u: a.u, t: a.t, s: a.s, l: a.l, d: a.d, k: a.k, g: a.g.slice(0, 3), c: a.c, o: a.o, ...(a.n > 1 && { n: a.n }), ...(a.m && { m: a.m, ...(a.ms && a.ms !== a.s && { ms: a.ms }) }), ...(a.x && { x: a.x.slice(0, 4) }), ...(isTop(a.s) && { top: 1 }), ...(a.vivo && { vivo: 1 }) });
