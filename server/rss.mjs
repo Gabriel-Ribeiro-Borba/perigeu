@@ -3,7 +3,7 @@ import { classify, cleanTitle, decode } from './classify.mjs';
 import { countriesIn, COUNTRIES } from './geo.mjs';
 import { hash } from './gdelt.mjs';
 import { TAGS } from './themes.mjs';
-import { GOOGLE, doGoogle } from './google.mjs';
+import { GOOGLE, doGoogle, podeLer } from './licencas.mjs';
 
 // idioma | site | endereço | país de quem publica (usado quando a manchete não cita nenhum)
 export const FEEDS = `
@@ -131,6 +131,10 @@ en|middleeasteye.net|https://www.middleeasteye.net/rss|
 en|aa.com.tr|https://www.aa.com.tr/en/rss/default?cat=live|TR
 en|kyivindependent.com|https://kyivindependent.com/news-archive/rss/|UA
 en|themoscowtimes.com|https://www.themoscowtimes.com/rss/news|RU
+en|globalvoices.org|https://globalvoices.org/feed/|
+pt|globalvoices.org|https://pt.globalvoices.org/feed/|
+es|globalvoices.org|https://es.globalvoices.org/feed/|
+fr|globalvoices.org|https://fr.globalvoices.org/feed/|
 en|nasa.gov|https://www.nasa.gov/news-release/feed/|US
 en|nature.com|https://www.nature.com/nature.rss|GB
 en|phys.org|https://phys.org/rss-feed/|GB
@@ -197,7 +201,7 @@ function toItem(r, l, s, home, dica) {
 const health = {}; export const feedHealth = health;
 export async function pullFeeds(store) {
   const fresh = [];
-  const fila = [...FEEDS]; await Promise.all(Array.from({ length: 16 }, async () => { while (fila.length) { const [l, s, u, home] = fila.shift(), h = (health[u] ||= { ok: 0, fail: 0, skip: 0, nome: `${s} ${l}` }); if (h.skip > 0) { h.skip--; continue; }
+  const fila = FEEDS.filter(f => podeLer(f[1])); await Promise.all(Array.from({ length: 16 }, async () => { while (fila.length) { const [l, s, u, home] = fila.shift(), h = (health[u] ||= { ok: 0, fail: 0, skip: 0, nome: `${s} ${l}` }); if (h.skip > 0) { h.skip--; continue; }
     try { const it = parseRss(await xml(u)); h.n = it.length; for (const r of it) { const a = toItem(r, l, s, home); if (a && store.add(a)) fresh.push(a); } h.ok = 1; h.fail = 0; } catch (e) { h.ok = 0; h.fail++; h.err = e.message; h.skip = Math.min(30, 2 ** h.fail); } } }));
   return fresh;
 }
@@ -218,7 +222,7 @@ const LISTA = /^(\d+ |our top|top \d|looking back|últimas notícias|what we che
 /** Checagens recentes que tratam de política, economia ou de outros países. */
 export async function pullChecagem() {
   const o = [], ls = Object.entries(CHECA), um = async ([l, sites]) => { const v = [];
-    if (l === 'pt') try { for (const r of parseRss(await xml('https://g1.globo.com/rss/g1/fato-ou-fake/')).slice(0, 25)) v.push({ t: r.title, u: r.link, s: 'g1 Fato ou Fake', d: r.date }); } catch {}
+    if (l === 'pt' && podeLer('g1.globo.com')) try { for (const r of parseRss(await xml('https://g1.globo.com/rss/g1/fato-ou-fake/')).slice(0, 25)) v.push({ t: r.title, u: r.link, s: 'g1 Fato ou Fake', d: r.date }); } catch {}
     try { for (const r of parseRss(await xml(`https://news.google.com/rss/search?q=${encodeURIComponent(`(${sites.map(s => 'site:' + s).join(' OR ')}) when:6d`)}&${ED_G[l] || `hl=${l}&gl=${l.toUpperCase()}&ceid=${l.toUpperCase()}:${l}`}`))) v.push({ t: r.title.replace(` - ${r.sourceName}`, ''), u: r.link, s: r.sourceName || new URL(r.source).hostname, d: r.date }); } catch {}
     const n = {}, t = new Set(); for (const x of v.sort((a, b) => b.d - a.d)) { const k = x.t.toLowerCase().slice(0, 50); if (x.t.length < (/zh|ja|ko/.test(l) ? 12 : 28) || t.has(k) || LISTA.test(x.t) || !/^https:/.test(x.u) || !(x.d > Date.now() - 7 * 864e5) || !(classify(x.t, '') || countriesIn(x.t, l).length) || (n[x.s] = (n[x.s] || 0) + 1) > 4) continue; t.add(k); o.push({ ...x, l, d: Math.round(Math.min(x.d, Date.now()) / 1000) }); if (t.size >= 12) break; } };
   while (ls.length) await Promise.all(ls.splice(0, 5).map(um)); return o;

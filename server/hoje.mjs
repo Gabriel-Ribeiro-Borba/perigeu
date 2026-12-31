@@ -12,7 +12,7 @@ export async function musicas(p) {
 export async function livros(p) { return (await pega(`https://rss.marketingtools.apple.com/api/v2/${p}/books/top-paid/10/books.json`)).feed.results.slice(0, 3).map(x => ({ n: txt(x.name), a: txt(x.artistName), u: x.url, c: capa(x.artworkUrl100) })); }
 export async function filmes(p) {
   const e = [].concat((await pega(`https://itunes.apple.com/${p}/rss/topmovies/limit=5/json`)).feed.entry || []);
-  return e.slice(0, 3).map(x => { const ls = [].concat(x.link || []); return { n: txt(x['im:name'].label), a: txt(x['im:artist']?.label), g: txt(x.category?.attributes?.label), u: ls.find(z => z.attributes.rel === 'alternate')?.attributes.href, c: (x['im:image'] || []).at(-1)?.label.replace(/\/\d+x\d+bb\.png$/, '/400x600bb.jpg'), p: ls.find(z => /video/.test(z.attributes.type || ''))?.attributes.href || null, r: txt(x.summary?.label).slice(0, 220) }; });
+  return e.slice(0, 3).map(x => { const ls = [].concat(x.link || []); return { n: txt(x['im:name'].label), a: txt(x['im:artist']?.label), g: txt(x.category?.attributes?.label), u: ls.find(z => z.attributes.rel === 'alternate')?.attributes.href, c: (x['im:image'] || []).at(-1)?.label.replace(/\/\d+x\d+bb\.png$/, '/400x600bb.jpg'), p: ls.find(z => /video/.test(z.attributes.type || ''))?.attributes.href || null }; });
 }
 // páginas de serviço e temas que não combinam com uma vitrine pública
 const FORA = /^(Main_Page|Wikip|Wikipedia|Special|Especial|Spécial|Spezial|Speciale|Служебная|خاص|विशेष|特別|特殊|Portal|Port|File|Ficheiro|Archivo|Ajuda|Help|User|Usu|Template|\.|-$)|:|porn|xxx|sex|hentai|nude|xvideos|onlyfans|^\d+$/i;

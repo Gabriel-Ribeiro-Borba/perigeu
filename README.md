@@ -57,7 +57,7 @@ Abra http://localhost:3000. O servidor já começa com o acervo salvo em `data/`
 
 ## Versão com servidor próprio (opcional)
 
-O site no GitHub Pages não precisa disto. O servidor serve para atualizar em segundos, buscar no Google Notícias na hora do clique e ligar as explicações por IA. Qualquer hospedagem que rode Node ou Docker serve (Render, Railway, Fly.io, uma VPS). Reserve pelo menos 1 GB de memória. Há um `Dockerfile` pronto.
+O site no GitHub Pages não precisa disto. O servidor serve para atualizar em segundos, ligar as explicações por IA. Qualquer hospedagem que rode Node ou Docker serve (Render, Railway, Fly.io, uma VPS). Reserve pelo menos 1 GB de memória. Há um `Dockerfile` pronto.
 
 | Variável | Para que serve |
 |---|---|
@@ -73,16 +73,15 @@ O site no GitHub Pages não precisa disto. O servidor serve para atualizar em se
 |---|---|---|
 | [GDELT](https://www.gdeltproject.org) | a cada 15 min | Portais do mundo todo, em dezenas de idiomas, com lugar, tema e tom |
 | Bluesky (Jetstream) | na hora | Postagens de jornais com conta verificada, com link |
-| Feeds de jornais (`server/rss.mjs`) | a cada rodada; com servidor, a cada 2 min | Mais de 100 seções de jornais e revistas de todos os continentes |
-| Google Notícias | países e seções em rodízio; com servidor, quando alguém abre um país | Manchetes por país e por seção, em 25 edições nacionais |
+| Órgãos públicos e licença aberta | a cada rodada | Agência Brasil, ONU News, NASA e Global Voices (`server/licencas.mjs`) |
 
-O site guarda manchete, link, fonte e horário, nunca o texto da reportagem. Antes de um uso comercial, leia os termos de cada fonte: o RSS do Google Notícias, por exemplo, é oferecido para uso pessoal.
+O site guarda manchete, link, fonte e horário, nunca o texto nem a foto da reportagem. O Google Notícias e os feeds dos jornais estão desligados em `server/licencas.mjs`, porque as regras deles não liberam uso comercial.
 
 A página **Fontes das notícias** (`#fontes`) mostra quais estão respondendo.
 
 ## Buscado direto pelo navegador de quem visita
 
-Bluesky (fio ao vivo), USGS (terremotos), NASA EONET (eventos naturais), NOAA (atividade solar), wheretheiss.at (estação espacial), Open-Meteo (tempo e ar), Wikipédia (resumos, traduções de termos e efemérides) e Binance (ouro e bitcoin). Se um deles falhar, só aquele bloco some. Alertas do GDACS, tsunamis, vulcões, asteroides, gás carbônico e lançamentos são buscados pelo robô (`server/ceu.mjs`). As checagens de fatos vêm do Google Notícias a cada rodada (`pullChecagem`, em `server/rss.mjs`).
+Bluesky (fio ao vivo), USGS (terremotos), NASA EONET (eventos naturais), NOAA (atividade solar), wheretheiss.at (estação espacial), Open-Meteo (tempo e ar), Wikipédia (resumos, traduções de termos e efemérides) e Binance (ouro e bitcoin). Se um deles falhar, só aquele bloco some. Alertas do GDACS, tsunamis, vulcões, asteroides, gás carbônico e lançamentos são buscados pelo robô (`server/ceu.mjs`). As checagens de fatos vêm das próprias agências e do Data Commons (`server/checa.mjs`).
 
 ## Como funciona
 

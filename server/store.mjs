@@ -4,7 +4,9 @@ import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { COUNTRIES } from './geo.mjs';
 import { TAGS } from '../public/js/core/themes.js';
 import { saiu } from '../public/js/core/fora.js';
-import { GOOGLE, doGoogle } from './google.mjs';
+import { GOOGLE, JORNAIS, doGoogle, podeLer } from './licencas.mjs';
+import { FEEDS } from './rss.mjs';
+const DE_FEED = new Set(FEEDS.map(f => f[1]));
 
 const H = 3600, D = 86400, DIAS = 60, ED = 'gpecsv', zero = () => ({ g: 0, p: 0, e: 0, c: 0, s: 0, v: 0, n: 0, o: 0 });
 const dura = a => a.k === 'g' || a.k === 'p' || a.k === 'e';
@@ -32,9 +34,9 @@ const inc = (o, k, v = 1) => { o[k] = (o[k] || 0) + v; };
 // grupos grandes demais para contar notícias entre membros
 const GERAL = new Set('g20 apec ocde csnu commonwealth g7 ua liga brics ue otan'.split(' '));
 
-/** Notícia guardada em rodadas antigas: perde a foto e some se o veículo pediu para sair ou se só existe no Google Notícias e ele está desligado. */
-export function limpo(a, lista, google = GOOGLE) {
-  delete a.m; const serve = x => !saiu(x.s, lista) && (google || !doGoogle(x.u)); if (a.x) a.x = a.x.filter(serve); if (serve(a)) return a;
+/** Notícia guardada em rodadas antigas: perde a foto e some se o veículo pediu para sair ou se só existe no Google Notícias ou veio direto do feed de um jornal, e essas leituras estão desligadas. */
+export function limpo(a, lista, google = GOOGLE, jornais = JORNAIS) {
+  delete a.m; const serve = x => !saiu(x.s, lista) && (google || !doGoogle(x.u)); if (a.x) a.x = a.x.filter(serve); /* o que vem do GDELT traz tom ou nomes; o que vem de feed, não */ const feed = !a.vivo && !a.o && !a.e?.length && !doGoogle(a.u) && DE_FEED.has(a.s) && !podeLer(a.s, jornais); if (serve(a) && !feed) return a;
   const o = a.x?.[0]; if (!o) return null; a.x.shift(); return Object.assign(a, { s: o.s, u: o.u, l: o.l, n: Math.max(1, (a.n || 1) - 1) });
 }
 
