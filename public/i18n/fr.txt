@@ -1262,3 +1262,5 @@ nat.mares=Îles Sandwich du Sud|Dorsale sud-ouest indienne|Dorsale sud-est indie
 or.globo={n} pays sur {t}
 or.continua=Votre globe compte {n} pays sur {t}. La prochaine partie reprendra ici.
 or.completo=Vous avez visité tous les pays du globe ! La prochaine partie commence un nouveau tour.
+n.boletim=Trois tensions du jour
+evento.passa=Partager cet événement

@@ -7,6 +7,7 @@ import { W } from './live.js';
 import { numeros } from './pais.js';
 import { acoes, app, cabecalho, el, fita, lista as listaN, mostra, noticia, paises, resumoIA, textoIA, dicaK } from './folha.js';
 import { barras } from './arquivo.js';
+import { temLista } from './boletim.js';
 import { varre } from './trad.js';
 import { le, prepara as prepararVoz } from './voz.js';
 import { $, $$, C, ago, esc, flag, fold, join, lang, leio, lead, num, tag, title, topic, tt } from './util.js';
@@ -45,8 +46,8 @@ export function comparar(x) {
 const REG = ['Américas', 'Europa', 'África', 'Ásia', 'Oceania'];
 export const lista = () => pag(t('n.lista'), '', REG.map(r => `<section><h3>${t('reg.' + r)}</h3><div class="temas">${D.geo.list.filter(c => c.reg === r).sort(ord).map(c => { const s = D.world.stats[c.id]; return `<button data-act="pais" data-id="${c.id}" style="grid-template-columns:auto minmax(0,1fr) auto">${flag(c.id)}<strong>${esc(c.n)}</strong><small>${s ? t('hoje', { n: num(s.n) }) : ''}</small></button>`; }).join('')}</div></section>`).join(''), { tipo: 'lista' });
 /** Tudo o que o site tem, em grupos. */
-const GRUPOS = [['mn.noticias', ['capa', 'shot', 'hoje', 'pesquisa', 'temas', 'tv', 'jornal']], ['mn.entender', ['radar', 'checar', 'entenda', 'net', 'bloc', 'tempo', 'comparar']], ['mn.dados', ['mercados', 'natureza', 'lista']], ['mn.voce', ['meu', 'jogos', 'ajustes']], ['mn.perigeu', ['sobre', 'fontes', 'termos', 'privacidade']]];
-export const menuTela = () => { pag(t('n.menu'), '', `<div class="mapa-site">${GRUPOS.map(([g, l]) => `<section><h3>${t(g)}</h3><ul>${l.filter(k => !M.cfg('lista') || !['tv', 'tempo'].includes(k)).map(k => `<li><button data-act="vai" data-id="${k}">${t(k === 'comparar' ? k : 'n.' + k)}</button></li>`).join('')}${g === 'mn.perigeu' ? `<li><a href="${correio()}">${t('sobre.b5')}</a></li>` : ''}</ul></section>`).join('')}</div>`, { tipo: 'menu' }); app.alta(); };
+const GRUPOS = [['mn.noticias', ['capa', 'shot', 'boletim', 'hoje', 'pesquisa', 'temas', 'tv', 'jornal']], ['mn.entender', ['radar', 'checar', 'entenda', 'net', 'bloc', 'tempo', 'comparar']], ['mn.dados', ['mercados', 'natureza', 'lista']], ['mn.voce', ['meu', 'jogos', 'ajustes']], ['mn.perigeu', ['sobre', 'fontes', 'termos', 'privacidade']]];
+export const menuTela = () => { pag(t('n.menu'), '', `<div class="mapa-site">${GRUPOS.map(([g, l]) => `<section><h3>${t(g)}</h3><ul>${l.filter(k => !M.cfg('lista') || !['tv', 'tempo'].includes(k)).filter(k => k !== 'boletim' || temLista()).map(k => `<li><button data-act="vai" data-id="${k}">${t(k === 'comparar' ? k : 'n.' + k)}</button></li>`).join('')}${g === 'mn.perigeu' ? `<li><a href="${correio()}">${t('sobre.b5')}</a></li>` : ''}</ul></section>`).join('')}</div>`, { tipo: 'menu' }); app.alta(); };
 const correio = () => `mailto:borba.gribeiro@gmail.com?subject=${encodeURIComponent('Perigeu: ' + t('sobre.b5'))}&body=${encodeURIComponent(`\n\n\n---\n${location.href}\n${innerWidth}x${innerHeight}, ${I.l}\n${navigator.userAgent}`)}`;
 // ---------- atalhos do teclado ----------
 export const TECLAS = { c: 'capa', g: 'globo', s: 'shot', t: 'hoje', r: 'radar', p: 'pesquisa', v: 'checar', e: 'entenda', a: 'tv', j: 'jogos', m: 'meu' };
@@ -56,7 +57,7 @@ export function atalhos() { let d = $('#atalhos'); if (d?.open) return d.close()
 const texto = a => a.map(([h, p]) => `<section>${h ? `<h3>${t(h)}</h3>` : ''}<p class="txt">${t(p)}</p></section>`).join('');
 export const sobre = () => pag(t('n.sobre'), t('slogan'), texto([1, 2, 3, 4].map(i => ['sobre.t' + i, 'sobre.p' + i])) + `<section><h3>${t('sobre.t5')}</h3><p class="txt">${t('sobre.p5')}</p><p class="ac"><a class="bt cheio" href="${correio()}">${t('sobre.b5')}</a><a href="mailto:borba.gribeiro@gmail.com">borba.gribeiro@gmail.com</a></p></section>`, { tipo: 'sobre' });
 export const termos = () => pag(t('n.termos'), t('te.d'), texto([1, 2, 3, 4, 5].map(i => ['te.t' + i, 'te.p' + i])), { tipo: 'termos' });
-export const privacidade = () => pag(t('n.privacidade'), '', texto([1, 2, 3].map(i => ['', 'priv.p' + i])), { tipo: 'privacidade' });
+export const privacidade = () => pag(t('n.privacidade'), '', texto([...[1, 2, 3].map(i => ['', 'priv.p' + i]), ...(temLista() ? [['bo.privt', 'bo.priv']] : [])]), { tipo: 'privacidade' });
 
 // ---------- ajustes ----------
 /** Endereço da página traduzida pelo Google, para os idiomas sem tradução própria. */

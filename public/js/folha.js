@@ -57,11 +57,13 @@ export function chegou(a) {
 }
 
 // ---------- ações comuns ----------
+/** Copia (ou manda, no celular) um link que abre o país com esta notícia no alto. */
+export const passa = x => x && app.compartilha(title(x), '#' + (x.c[0] || '').toLowerCase() + (x.ed || !x.c[0] ? '' : '/' + encodeURIComponent(x.i)));
 Object.assign(acoes, {
   fecha: () => app.home(), pais: b => app.pais(b.dataset.id), historia: b => app.historia(reg.get(b.dataset.i)), vai: b => app.vai(b.dataset.id, b.dataset.x),
   porque: b => { const a = b.closest('article'), w = $('.expl', a), on = !w; w ? w.remove() : (a.insertAdjacentHTML('beforeend', porque(reg.get(b.dataset.i))), varre(a)); b.setAttribute('aria-expanded', on); },
   salva: b => { const s = M.salva(reg.get(b.dataset.i)); $$(`[data-act=salva][data-i="${CSS.escape(b.dataset.i)}"]`, el).forEach(x => { x.setAttribute('aria-pressed', s); x.textContent = t(s ? 'salva' : 'salvar'); }); },
-  passa: b => { const x = reg.get(b.dataset.i); app.compartilha(title(x), '#' + (x.c[0] || '').toLowerCase()); },
+  passa: b => passa(reg.get(b.dataset.i)),
   explica: async b => { const x = reg.get(b.dataset.i), a = b.closest('article'); b.disabled = true; b.textContent = t('ia.busca'); try { aiX.set(x.i, await ask('explicar', { i: x.i, t: x.t, s: fonte(x), c: x.c, g: x.g, o: (x.a || []).slice(1, 5).map(y => y.t) })); if (a.isConnected) $('.expl', a).outerHTML = porque(x); } catch (e) { b.disabled = false; b.textContent = t('tentar'); b.insertAdjacentHTML('afterend', `<p class="small">${esc(e.message)}</p>`); } },
 });
 el.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) acoes[b.dataset.act]?.(b); });

@@ -1262,3 +1262,5 @@ nat.mares=南桑威奇群岛|西南印度洋海岭|东南印度洋海岭|中印�
 or.globo={n}/{t}个国家
 or.continua=你的地球仪已有{n}/{t}个国家。下一局从这里继续。
 or.completo=你走遍了全球所有国家！下一局将开始新的一圈。
+n.boletim=今日三大紧张局势
+evento.passa=分享此事件

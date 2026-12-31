@@ -74,7 +74,7 @@ test('fontes do fio ao vivo têm endereço e idioma', () => { const f = JSON.par
 test('idiomas: mesmas chaves, mesmos marcadores e textos completos', () => {
   const le = l => Object.fromEntries(readFileSync(new URL(`../public/i18n/${l}.txt`, import.meta.url), 'utf8').split('\n').filter(x => x.includes('=')).map(x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)])), pt = le('pt'), marca = s => (s.match(/\{\w\}/g) || []).sort().join();
   assert.deepEqual(OUTRAS.filter(l => NATIVAS[l]), []);
-  for (const l of Object.keys(NATIVAS)) { const o = le(l); for (const k in o) { assert.ok(k in pt, `${l}: ${k} não existe em português`); assert.ok(o[k].trim(), `${l}: ${k} vazio`); assert.equal(marca(o[k]), marca(pt[k]), `${l}: ${k}`); } for (const k in pt) if (!/^(g|ia)\.(?!nota)|^b\..+\.[fd]$|^tag\..+\.[oq]$|^nat\.(como|dica)\.|^jogo\.palavras$|^d\.entender|^lerem/.test(k) || l === 'en' || l === 'es') assert.ok(k in o, `${l}: falta ${k}`); assert.equal(o.rumo.split('|').length, 8); }
+  for (const l of Object.keys(NATIVAS)) { const o = le(l); for (const k in o) { assert.ok(k in pt, `${l}: ${k} não existe em português`); assert.ok(o[k].trim(), `${l}: ${k} vazio`); assert.equal(marca(o[k]), marca(pt[k]), `${l}: ${k}`); } for (const k in pt) if (!/^(g|ia)\.(?!nota)|^b\..+\.[fd]$|^tag\..+\.[oq]$|^nat\.(como|dica)\.|^jogo\.palavras$|^d\.entender|^lerem|^bo\./.test(k) || l === 'en' || l === 'es') assert.ok(k in o, `${l}: falta ${k}`); assert.equal(o.rumo.split('|').length, 8); }
   for (const k in TAGS) for (const f of ['', '.o', '.q']) assert.ok(pt[`tag.${k}${f}`]); for (const g of GLOSSARY) assert.ok(pt[`g.${g.id}`] && pt[`g.${g.id}.d`]);
 });
 test('nomes do dia vêm de pessoas, não de lugares', () => { const s = new Store(null); for (let i = 0; i < 8; i++) s.add({ ...mk('n' + i, `Sánchez anuncia medida número ${i} para o país`, 'es', ['ES'], ['Pedro Sanchez', 'New Delhi'], `s${i}.com`), d: Date.now() / 1000 - 60 }); assert.deepEqual(s.names(Date.now() / 1000)[0].slice(0, 1), ['Pedro Sánchez']); });
@@ -89,6 +89,11 @@ test('trends: páginas de serviço e temas adultos ficam fora', async () => { co
 test('afina as séries longas sem perder a ponta nem os últimos meses', async () => {
   const { afina } = await import('../server/mercado.mjs'), v = Array.from({ length: 1000 }, (_, i) => [20000 + i, i]), r = afina(v);
   assert.deepEqual(r.at(-1), v.at(-1)); assert.ok(r.filter(p => p[0] >= 20809).length === 191 && r.length < 320); assert.ok(r.every((p, i) => !i || p[0] > r[i - 1][0]));
+});
+test('compartilhar: postagem cabe no X e o link acha a notícia', async () => {
+  const { acha, postX, tamX } = await import('../public/js/core/partilha.js'), m = 'Uma manchete comprida o bastante para que três delas não caibam juntas em uma só postagem', s = postX('a Geórgia', '4,5', [m, m, m]);
+  assert.ok(tamX(s) <= 280 && s.startsWith('A Geórgia está') && s.includes('1) ') && !s.includes('3) ')); assert.ok(!postX('Cuba', '3', []).includes('puxa')); assert.equal(tamX('aé日'), 4);
+  const g = { i: 'x', a: [{ i: 'x' }, { i: 'y' }] }, d = { stories: [], items: [{ i: 'z' }] }; assert.equal(acha(d, 'y', [g]), g); assert.equal(acha(d, 'z', [g]).i, 'z'); assert.equal(acha(d, 'sumiu', [g]), null);
 });
 test('direitos: sem foto, sem quem pediu para sair, sem trecho longo e sem cópia nos resumos', async () => {
   const { saiu } = await import('../public/js/core/fora.js'), { limpo } = await import('../server/store.mjs'), { repete } = await import('../server/confere.mjs');
