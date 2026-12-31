@@ -54,6 +54,7 @@ erro.pais=Las noticias no cargaron.
 tentar=Intentar de nuevo
 buscando=Buscando las noticias.
 fechar=Cerrar
+mao.alto=Volver arriba
 manchete.leia=Cobertura completa
 tip.n={n} noticias en 24 horas
 tip.pouco=Pocas noticias hoy

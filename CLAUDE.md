@@ -44,6 +44,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Planeta, câmera, agulhas, arcos, luz | `public/js/globe.js` |
 | Fio ao vivo: conexão / tela | `public/js/live.js` / `public/js/fio.js` |
 | Assistir, 60 dias | `public/js/tv.js`, `tempo.js` |
+| Uso com a mão no celular: puxar para fechar, barra do polegar, volta ao ponto da leitura | `public/js/mao.js` |
 | Jogos | `public/js/jogos/`: `nucleo.js` (pontos, níveis, medalhas, sorteio da edição), `central.js`, `orbita.js`, `quiz.js`, `onde.js`, `mesa.js` (grupos, palavra, mais ou menos, linha do tempo), `rapidos.js` (silhueta, manchete incompleta), `novos.js` (sobe ou desce, memória, intruso). Missões e conquistas: `MIS` e `CONQ` em `nucleo.js`. `daEdicao()` escolhe os seis da edição. Material da edição: `server/jogos.mjs` |
 | Ouvir as notícias | `public/js/voz.js`, `tocador.js`; gravação em `scripts/voz.py` |
 | Resumos por IA | `scripts/resumos.mjs`, conferência em `server/confere.mjs` |
@@ -85,6 +86,8 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - O mapa de ruas vem do servidor do OpenStreetMap: crédito sempre à vista e nunca navegar nele com robô ou teste automático (nos testes, bloqueie `tile.openstreetmap.org`). O satélite é o Sentinel-2 cloudless 2016 da EOX (CC BY 4.0); os anos seguintes não permitem uso comercial.
 - A página Checar nunca dá sentença própria: só diz "falso" quando a manchete de uma agência de checagem diz.
 - Celular deitado (`deitado()` em `main.js`, até 500 px de altura): o menu de baixo vira coluna na lateral, a leitura fica de um lado e o globo do outro. Em pé, as editorias ficam numa faixa própria, nunca por cima do globo. Os nomes do globo só aparecem na parte livre da tela (`G.margem` e `G.margemE`).
+- As notícias abrem antes do globo (`G` começa como `nulo()` em `main.js`; em rede lenta a manchete aparece em metade do tempo). Página que não depende do globo entra em `SOLEITURA`; as outras esperam `globoVem`.
+- Voltar devolve a pessoa ao ponto da leitura, usando como âncora o que estava no alto da tela (`Mao.guarda` antes de trocar de página, `Mao.volta` no `popstate`). Página nova aberta por `app.vai()` já ganha isso. Notícia, país e jornal abertos de dentro de uma página fecham para ela, não para o globo.
 - Telas: até 999 px é o layout de celular e tablet (`largo()` em `main.js` e as regras do fim de `app.css`); a folha usa `@container folha` para se ajustar à própria largura, e a letra cresce com a tela.
 - A voz é uma só no site inteiro: a **Duda**, sintética, criada para o Perigeu e escolhida pelo dono (`content/voz/duda.flac`). A tarefa `gravar` a repete com dois modelos abertos: Qwen3-TTS (quase todos os idiomas) e VoxCPM2 (árabe e hindi, bem mais lento). O que ela lê sai de `resumos.mjs`, em `roteiro.json`. A voz do aparelho não entra nunca: sem gravação, o botão de ouvir some. Gravação com duração estranha é refeita. Os modelos são baixados a cada rodada em que falta gravar, de propósito: guardados, tomariam o espaço (10 GB) do acervo de notícias.
 - `geo.js`: país cujo nome contém o de outro (República Democrática do Congo, Sudão do Sul, Guiné-Bissau) entra em `COMPOSTOS`.

@@ -54,6 +54,7 @@ erro.pais=ख़बरें लोड नहीं हुईं।
 tentar=फिर कोशिश करें
 buscando=ख़बरें खोजी जा रही हैं।
 fechar=बंद करें
+mao.alto=ऊपर जाएँ
 manchete.leia=पूरी कवरेज
 tip.n=24 घंटों में {n} ख़बरें
 tip.pouco=आज कम ख़बरें हैं

@@ -1,5 +1,5 @@
 // Página de um país: notícias, conexões e dados.
-import { D, country, now } from './data.js';
+import * as Mao from './mao.js'; import { D, country, now } from './data.js';
 import { I, t, tem } from './i18n.js';
 import { M } from './meu.js';
 import { ED } from './topics.js';
@@ -51,12 +51,13 @@ const relogio = c => { try { const h = new Date().toLocaleTimeString(I.loc, { ti
 async function clima(c) { const b = $('#clima', el), hora = `<span title="${t('d.hora')}">${t('hora.local', { h: relogio(c) })}</span>`; if (!c.tz) return; b.innerHTML = hora; try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.cll[1]}&longitude=${c.cll[0]}&current=temperature_2m,weather_code`, { signal: AbortSignal.timeout(9000) }), j = r.ok && await r.json(); if (!j?.current || ctx?.id !== c.id) return; b.innerHTML = `${hora}, ${Math.round(j.current.temperature_2m)} °C, ${t('w.' + wmo(j.current.weather_code))}`; } catch {} }
 export function desenha(fica) { if (ctx?.tipo !== 'pais' || !ctx.d) return; const y = el.scrollTop; $('#corpo', el).innerHTML = { n: noticias, c: conexoes, d: dados }[ctx.aba](); el.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === ctx.aba)); if (fica) el.scrollTop = y; varre(el); if (ctx.aba === 'd') wiki(C(ctx.id)); }
 export async function abre(id, alvo) {
+  const antes = Mao.lembrado(); /* voltou para cá: mesma aba, mesmos filtros */
   const c = C(id), st = D.world.stats[id], k = st ? lead(st) : 'p', me = { tipo: 'pais', id, aba: 'n', range: 'd', max: 12, alvo: typeof alvo === 'string' ? null : alvo, vivo: a => a.c.slice(0, 3).includes(id) && (!me.k || me.k === a.k) }; M.visita(id); const seg = M.seguindo.includes(id);
   mostra(`<button class="fecha" data-act="fecha">${t('fechar')}</button><div class="cab pais ${k}"><div><p class="placa"><span>${esc(tem('reg.' + c.reg) ? t('reg.' + c.reg) : '')}</span>${c.cap && c.cap !== c.n ? `<span>${t('capital', { x: esc(c.cap) })}</span>` : ''}</p><h2 tabindex="-1">${esc(c.n)}</h2><p class="placa">${flag(id)}<span id="clima"></span></p></div><svg class="silhueta" viewBox="0 0 168 128" aria-hidden="true"></svg><div class="bot"><button class="bt" data-act="segue" data-id="${id}" aria-pressed="${seg}">${t(seg ? 'seguindo' : 'seguir')}</button><button class="bt" data-act="vai" data-id="comparar" data-x="${id}">${t('comparar')}</button><button class="bt" data-act="passap" data-id="${id}">${t('compartilhar')}</button></div></div><div class="risco"><div class="dupla"></div></div><div class="abas" role="tablist">${[['n', 'aba.noticias'], ['c', 'aba.conexoes'], ['d', 'aba.dados']].map(([x, y]) => `<button role="tab" data-act="aba" data-t="${x}" aria-selected="${x === 'n'}">${t(y)}</button>`).join('')}</div><div class="pag" id="corpo"><p class="txt">${t('buscando')}</p></div>`, me);
   silhueta(id, 168, 128, c.cll, esc(c.cap)).then(s => { if (ctx === me) $('.silhueta', el).innerHTML = s; }).catch(() => {}); clima(c);
   try { me.d = await country(id); } catch { if (ctx === me) $('#corpo', el).innerHTML = `<p class="txt">${t('erro.pais')}</p><button class="bt" data-act="pais" data-id="${id}">${t('tentar')}</button>`; return null; }
   if (ctx !== me) return null; if (typeof alvo === 'string') me.alvo = acha(me.d, alvo, D.world.stories);
-  if (!me.d.items.some(x => now() - x.d < 88200)) me.range = me.d.items.some(x => now() - x.d < 604800) ? 'w' : 'm'; desenha(); return me.d;
+  if (!me.d.items.some(x => now() - x.d < 88200)) me.range = me.d.items.some(x => now() - x.d < 604800) ? 'w' : 'm'; if (antes?.range) Object.assign(me, antes); desenha(); return me.d;
 }
 export async function renova() { if (ctx?.tipo !== 'pais' || el.scrollTop > 400) return; const me = ctx, d = await country(me.id).catch(() => null); if (d && ctx === me) { me.d = d; desenha(true); } }
 Object.assign(acoes, {
