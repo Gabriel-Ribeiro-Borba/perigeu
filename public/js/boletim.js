@@ -6,7 +6,7 @@ import { destaques } from './capa.js';
 import { varre } from './trad.js';
 import { $, C, esc, flag, fonte, legivel, link, safe, tag, title, tt, versao } from './util.js';
 /** Endereço da newsletter do dono, sem barra no fim (exemplo: 'https://perigeu.substack.com'). Vazio: o campo de e-mail não aparece em lugar nenhum. */
-export const LISTA = '';
+export const LISTA = 'https://perigeu.substack.com';
 /** A edição sai em português; em outro idioma, não oferecemos. */
 export const temLista = () => !!LISTA && I.l === 'pt';
 /** O Perigeu não recebe nem guarda o e-mail: o formulário abre a página de assinatura do Substack com o endereço preenchido, e a pessoa confirma lá. */
