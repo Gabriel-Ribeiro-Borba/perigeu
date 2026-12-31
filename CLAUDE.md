@@ -97,6 +97,9 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - A voz é uma só no site inteiro: a **Duda**, sintética, criada para o Perigeu e escolhida pelo dono (`content/voz/duda.flac`). A tarefa `gravar` a repete com dois modelos abertos: Qwen3-TTS (quase todos os idiomas) e VoxCPM2 (árabe e hindi, bem mais lento). O que ela lê sai de `resumos.mjs`, em `roteiro.json`. A voz do aparelho não entra nunca: sem gravação, o botão de ouvir some. Gravação com duração estranha é refeita. Os modelos são baixados a cada rodada em que falta gravar, de propósito: guardados, tomariam o espaço (10 GB) do acervo de notícias.
 - `geo.js`: país cujo nome contém o de outro (República Democrática do Congo, Sudão do Sul, Guiné-Bissau) entra em `COMPOSTOS`.
 - Os jogos não repetem: listas fixas (países, capitais, palavras, gráficos) saem por `gira()` em `nucleo.js`, que só repete um item depois de usar todos.
+- Monitor grande: acima de 1700 px a letra cresce até 2,1 rem, então medida fixa em `px` fica pequena demais. Use `rem` (regras no fim de `app.css`). A largura da folha está em dois lugares que precisam combinar: `#folha` em `app.css` e `folhaW()` em `main.js`.
+- Página que não carregou mostra `falhou()` (`folha.js`), com o botão de tentar de novo; nunca diga "nada encontrado" quando foi a rede que falhou.
+- Siglas e nomes populares de países na busca (EUA, Holanda, Inglaterra) ficam em `APELIDOS`, em `main.js`.
 - Medidas de coluna em `grid-template-columns` vão em `rem`: a letra cresce com a tela, e coluna em `px` deixa texto colado.
 - No endereço, `#br` abre um país e `#capa` uma página. Um link `#br/<notícia>` abre o país com aquela notícia no alto (`acha()` em `core/partilha.js`). Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.

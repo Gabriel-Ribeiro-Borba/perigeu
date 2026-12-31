@@ -11,7 +11,7 @@
 
 /* Tinta e papel. O espaço é preto; a leitura é papel. As três editorias usam tintas de impressão. */
 :root{color-scheme:dark;--preto:#0b0c0e;--giz:#f3f1ea;--cinza:#a9a8a2;--fio:#34363a;--g:#dc5268;--p:#5f97dd;--e:#cfa032;--c1:#32b393;--s1:#6b7a10;--v1:#6355a2;--gt:#ee7486;--pt:#86b2ea;--et:#dcb355;--ct1:#5fd0b3;--st:#b4c353;--vt:#b9abf5;
- --nome:Besley,Literata,Rockwell,Georgia,serif;--ler:Literata,Georgia,"Noto Serif","Noto Naskh Arabic","Noto Serif Devanagari","Songti SC","Hiragino Mincho ProN",serif;--ui:Franklin,"Franklin Gothic Medium","Segoe UI",system-ui,"Noto Sans",sans-serif;--topo:calc(5.75rem + 2px);--lado:clamp(300px,22vw,430px)}
+ --nome:Besley,Literata,Rockwell,Georgia,serif;--ler:Literata,Georgia,"Noto Serif","Noto Naskh Arabic","Noto Serif Devanagari","Songti SC","Hiragino Mincho ProN",serif;--ui:Franklin,"Franklin Gothic Medium","Segoe UI",system-ui,"Noto Sans",sans-serif;--topo:calc(5.75rem + 2px);--lado:clamp(300px,22vw,max(430px,24rem))}
 [data-daltonico]{--g:#e8702a;--p:#3f8fd0;--e:#efb73e;--c1:#1fb48a;--s1:#b9b9b4;--v1:#d58fb5;--gt:#ff9750;--pt:#86b2ea;--et:#f2c661;--ct1:#5fd0b3;--st:#d6d6d0;--vt:#e8aecb}
 html{font-size:calc(clamp(1rem,.55vw + .53rem,2.1rem)*var(--letra,1))}
 *{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
@@ -21,7 +21,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:
 .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;flex:none}
 .flag{display:inline-block;flex:none;width:21px;height:15.750px;background-image:url(../assets/flags.webp);outline:1px solid #0003;outline-offset:-1px;vertical-align:-2px}
 .g{--c:var(--g);--ct:var(--gt)}.p{--c:var(--p);--ct:var(--pt)}.e{--c:var(--e);--ct:var(--et)}.c{--c:var(--c1);--ct:var(--ct1)}.s{--c:var(--s1);--ct:var(--st)}.v{--c:var(--v1);--ct:var(--vt)}
-.pular{position:fixed;left:12px;top:-60px;z-index:50;background:#fff;color:#000;padding:12px 18px}.pular:focus{top:12px}
+.pular{position:fixed;left:12px;top:-6rem;z-index:50;background:#fff;color:#000;padding:12px 18px}.pular:focus{top:12px}
 /* escala de mapa: a barra em preto e branco dos atlas */
 .escala{height:7px;border:1px solid currentColor;overflow:hidden;position:relative}.escala i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,currentColor 0 24px,transparent 24px 48px)}
 
@@ -75,7 +75,7 @@ body:not([data-modo=home]) #home,body:not([data-modo=home]) #fio,body:not([data-
 
 /* folha de leitura */
 #folha{--ink:#14161a;--soft:#565a61;--line:#d3d2cc;--risco:#14161a;--papel:#fff;--sombra:#f1f0eb;--g:#b32d3e;--p:#255c9e;--e:#b8870f;--c1:#2c9a88;--s1:#505901;--v1:#7855df;--gt:#a32436;--pt:#1f5290;--et:#7d5a00;--ct1:#17695c;--st:#505901;--vt:#5f3fc6;color-scheme:light;
- position:fixed;top:var(--topo);bottom:0;inset-inline-end:0;width:clamp(600px,56vw,1180px);container:folha/inline-size;background:var(--papel);color:var(--ink);z-index:6;overflow-y:auto;overscroll-behavior:contain;border-inline-start:9px solid;border-image:repeating-linear-gradient(#14161a 0 26px,#fff 26px 52px) 9;animation:abre .38s cubic-bezier(.2,.8,.2,1);outline:0;scrollbar-gutter:stable}
+ position:fixed;top:var(--topo);bottom:0;inset-inline-end:0;width:clamp(600px,56vw,max(1180px,62rem));container:folha/inline-size;background:var(--papel);color:var(--ink);z-index:6;overflow-y:auto;overscroll-behavior:contain;border-inline-start:9px solid;border-image:repeating-linear-gradient(#14161a 0 26px,#fff 26px 52px) 9;animation:abre .38s cubic-bezier(.2,.8,.2,1);outline:0;scrollbar-gutter:stable}
 @keyframes abre{from{translate:60px 0;opacity:0}}[dir=rtl] #folha{animation:none}
 #folha.larga{width:100%;border:0;border-image:none}#folha.larga>*{max-width:min(92vw,86rem);margin-inline:auto}@media(max-width:999px){#folha.larga>*{max-width:none}}
 [data-papel=escuro] #folha{--ink:#ecebe5;--soft:#a5a59f;--line:#33363a;--risco:#ecebe5;--papel:#131517;--sombra:#1e2124;--g:#dc5268;--p:#5f97dd;--e:#bf9728;--c1:#32b393;--s1:#6b7a10;--v1:#6355a2;--gt:#ee7486;--pt:#86b2ea;--et:#dcb355;--ct1:#5fd0b3;--st:#b4c353;--vt:#b9abf5;color-scheme:dark;border-image:repeating-linear-gradient(#ecebe5 0 26px,#131517 26px 52px) 9}
@@ -418,3 +418,21 @@ button,a,summary,label,select{touch-action:manipulation;-webkit-tap-highlight-co
 @container folha (max-width:560px){.dalista button{grid-template-columns:1.5rem auto minmax(0,1fr) auto;gap:3px 10px;padding:9px 0}.dalista .tr{grid-column:3/-1;grid-row:2;height:5px}.fub li{grid-template-columns:6rem minmax(0,1fr) 2.5rem}.agu li{grid-template-columns:3.25rem minmax(0,1fr)}.dapa{padding-inline:14px}}
 #mhl li:not(.mhh):not(.mhp):not(.mhv){grid-template-columns:3.1rem minmax(0,1fr);padding:9px 0 5px}
 @media(min-width:1241px) and (max-width:1560px){#menu{gap:1.2vw}}
+/* ---------- revisão de telas: textos compridos, celular baixo, notebook pequeno e monitor grande ---------- */
+input:placeholder-shown,select{text-overflow:ellipsis}#folha h3:first-letter{text-transform:uppercase}
+.temas strong,.sobem strong{overflow-wrap:break-word;hyphens:auto}.fontes b,.todos .nomep span{min-width:0;overflow-wrap:anywhere}.bn small{white-space:nowrap;flex:none}.bn strong{min-width:0}
+@media(max-width:380px){.sobem button{grid-template-columns:auto minmax(0,1fr) 4rem 3.25rem;gap:10px}}
+@media(max-width:999px) and (min-height:501px) and (max-height:760px){#tv{top:var(--topo);padding:12px 16px 14px;align-content:safe end;overflow:auto;background:linear-gradient(#06070800,#060708d9 38%,#060708)}#tv>.foto{display:grid;grid-template-columns:min(34vw,24vh) minmax(0,1fr);gap:10px;align-items:end;width:100%}#tv .de b{font-size:1.25rem}#tv .de .flag{width:28px;height:21px}#tv h2{font-size:1.3125rem;margin:6px 0}#tv .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#tv .por{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tv .ctl{gap:0 18px}}
+/* "Mais" fica sempre à vista no menu do computador, mesmo quando as outras páginas não cabem */
+@media(min-width:1000px){#menu{-webkit-mask:none!important;mask:none!important;padding-inline-end:22px}#menu button:last-child{position:sticky;inset-inline-end:-22px;padding-inline:12px 22px;margin-inline-end:-22px;background:var(--preto);box-shadow:-14px 0 12px var(--preto)}[dir=rtl] #menu button:last-child{box-shadow:14px 0 12px var(--preto)}
+ .ouvir{flex-wrap:wrap;gap:8px 18px}.ouvir>*{white-space:nowrap}.letras{grid-template-columns:repeat(var(--n),minmax(0,2.75rem))}}
+@media(min-width:1000px) and (max-width:1240px){.ouvir{gap:8px 10px;width:max-content;max-width:calc(100vw - 470px)}.ouvir .bt{padding-inline:11px;font-size:.9063rem}.ouvir .lk{font-size:.9063rem}}
+@media(min-width:1000px) and (max-height:760px){#palco{max-height:calc(100vh - var(--topo) - 28px)}#palco.j-palavra .letras i{height:34px;font-size:1.1875rem}#palco.j-palavra .teclado{margin-top:10px;gap:4px}#palco.j-palavra .teclado button{height:38px}#palco.j-palavra .cima{min-height:36px}.forma{height:150px}}
+/* celular deitado: letras de um lado e teclado do outro; gráfico e silhueta cabem com os botões */
+@media(max-width:999px) and (max-height:500px){#palco.j-palavra{width:100%;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0 20px;align-content:start}#palco.j-palavra>:is(.cima,#jd){grid-column:1/-1}#palco.j-palavra #jd{margin-bottom:6px}#palco.j-palavra .letras{gap:3px;align-self:start}#palco.j-palavra .letras i{height:min(34px,9.5vh);font-size:1.0625rem}#palco.j-palavra .teclado{margin:0;align-self:start}#palco .graf{display:block;height:25vh}.forma{height:27vh}#palco:is(.j-grafico,.j-silhueta) .ctl{margin-top:6px}}
+/* monitor grande: o que era fixo em pontos cresce junto com a letra */
+@media(min-width:1700px){.busca{width:min(19rem,30vw)}.flag{width:1.3125rem;height:.9844rem}#manchete{max-width:min(41vw,54rem)}#tv .corpo{max-width:54rem}#tv>.foto{width:min(28vw,24rem)}#tv .de .flag{width:2.25rem;height:1.6875rem}#tv .de{gap:6px .8rem}
+ #palco{width:min(29rem,calc(100vw - 32px))}#palco.j-grupos,#palco.j-ordem{width:min(37rem,calc(100vw - 32px))}.oini{width:min(30rem,calc(100vw - 32px))}#zoom button{width:2.25rem;height:2.25rem}#fiol img{height:9.75rem}#fiol button{grid-template-columns:3.4rem minmax(0,1fr)}.medalhas i{width:3.75rem;height:3.75rem}.atalho i{width:2.875rem;height:2.875rem}.passa .flag{width:2.125rem;height:1.5938rem}.semfoto .flag{width:3.5rem;height:2.625rem}.duelo .flag{width:4.5rem;height:3.375rem}#palco h2 .flag{width:2.75rem;height:2.0625rem}
+ .letras i{height:2.75rem}.teclado button{max-width:2.6rem;height:2.875rem}.teclado .larga{max-width:4.75rem}.forma{height:12rem}.marcaN{min-width:1.375rem;height:1.375rem;line-height:1.375rem}.jogos button{padding:1rem}}
+.todos .nomep{padding-block:6px}
+@media(max-width:999px) and (min-height:501px) and (max-height:600px){#tv .t{-webkit-line-clamp:2}}
