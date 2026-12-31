@@ -1287,3 +1287,5 @@ nat.mares=Isole Sandwich Australi|Dorsale indiana sud-occidentale|Dorsale indian
 or.globo={n} paesi su {t}
 or.continua=Il tuo globo ha {n} paesi su {t}. La prossima partita riparte da qui.
 or.completo=Hai visitato tutti i paesi del globo! La prossima partita inizia un nuovo giro.
+n.boletim=Tre tensioni del giorno
+evento.passa=Condividi questo evento

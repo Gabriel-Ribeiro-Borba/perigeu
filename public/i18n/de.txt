@@ -1287,3 +1287,5 @@ nat.mares=S체dliche Sandwichinseln|S체dwestindischer R체cken|S체dostindischer R�
 or.globo={n} von {t} L채ndern
 or.continua=Dein Globus hat {n} von {t} L채ndern. Das n채chste Spiel macht hier weiter.
 or.completo=Du hast alle L채nder der Erde besucht! Das n채chste Spiel beginnt eine neue Runde.
+n.boletim=Drei Krisen des Tages
+evento.passa=Dieses Ereignis teilen

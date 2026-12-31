@@ -31,6 +31,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Radar (guerras e doenças) | `public/js/radar.js`; surtos da OMS em `server/ceu.mjs` |
 | Mapa de perto (satélite e ruas) | `public/js/chao.js` |
 | Shot (Edição Torrada) | `public/js/shot.js`; textos em `scripts/resumos.mjs` (chaves `s:`) |
+| Boletim por e-mail (`#boletim`), campo de assinatura e endereço do Substack (`LISTA`) | `public/js/boletim.js`; mesa do dono com e-mail e postagens prontos (`#boletim/editor`) em `editor.js` |
 | Mercados | `public/js/bolsa.js`; séries em `server/mercado.mjs`; códigos da TradingView precisam ser conferidos no painel antes de entrar |
 | Jornais | `public/js/jornais.js` |
 | Tradução das manchetes | `scripts/traduz.mjs` e `tradutor.mjs` (robô), `TR` em `public/js/data.js`, `versao()` em `util.js` |
@@ -88,8 +89,9 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - `geo.js`: país cujo nome contém o de outro (República Democrática do Congo, Sudão do Sul, Guiné-Bissau) entra em `COMPOSTOS`.
 - Os jogos não repetem: listas fixas (países, capitais, palavras, gráficos) saem por `gira()` em `nucleo.js`, que só repete um item depois de usar todos.
 - Medidas de coluna em `grid-template-columns` vão em `rem`: a letra cresce com a tela, e coluna em `px` deixa texto colado.
-- No endereço, `#br` abre um país e `#capa` uma página. Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
+- No endereço, `#br` abre um país e `#capa` uma página. Um link `#br/<notícia>` abre o país com aquela notícia no alto (`acha()` em `core/partilha.js`). Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.
 - Todo texto vindo de fora (manchetes, nomes de sites) passa por `esc()` e todo link por `safe()` antes de virar HTML.
 - Guardamos manchete, link, fonte e horário; nunca o texto da reportagem.
 - Repositório público: nenhuma chave ou senha em arquivo.
+- O campo de e-mail só aparece com `LISTA` preenchida, e só em português. O site não guarda o e-mail: abre a assinatura do Substack já preenchida. Mudou o serviço? Atualize `bo.aviso` e `bo.priv` (privacidade).
