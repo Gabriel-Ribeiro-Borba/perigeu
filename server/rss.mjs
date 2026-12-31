@@ -3,6 +3,7 @@ import { classify, cleanTitle, decode } from './classify.mjs';
 import { countriesIn, COUNTRIES } from './geo.mjs';
 import { hash } from './gdelt.mjs';
 import { TAGS } from './themes.mjs';
+import { GOOGLE, doGoogle, podeLer } from './licencas.mjs';
 
 // idioma | site | endereço | país de quem publica (usado quando a manchete não cita nenhum)
 export const FEEDS = `
@@ -130,6 +131,10 @@ en|middleeasteye.net|https://www.middleeasteye.net/rss|
 en|aa.com.tr|https://www.aa.com.tr/en/rss/default?cat=live|TR
 en|kyivindependent.com|https://kyivindependent.com/news-archive/rss/|UA
 en|themoscowtimes.com|https://www.themoscowtimes.com/rss/news|RU
+en|globalvoices.org|https://globalvoices.org/feed/|
+pt|globalvoices.org|https://pt.globalvoices.org/feed/|
+es|globalvoices.org|https://es.globalvoices.org/feed/|
+fr|globalvoices.org|https://fr.globalvoices.org/feed/|
 en|nasa.gov|https://www.nasa.gov/news-release/feed/|US
 en|nature.com|https://www.nature.com/nature.rss|GB
 en|phys.org|https://phys.org/rss-feed/|GB
@@ -182,28 +187,28 @@ const pick = (x, t) => { const m = x.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\
 export function parseRss(xml) {
   return [...xml.matchAll(/<(item|entry)[\s>][\s\S]*?<\/\1>/gi)].map(([x]) => ({
     title: pick(x, 'title'), link: pick(x, 'link') || (x.match(/<link[^>]*href="([^"]+)"/i)?.[1] || ''), source: x.match(/<source[^>]*url="([^"]+)"/i)?.[1] || '', sourceName: pick(x, 'source'),
-    date: Date.parse(pick(x, 'pubDate') || pick(x, 'dc:date') || pick(x, 'published') || pick(x, 'updated')), img: x.match(/<(?:media:content|media:thumbnail|enclosure)[^>]*url="(https:[^"]+?\.(?:jpe?g|png|webp)[^"]*)"/i)?.[1], desc: pick(x, 'description').replace(/<[^>]+>/g, ' ').slice(0, 400) }));
+    date: Date.parse(pick(x, 'pubDate') || pick(x, 'dc:date') || pick(x, 'published') || pick(x, 'updated')), desc: pick(x, 'description').replace(/<[^>]+>/g, ' ').slice(0, 400) }));
 }
-export async function xml(u, ms = 9000) { const r = await fetch(u, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, text/xml, */*;q=0.5' }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(`${r.status} ${new URL(u).host}`); return r.text(); }
+export async function xml(u, ms = 9000) { if (!GOOGLE && doGoogle(u)) throw Error('Google Notícias desligado'); const r = await fetch(u, { headers: { 'user-agent': UA, accept: 'application/rss+xml, application/xml, text/xml, */*;q=0.5' }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(`${r.status} ${new URL(u).host}`); return r.text(); }
 
 const SOCIAL = /(instagram|facebook|youtube|tiktok|twitter|x|linkedin|threads|reddit)\.(com|net)$|cob\.org\.br/i;
 function toItem(r, l, s, home, dica) {
   if (SOCIAL.test(s)) return null;
   const t = cleanTitle(r.title, s), d = Math.min(Date.now(), r.date) / 1000; if (!t || t.length < 20 || !(d > Date.now() / 1000 - 31 * 86400) || !/^https?:\/\//.test(r.link)) return null;
   const cl = classify(t, r.link) || (dica && { k: TAGS[dica].k, tags: [dica], score: 5 }); if (!cl) return null; let c = countriesIn(t); if (!c.length) c = countriesIn(r.desc || '').slice(0, 2); if (home && !c.includes(home)) c = c.length ? [...c, home] : [home]; if (!c.length) return null;
-  return { i: hash(r.link), u: r.link, t, s, l, d: Math.round(d), k: cl.k, g: cl.tags, w: cl.score + 5, c: c.slice(0, 5), o: 0, e: [], ...(r.img && { m: r.img }) };
+  return { i: hash(r.link), u: r.link, t, s, l, d: Math.round(d), k: cl.k, g: cl.tags, w: cl.score + 5, c: c.slice(0, 5), o: 0, e: [] };
 }
 const health = {}; export const feedHealth = health;
 export async function pullFeeds(store) {
   const fresh = [];
-  const fila = [...FEEDS]; await Promise.all(Array.from({ length: 16 }, async () => { while (fila.length) { const [l, s, u, home] = fila.shift(), h = (health[u] ||= { ok: 0, fail: 0, skip: 0, nome: `${s} ${l}` }); if (h.skip > 0) { h.skip--; continue; }
+  const fila = FEEDS.filter(f => podeLer(f[1])); await Promise.all(Array.from({ length: 16 }, async () => { while (fila.length) { const [l, s, u, home] = fila.shift(), h = (health[u] ||= { ok: 0, fail: 0, skip: 0, nome: `${s} ${l}` }); if (h.skip > 0) { h.skip--; continue; }
     try { const it = parseRss(await xml(u)); h.n = it.length; for (const r of it) { const a = toItem(r, l, s, home); if (a && store.add(a)) fresh.push(a); } h.ok = 1; h.fail = 0; } catch (e) { h.ok = 0; h.fail++; h.err = e.message; h.skip = Math.min(30, 2 ** h.fail); } } }));
   return fresh;
 }
 const seen = new Map(), busy = new Map();
 /** Manchetes em português do Google Notícias para um país. */
 export function pullCountry(store, id, maxAge = 240000) {
-  const c = COUNTRIES[id]; if (!c || Date.now() - (seen.get(id) || 0) < maxAge) return Promise.resolve(0); if (busy.has(id)) return busy.get(id);
+  const c = COUNTRIES[id]; if (!GOOGLE || !c || Date.now() - (seen.get(id) || 0) < maxAge) return Promise.resolve(0); if (busy.has(id)) return busy.get(id);
   const p = (async () => { let n = 0; try { const q = `"${c.n}" (governo OR economia OR guerra OR eleição OR presidente OR comércio) when:2d`;
     for (const r of parseRss(await xml(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=pt-BR&gl=BR&ceid=BR:pt-419`))) { const s = r.source ? new URL(r.source).hostname.replace(/^www\./, '') : 'news.google.com'; if (r.sourceName && r.title.endsWith(' - ' + r.sourceName)) r.title = r.title.slice(0, -r.sourceName.length - 3); const a = toItem(r, 'pt', s, id); if (a) { if (!a.c.slice(0, 3).includes(id)) a.c = [id, ...a.c]; if (store.add(a)) n++; } }
     seen.set(id, Date.now()); health.google = { ok: 1 }; } catch (e) { health.google = { ok: 0, err: e.message }; seen.set(id, Date.now() - maxAge + 60000); } finally { busy.delete(id); } return n; })();
@@ -217,7 +222,7 @@ const LISTA = /^(\d+ |our top|top \d|looking back|últimas notícias|what we che
 /** Checagens recentes que tratam de política, economia ou de outros países. */
 export async function pullChecagem() {
   const o = [], ls = Object.entries(CHECA), um = async ([l, sites]) => { const v = [];
-    if (l === 'pt') try { for (const r of parseRss(await xml('https://g1.globo.com/rss/g1/fato-ou-fake/')).slice(0, 25)) v.push({ t: r.title, u: r.link, s: 'g1 Fato ou Fake', d: r.date }); } catch {}
+    if (l === 'pt' && podeLer('g1.globo.com')) try { for (const r of parseRss(await xml('https://g1.globo.com/rss/g1/fato-ou-fake/')).slice(0, 25)) v.push({ t: r.title, u: r.link, s: 'g1 Fato ou Fake', d: r.date }); } catch {}
     try { for (const r of parseRss(await xml(`https://news.google.com/rss/search?q=${encodeURIComponent(`(${sites.map(s => 'site:' + s).join(' OR ')}) when:6d`)}&${ED_G[l] || `hl=${l}&gl=${l.toUpperCase()}&ceid=${l.toUpperCase()}:${l}`}`))) v.push({ t: r.title.replace(` - ${r.sourceName}`, ''), u: r.link, s: r.sourceName || new URL(r.source).hostname, d: r.date }); } catch {}
     const n = {}, t = new Set(); for (const x of v.sort((a, b) => b.d - a.d)) { const k = x.t.toLowerCase().slice(0, 50); if (x.t.length < (/zh|ja|ko/.test(l) ? 12 : 28) || t.has(k) || LISTA.test(x.t) || !/^https:/.test(x.u) || !(x.d > Date.now() - 7 * 864e5) || !(classify(x.t, '') || countriesIn(x.t, l).length) || (n[x.s] = (n[x.s] || 0) + 1) > 4) continue; t.add(k); o.push({ ...x, l, d: Math.round(Math.min(x.d, Date.now()) / 1000) }); if (t.size >= 12) break; } };
   while (ls.length) await Promise.all(ls.splice(0, 5).map(um)); return o;
@@ -233,6 +238,7 @@ const BUSCAS = {
   carros: ['carros elétricos OR montadora', '"electric cars" OR automaker', 'coches eléctricos OR automotriz'], motor: ['"Fórmula 1" OR MotoGP', '"Formula 1" OR MotoGP', '"Fórmula 1" OR MotoGP'], basquete: ['NBA basquete', 'NBA', 'NBA baloncesto'], lutas: ['UFC OR boxe', 'UFC OR boxing', 'UFC OR boxeo'],
 };
 export async function pullBuscas(store, quantas = 14) {
+  if (!GOOGLE) return 0;
   const fila = Object.keys(BUSCAS).flatMap(g => [0, 1, 2].map(i => `${g}|${i}`)).sort((a, b) => (store.google['?' + a] || 0) - (store.google['?' + b] || 0)).slice(0, quantas); let n = 0, ok = 0, err = '';
   await Promise.all(Array.from({ length: 3 }, async () => { while (fila.length) { const k = fila.shift(), [g, i] = k.split('|'), [hl, gl, ceid] = EDICOES[i].split('|'), l = hl.slice(0, 2); try {
     for (const r of parseRss(await xml(`https://news.google.com/rss/search?q=${encodeURIComponent(BUSCAS[g][i] + ' when:1d')}&hl=${hl}&gl=${gl}&ceid=${ceid}`)).slice(0, 60)) { const s = r.source ? new URL(r.source).hostname.replace(/^www\./, '') : 'news.google.com'; if (r.sourceName && r.title.endsWith(' - ' + r.sourceName)) r.title = r.title.slice(0, -r.sourceName.length - 3); r.desc = ''; const a = toItem(r, l, s, undefined, g) || toItem(r, l, s, gl, g); if (!a) continue; if (!a.g.includes(g) && TAGS[g].re.test(a.t)) a.g.unshift(g); if (store.add(a)) n++; }
@@ -241,6 +247,7 @@ export async function pullBuscas(store, quantas = 14) {
 }
 /** Lê algumas seções por rodada, começando pelas que estão há mais tempo sem leitura. */
 export async function pullTemas(store, quantas = 26) {
+  if (!GOOGLE) return 0;
   const todas = EDICOES.flatMap(e => Object.keys(SECOES).map(s => `${e}|${s}`)), dono = k => { const i = EDICOES.findIndex(e => k.startsWith(e + '|')); return i < 3 ? 3 : i < 9 ? 1.6 : 1; };
   const fila = todas.sort((a, b) => (Date.now() - (store.google['#' + b] || 0)) * dono(b) - (Date.now() - (store.google['#' + a] || 0)) * dono(a)).slice(0, quantas); let n = 0, ok = 0, err = '';
   await Promise.all(Array.from({ length: 4 }, async () => { while (fila.length) { const k = fila.shift(), [hl, gl, ceid, sec] = k.split('|'), l = hl.slice(0, 2); try {
