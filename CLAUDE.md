@@ -55,6 +55,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Membros dos blocos (OTAN, BRICS...) | `content/blocos.mjs`, idem |
 | Destaques do dia | `content/editorial.mjs` (somem do site 40 h depois da data `FEITO`) |
 | O que entra e em qual editoria | `public/js/core/themes.js`, `classify.js`, `geo.js`, `wire.js` (servem ao robô e ao navegador) |
+| Tirar um veículo do site / ligar e desligar o Google Notícias | `public/js/core/fora.js` / `server/google.mjs` |
 | Fontes de notícia | `scripts/fontes-ao-vivo.mjs` (gera `public/data/fontes.json`), `server/rss.mjs`, `server/gdelt.mjs` |
 
 ## Cuidados
@@ -91,5 +92,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - No endereço, `#br` abre um país e `#capa` uma página. Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.
 - Todo texto vindo de fora (manchetes, nomes de sites) passa por `esc()` e todo link por `safe()` antes de virar HTML.
-- Guardamos manchete, link, fonte e horário; nunca o texto da reportagem.
+- Direitos autorais: guardamos manchete, link, fonte e horário; nunca o texto, um trecho ou a foto da reportagem. A fonte aparece sempre: esconder piora. No lugar da foto entra `figura()` (`util.js`), um mapa desenhado por nós em `mapa.js` (`<mapa-pais>`). Resumo não pode repetir 10 palavras seguidas de uma manchete (`repete()` em `confere.mjs`). Texto de postagem sem título é cortado em 140 letras (`wire.js`).
+- Veículo que pedir para sair: escreva o endereço dele em `public/js/core/fora.js`; vale para o robô, o acervo e o fio ao vivo.
+- O Google Notícias só permite uso pessoal, sem fins comerciais. Antes do primeiro anúncio, patrocínio ou assinatura, desligue em `server/google.mjs` (`GOOGLE = false`). O Open-Meteo grátis (previsão do tempo) também não vale para site com anúncio ou assinatura.
 - Repositório público: nenhuma chave ou senha em arquivo.

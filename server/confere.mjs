@@ -8,8 +8,12 @@ const FORA = { pt: /(^|[^\p{L}])(las|los|el|del|y|una|the|of|and|with|bn|mn|its|
 // confusões que o modelo já cometeu: a União Europeia não tem Congresso (é o dos EUA)
 const TROCA = /congresso d[ae] (ue|uni[aã]o europeia)|(eu|european union)('s)? congress|congreso de la (ue|uni[oó]n europea)/i;
 export const misturado = (txt, l) => TROCA.test(txt) || !!FORA[l]?.test(txt.replace(/(?<=\p{L} )(El|Los|Las|The|Del) \p{Lu}/gu, ' '));
+/** Quantas palavras seguidas o texto repete, iguais, de uma manchete. */
+const pal = t => fold(t).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+export function repete(txt, manchetes) { const w = pal(txt); let m = 0; for (const h of manchetes) { const s = ` ${pal(h).join(' ')} `; for (let i = 0; i + m < w.length; i++) while (i + m < w.length && s.includes(` ${w.slice(i, i + m + 1).join(' ')} `)) m++; } return m; }
 export function confere(txt, manchetes, l) {
   if (l && misturado(txt, l)) return 'idioma misturado';
+  if (repete(txt, manchetes) >= 10) return 'cópia de uma manchete, diga com outras palavras';
   const M = fold(manchetes.join(' \n ')), numeros = x => (x.match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')), tem = new Set(numeros(M));
   for (const n of numeros(txt)) if (!tem.has(n) && !(+n > 1900 && +n < 2100 && M.includes(n))) return `número ${n}`;
   const toks = new Set(M.split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 1).map(x => x.slice(0, 5)));
