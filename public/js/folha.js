@@ -50,7 +50,7 @@ const cartao = a => { reg.set(a.i, a); return `<li data-i="${esc(a.i)}" class="$
 export const fita = (l, tit = t('sec.fio')) => `<section id="novas" ${l.length ? '' : 'hidden'}><h3>${tit}</h3><ul class="fita">${l.slice(0, 14).map(cartao).join('')}</ul></section>`;
 /** Notícia nova com a folha aberta: entra no lugar certo sem mexer no resto da leitura. */
 export function chegou(a) {
-  if (!ctx) return; const f = $('#novas .fita', el), h = $('#capaagora', el);
+  if (!ctx) return; if (legivel(a)) ctx.novo?.(a); const f = $('#novas .fita', el), h = $('#capaagora', el);
   if (f && ctx.vivo?.(a)) { $('#novas', el).hidden = false; f.insertAdjacentHTML('afterbegin', cartao(a)); f.firstElementChild.classList.add('novo'); if (f.children.length > 20) f.lastElementChild.remove(); varre(f); }
   if (h && legivel(a)) { h.insertAdjacentHTML('afterbegin', curta(a)); h.firstElementChild.classList.add('novo'); if (h.children.length > 8) h.lastElementChild.remove(); varre(h); }
 }

@@ -106,3 +106,15 @@ test('pedidos de veículos: vazio não tira nada; com pedido, sai só o que foi 
   s.add({ ...n, i: 'c', s: 'reuters.com', u: '3' }); assert.equal(s.items.get('a').s, 'reuters.com'); assert.equal(s.items.get('a').ms, 'y.com');
   assert.equal(dono(a()), 's2.glbimg.com'); assert.equal(dono({ ...a(), m: 'https://ichef.bbc.com/x.jpg' }), 'bbc.com'); assert.equal(dono({ s: 'z.com', m: 'https://cdn.z/x.jpg' }), 'z.com');
 });
+test('agenda: tipo do evento e eleição sem dia certo', async () => {
+  const { tipo, monta } = await import('../server/agenda.mjs'); assert.equal(tipo('2027 Nigerian general election', 40, 'NG'), 'geral'); assert.equal(tipo('next Italian general election', 40, 'IT'), null); assert.equal(tipo('2027 Solar eclipse', 1), 'eclsol');
+  const n = { a: { en: '2027 Nigerian general election', pt: 'Eleições' }, b: { en: '2027 Spanish general election' } }, l = monta([{ e: 'b', d: '2027-08-31', fama: 9, pais: 'ES' }, { e: 'a', d: '2027-02-20', fama: 9, pais: 'NG' }], n); assert.deepEqual(l.map(x => [x.q, x.mes]), [['a', undefined], ['b', 1]]);
+});
+test('dados: correlação por posição e indicadores completos', async () => {
+  const { spearman } = await import('../public/js/core/planilha.js'), { IND } = await import('../public/js/indicadores.js'), { v } = JSON.parse(readFileSync(new URL('../public/data/indicadores.json', import.meta.url), 'utf8'));
+  assert.equal(spearman([[1, 10], [2, 20], [3, 900]]), 1); assert.equal(spearman([[1, 3], [2, 2], [3, 1]]), -1);
+  for (const k of Object.keys(IND)) assert.ok(Object.keys(v[k] || {}).length > 60, k);
+});
+test('tabela: separador combina com a vírgula decimal e aspas ficam protegidas', async () => {
+  const { csv } = await import('../public/js/core/planilha.js'), s = csv([['País', 'Valor'], ['A "b"; c', 1.5]], ','); assert.ok(s.includes('"A ""b""; c";1,5'), s);
+});

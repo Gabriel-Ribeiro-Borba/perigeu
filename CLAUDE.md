@@ -34,6 +34,11 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Boletim por e-mail (`#boletim`), campo de assinatura e endereço do Substack (`LISTA`) | `public/js/boletim.js`; mesa do dono com e-mail e postagens prontos (`#boletim/editor`) em `editor.js` |
 | Mercados | `public/js/bolsa.js`; séries em `server/mercado.mjs`; códigos da TradingView precisam ser conferidos no painel antes de entrar |
 | Jornais | `public/js/jornais.js` |
+| Manchetes: lista ao vivo, só títulos (`#manchetes`) | `public/js/manchetes.js` |
+| Dados do mundo: 28 indicadores, ranking, cruzamento (`#dados`) | `public/js/dados.js`; lista em `indicadores.js`; números em `public/data/indicadores.json`, refeitos à mão com `node scripts/indicadores.mjs` (uma vez por ano basta); contas e CSV em `core/planilha.js` |
+| Agenda do mundo: eleições, esporte, prêmios, eclipses (`#agenda`) | `public/js/agenda.js`; dados em `server/agenda.mjs` (Wikidata, a cada 12 h, dentro de `ceu.json`) |
+| Abas "O que veio antes" e "Os dados" de uma notícia | `public/js/fundo.js` |
+| Quatro jeitos de ler (portas) e menu com explicação de cada página | `portas()` e `GRUPOS` em `public/js/paginas.js`; explicações nas chaves `pg.` (`mn.` são os títulos dos grupos) |
 | Tradução das manchetes | `scripts/traduz.mjs` e `tradutor.mjs` (robô), `TR` em `public/js/data.js`, `versao()` em `util.js` |
 | Conexões / Minha página | `public/js/conexoes.js` / `minha.js` |
 | Assuntos, alianças, comparar, ajustes, fontes, sobre | `public/js/paginas.js` |
@@ -99,5 +104,6 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - Guardamos manchete, link, fonte e horário; nunca o texto da reportagem.
 - Decisão do dono (31/12/2026): fotos dos jornais, Google Notícias, feeds, Open-Meteo, FRED e Binance ficam. Não corte fonte, foto, volume nem dado sem ele escolher antes. O risco de processo se reduz sem tirar nada: manchete com fonte e link, foto aberta do site do veículo (nunca copiada para cá) com crédito (`img()` e `credito()` em `util.js`; `ms` é o dono da foto quando não é o da notícia) e pedido de remoção atendido em `public/js/core/fora.js` (`FORA` tira o veículo; `SEM_FOTO`, só as fotos dele).
 - Google Notícias, Open-Meteo, FRED e Binance não permitem uso comercial nos planos gratuitos: antes de pôr anúncio, patrocínio ou assinatura paga no site, fale com o dono sobre essas fontes.
+- Indicadores: só séries do Banco Mundial com licença CC BY 4.0, conferida pelo script a cada rodada. Gasto militar ficou de fora porque é do SIPRI, que não permite uso comercial. Agenda: Wikidata (CC0); eleição marcada para o último dia do mês aparece só com o mês, porque costuma ser o prazo.
 - Repositório público: nenhuma chave ou senha em arquivo.
 - O campo de e-mail só aparece com `LISTA` preenchida, e só em português. O site não guarda o e-mail: abre a assinatura do Substack já preenchida. Mudou o serviço? Atualize `bo.aviso` e `bo.priv` (privacidade).
