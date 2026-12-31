@@ -313,10 +313,10 @@ export async function createGlobe({ canvas, labelsEl, onHover, onPick, onReady, 
 
   // nomes sobre o globo
   let labels = []; const tmp = new T.Vector3();
-  function setLabels(list) { labelsEl.textContent = ''; labels = list.map(l => { const el = document.createElement('span'); el.textContent = l.t; el.className = l.cls || (l.hot ? 'hot' : ''); labelsEl.append(el); return { ...l, el, v: vec(...l.ll, 1.004), w: 0, on: false }; }); labels.forEach(l => { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }); }
+  function setLabels(list) { labelsEl.textContent = ''; labels = list.map(l => { const el = document.createElement('span'); el.textContent = l.t; el.className = l.cls || (l.hot ? 'hot' : ''); labelsEl.append(el); return { ...l, el, v: vec(...l.ll, 1.004), w: 0, on: false }; }); const mede = () => labels.forEach(l => { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }); mede(); document.fonts?.ready.then(mede); }
   function drawLabels() {
     if (labelsEl.hidden) return; const boxes = [], cap = view.d > 5 || solo.perto > .5 ? 0 : view.d > 2.8 ? 22 : view.d > 1.8 ? 36 : 60, cd = cam.position; let shown = 0;
-    for (const l of labels) { let ok = shown < cap || l.id === api.selected; if (ok) { tmp.copy(cd).sub(l.v).normalize(); ok = tmp.dot(l.v) > .3 && l.id !== api.selected; } let x, y; if (ok) { tmp.copy(l.v).project(cam); x = (tmp.x + 1) / 2 * W; y = (1 - tmp.y) / 2 * HH; ok = x > 0 && x < W && y > api.topo + 12 && y < HH * api.piso && !boxes.some(b => Math.abs(b[0] - x) < (b[2] + l.w) / 2 + 8 && Math.abs(b[1] - y) < (b[3] + l.h) / 2 + 3); }
+    for (const l of labels) { let ok = shown < cap || l.id === api.selected; if (ok) { tmp.copy(cd).sub(l.v).normalize(); ok = tmp.dot(l.v) > .3 && l.id !== api.selected; } let x, y; if (ok) { tmp.copy(l.v).project(cam); x = (tmp.x + 1) / 2 * W; y = (1 - tmp.y) / 2 * HH; ok = x - l.w / 2 > api.margemE && x + l.w / 2 < W - api.margem && y > api.topo + 12 && y < HH * api.piso && !boxes.some(b => Math.abs(b[0] - x) < (b[2] + l.w) / 2 + 8 && Math.abs(b[1] - y) < (b[3] + l.h) / 2 + 3); }
       if (ok) { shown++; boxes.push([x, y, l.w, l.h]); l.el.style.transform = `translate(${(x - l.w / 2).toFixed(1)}px,${(y - l.h / 2).toFixed(1)}px)`; } if (ok !== l.on) { l.on = ok; l.el.classList.toggle('on', ok); } }
   }
 

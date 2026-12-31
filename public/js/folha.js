@@ -66,5 +66,5 @@ Object.assign(acoes, {
 });
 el.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) acoes[b.dataset.act]?.(b); });
 el.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
-el.addEventListener('scroll', () => { if (innerWidth < 1000 && el.scrollTop > 30) el.classList.add('alta'); }, { passive: true });
+el.addEventListener('scroll', () => { if (innerWidth < 1000 && innerHeight > 500 && el.scrollTop > 30) el.classList.add('alta'); }, { passive: true });
 const dica = $('#chart-tip'); let somedica; const mostraDica = e => { clearTimeout(somedica); const x = e.target.closest('[data-tip]'); if (!x) { dica.hidden = true; return; } dica.innerHTML = x.dataset.tip; dica.hidden = false; dica.style.left = Math.min(innerWidth - dica.offsetWidth - 8, Math.max(8, e.clientX - dica.offsetWidth / 2)) + 'px'; dica.style.top = e.clientY - dica.offsetHeight - (e.pointerType === 'touch' ? 30 : 14) + 'px'; if (e.pointerType === 'touch') somedica = setTimeout(() => { dica.hidden = true; }, 2200); }; el.addEventListener('pointermove', mostraDica); el.addEventListener('pointerdown', mostraDica); el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') dica.hidden = true; });
