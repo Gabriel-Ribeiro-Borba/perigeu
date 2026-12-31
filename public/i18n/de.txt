@@ -51,6 +51,7 @@ carregando=Planet wird geladen
 erro.dados=Die Nachrichten wurden nicht geladen. Prüfen Sie die Verbindung und laden Sie die Seite neu.
 erro.globo=Ihr Browser konnte den 3D-Globus nicht öffnen. Die Nachrichten stehen weiter hier auf der Titelseite.
 erro.pais=Die Nachrichten wurden nicht geladen.
+erro.pagina=Diese Seite wurde nicht geladen. Prüfen Sie die Verbindung.
 tentar=Erneut versuchen
 buscando=Nachrichten werden gesucht.
 fechar=Schließen

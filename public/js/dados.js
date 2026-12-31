@@ -1,6 +1,6 @@
 // Dados do mundo: 28 indicadores do Banco Mundial e três medidas do noticiário, no globo, no mapa e em ranking; cruzamento de dois deles; tabela para baixar.
 import { D, extra } from './data.js'; import { I, t } from './i18n.js'; import { IND } from './indicadores.js'; import { graf, liga, esquece } from './graf.js'; import { mundo } from './mapa.js'; import { tabela } from './tabela.js'; import { spearman } from './core/planilha.js';
-import { acoes, aoFechar, app, cabecalho, ctx, el, mostra } from './folha.js'; import { $, $$, C, HEX, esc, flag, num } from './util.js';
+import { acoes, aoFechar, app, cabecalho, ctx, el, mostra, falhou } from './folha.js'; import { $, $$, C, HEX, esc, flag, num } from './util.js';
 const REG = ['Américas', 'Europa', 'África', 'Ásia', 'Oceania'], VIVO = { nn: ['agora', '', 'x', 0], nr: ['agora', '', '×', 1], no: ['agora', '', '', 1] }, TODOS = { ...VIVO, ...IND }, GR = ['agora', 'povo', 'eco', 'soc', 'amb'], LOG = new Set(['pop', 'dens', 'pib', 'pc', 'ppp', 'nn', 'homic', 'co2', 'medicos', 'infantil']);
 let V = null, em = ''; const F = { k: 'vida', x: 'pc', y: 'vida', aba: 'rank', reg: '', sobe: false, max: 20, pais: '' };
 export const carrega = async () => { if (!V) { const j = await extra('indicadores'); V = j.v; em = j.em; } return V; };
@@ -16,7 +16,7 @@ const ordena = k => Object.entries(mapa(k)).filter(([i]) => D.byId[i] && (!F.reg
 export function pagina(x) {
   const [a, b, c] = (x || '').split('|'); if (a === 'cruzar') { F.aba = 'cruzar'; if (TODOS[b]) F.x = b; if (TODOS[c]) F.y = c; } else { F.aba = 'rank'; if (TODOS[a]) { F.k = a; F.pais = ''; } if (D.byId[b]) F.pais = b; } F.max = 20; const me = { tipo: 'dados' };
   mostra(cabecalho(t('n.dados'), t('da.d')) + `<div class="abas" role="tablist">${['rank', 'cruzar'].map(k => `<button role="tab" data-act="daaba" data-t="${k}" aria-selected="${F.aba === k}">${t('da.' + k)}</button>`).join('')}</div><div class="pag" id="corpo"><p class="txt">${t('buscando')}</p></div>`, me);
-  return carrega().then(() => { if (ctx === me) desenha(); }, () => { if (ctx === me) $('#corpo', el).innerHTML = `<p class="txt">${t('erro.pais')}</p>`; });
+  return carrega().then(() => { if (ctx === me) desenha(); }, () => { if (ctx === me) $('#corpo', el).innerHTML = falhou('dados'); });
 }
 function desenha() { esquece(); const b = $('#corpo', el); F.aba === 'rank' ? rank(b) : cruzar(b); }
 const endereco = () => app.rota('dados/' + encodeURIComponent(F.aba === 'rank' ? F.k + (F.pais ? '|' + F.pais : '') : `cruzar|${F.x}|${F.y}`));
