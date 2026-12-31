@@ -72,7 +72,7 @@ O site no GitHub Pages não precisa disto. O servidor serve para atualizar em se
 | Fonte | Frequência | O que traz |
 |---|---|---|
 | [GDELT](https://www.gdeltproject.org) | a cada 15 min | Portais do mundo todo, em dezenas de idiomas, com lugar, tema e tom |
-| Bluesky (Jetstream) | na hora | Postagens de jornais com conta verificada, com foto e link |
+| Bluesky (Jetstream) | na hora | Postagens de jornais com conta verificada, com link |
 | Feeds de jornais (`server/rss.mjs`) | a cada rodada; com servidor, a cada 2 min | Mais de 100 seções de jornais e revistas de todos os continentes |
 | Google Notícias | países e seções em rodízio; com servidor, quando alguém abre um país | Manchetes por país e por seção, em 25 edições nacionais |
 
