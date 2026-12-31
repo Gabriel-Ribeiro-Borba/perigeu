@@ -2,6 +2,7 @@
 // avisos de tsunami, vulcões, gás carbônico, asteroides e próximos lançamentos. Cada bloco falha sozinho, sem derrubar os outros.
 import { COUNTRIES, countriesIn } from './geo.mjs';
 import { decode } from './classify.mjs';
+import { pullAgenda } from './agenda.mjs';
 const EN = Object.fromEntries(Object.values(COUNTRIES).map(c => [c.en.toLowerCase(), c.id])), paisDe = s => { const v = s.split(/,\s*/).map(x => EN[x.trim().toLowerCase()]).filter(Boolean); return v.length ? [...new Set(v)] : countriesIn(s); };
 const UA = { 'user-agent': 'Mozilla/5.0 (compatible; Perigeu/1.0)' }, pega = async (u, ms = 20000) => { const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(`${r.status} ${new URL(u).host}`); return r.text(); };
 const tag = (x, t) => decode((x.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`, 'i'))?.[1] || '').replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '')).trim(), seg = d => Math.round(Date.parse(d) / 1000) || null;
@@ -26,5 +27,6 @@ export async function pullCeu(antes = {}) {
     faz('co2', async () => co2(...await Promise.all([pega('https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_daily_mlo.txt', 40000), pega('https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.txt', 40000)])), 12 * 3600),
     faz('vulcoes', async () => vulcoes(await pega('https://volcano.si.edu/news/WeeklyVolcanoRSS.xml', 30000)), 12 * 3600),
     faz('lancamentos', async () => JSON.parse(await pega('https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=6&mode=list', 30000)).results.map(l => ({ n: l.name, d: seg(l.net), por: l.lsp_name || l.launch_service_provider?.name || '', onde: l.location || l.pad?.location?.name || '', st: l.status?.abbrev || '' })), 3 * 3600),
+    faz('agenda', () => pullAgenda(), 12 * 3600),
   ]); return o;
 }

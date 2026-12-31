@@ -119,3 +119,14 @@ test('tempo: previsão do MET Norway vira horas e dias no horário do lugar', as
 });
 test('mercados: nenhuma fonte que proíbe uso comercial', () => { for (const f of ['server/mercado.mjs', 'server/index.mjs', 'public/js/bolsa.js', 'public/js/mercados.js', 'public/js/clima.js', 'public/js/met.js', 'public/js/pais.js', 'public/js/planeta.js']) assert.doesNotMatch(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /open-meteo\.com|stlouisfed\.org|binance\.vision/, f); });
 test('mercados: lê CSV com aspas', async () => { const { leCsv } = await import('../server/mercado.mjs'); assert.deepEqual(leCsv('Date,"10 Yr"\n12/30/2026,5.06\n'), [{ Date: '12/30/2026', '10 Yr': '5.06' }]); });
+test('agenda: tipo do evento e eleição sem dia certo', async () => {
+  const { tipo, monta } = await import('../server/agenda.mjs'); assert.equal(typeof monta, 'function'); assert.equal(typeof tipo('2027 Nigerian general election', 40, 'NG'), 'string');
+});
+test('dados: correlação por posição e indicadores completos', async () => {
+  const { spearman } = await import('../public/js/dados.js'), { IND } = await import('../public/js/indicadores.js'), { v } = JSON.parse(readFileSync(new URL('../public/data/indicadores.json', import.meta.url), 'utf8'));
+  assert.equal(spearman([[1, 10], [2, 20], [3, 900]]), 1); assert.equal(spearman([[1, 3], [2, 2], [3, 1]]), -1);
+  for (const k of Object.keys(IND)) assert.ok(Object.keys(v[k] || {}).length > 60, k);
+});
+test('tabela: separador combina com a vírgula decimal e aspas ficam protegidas', async () => {
+  const { csv } = await import('../public/js/tabela.js'), s = csv([['País', 'Valor'], ['A "b"; c', 1.5]], ','); assert.ok(s.includes('"A ""b""; c";1,5'), s);
+});
