@@ -14,7 +14,7 @@ export const M = {
   get jogos() { return S.jogos ||= { xp: 0, seq: 0, ult: 0, med: [], ed: '', feito: {}, vezes: {} }; }, gravaJogos() { put(); },
   visita(id) { S.v[id] ||= Math.round(Date.now() / 1000); put(); M.fez('pais'); },
   segue(id) { M.fez('segue'); const i = S.seg.indexOf(id); i < 0 ? S.seg.unshift(id) : S.seg.splice(i, 1); put(); return i < 0; },
-  salva(x) { M.fez('salva'); const i = S.salvo.findIndex(a => a.i === x.i); i < 0 ? S.salvo.unshift({ i: x.i, u: x.u || x.a?.[0]?.u, t: x.t, pt: x.pt, s: x.s || x.a?.[0]?.s, l: x.l, d: x.d || x.d1, k: x.k, g: x.g, c: x.c }) : S.salvo.splice(i, 1); S.salvo.length = Math.min(200, S.salvo.length); put(); return i < 0; },
+  salva(x) { M.fez('salva'); const i = S.salvo.findIndex(a => a.i === x.i); i < 0 ? S.salvo.unshift({ i: x.i, u: x.u || x.a?.[0]?.u, t: x.t, pt: x.pt, s: x.s || x.a?.[0]?.s, l: x.l, d: x.d || x.d1, k: x.k, g: x.g, c: x.c, m: x.m }) : S.salvo.splice(i, 1); S.salvo.length = Math.min(200, S.salvo.length); put(); return i < 0; },
   salvou: i => S.salvo.some(a => a.i === i),
 };
 export const calmo = () => WEB && !!S.cfg.movimento || matchMedia('(prefers-reduced-motion: reduce)').matches;

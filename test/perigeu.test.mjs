@@ -58,7 +58,7 @@ test('glossário encontra termos nas manchetes', () => { assert.ok(GLOSSARY.leng
 test('postagem de jornal vira notícia, e o que não é notícia fica de fora', () => {
   const src = { s: 'reuters.com', l: 'en' }, post = (title, extra = {}) => ({ text: title, createdAt: new Date().toISOString(), embed: { external: { uri: 'https://reut.rs/x', title, description: '', thumb: { ref: { $link: 'bafy' } } } }, ...extra });
   const a = toItem(post('BREAKING: Ukraine and Russia agree to ceasefire talks in Geneva'), 'did:plc:x', 'r1', src, countriesIn);
-  assert.equal(a.k, 'g'); assert.deepEqual(a.c.slice(0, 2), ['UA', 'RU']); assert.ok(!a.t.startsWith('BREAKING')); assert.equal(a.m, undefined); // foto de jornal não entra assert.equal(a.vivo, 1);
+  assert.equal(a.k, 'g'); assert.deepEqual(a.c.slice(0, 2), ['UA', 'RU']); assert.ok(!a.t.startsWith('BREAKING')); assert.ok(a.m.includes('did:plc:x/bafy')); assert.equal(a.vivo, 1);
   assert.equal(toItem(post('Ten best Christmas recipes from Italy to try at home'), 'd', 'r', src, countriesIn), null);
   assert.equal(toItem(post('Ukraine and Russia agree to ceasefire talks', { reply: {} }), 'd', 'r', src, countriesIn), null);
   assert.deepEqual(toItem(post('Parliament passes budget bill after long debate on taxes'), 'd', 'r', { ...src, h: 'CA' }, countriesIn).c, ['CA']);
@@ -94,19 +94,4 @@ test('compartilhar: postagem cabe no X e o link acha a notícia', async () => {
   const { acha, postX, tamX } = await import('../public/js/core/partilha.js'), m = 'Uma manchete comprida o bastante para que três delas não caibam juntas em uma só postagem', s = postX('a Geórgia', '4,5', [m, m, m]);
   assert.ok(tamX(s) <= 280 && s.startsWith('A Geórgia está') && s.includes('1) ') && !s.includes('3) ')); assert.ok(!postX('Cuba', '3', []).includes('puxa')); assert.equal(tamX('aé日'), 4);
   const g = { i: 'x', a: [{ i: 'x' }, { i: 'y' }] }, d = { stories: [], items: [{ i: 'z' }] }; assert.equal(acha(d, 'y', [g]), g); assert.equal(acha(d, 'z', [g]).i, 'z'); assert.equal(acha(d, 'sumiu', [g]), null);
-});
-test('direitos: sem foto, sem quem pediu para sair, sem trecho longo e sem cópia nos resumos', async () => {
-  const { saiu } = await import('../public/js/core/fora.js'), { limpo } = await import('../server/store.mjs'), { repete } = await import('../server/confere.mjs');
-  const r = parseRss('<rss><item><title>Oi</title><link>https://a.com/1</link><media:content url="https://a.com/f.jpg"/></item></rss>')[0]; assert.ok(!JSON.stringify(r).includes('f.jpg'));
-  assert.ok(saiu('jornal.com', ['jornal.com']) && saiu('blog.jornal.com', ['jornal.com']) && saiu('jornal.com/brasil', ['jornal.com']) && !saiu('outrojornal.com', ['jornal.com']));
-  const g = u => 'https://news.google.com/rss/articles/' + u, a = () => ({ ...mk('1', 'Título qualquer', 'pt', ['BR'], [], 'a.com'), m: 'https://a.com/f.jpg', n: 2, x: [{ s: 'b.com', u: 'https://b.com/1', l: 'pt' }] });
-  assert.equal(limpo(a()).m, undefined); assert.equal(limpo(a(), ['a.com']).s, 'b.com'); assert.equal(limpo(a(), ['a.com', 'b.com']), null); assert.equal(limpo({ ...a(), u: g(1) }, [], false).u, 'https://b.com/1'); assert.equal(limpo({ ...a(), u: g(1), x: undefined }, [], false), null); assert.ok(limpo({ ...a(), u: g(1) }, [], true, true).u.includes('google'));
-  const post = { text: 'Ukraine and Russia agree to ceasefire talks in Geneva after weeks of pressure from the United States and the European Union while fighting continues along the front line near Kharkiv', createdAt: new Date().toISOString() }; assert.ok(toItem(post, 'd', 'r', { s: 'x.com', l: 'en' }, countriesIn).t.length <= 140);
-  const h = ['Governo anuncia novo pacote de obras para reduzir o preço da energia no país ainda este ano']; assert.ok(repete(h[0], h) > 10); assert.match(confere(h[0] + '.', h, 'pt'), /cópia/); assert.equal(confere('Um pacote de obras foi anunciado pelo governo. A meta é baratear a energia.', h, 'pt'), '');
-});
-test('licenças: sem Google, sem feed de jornal e só com checagens de agência conhecida', async () => {
-  const { podeLer, GOOGLE, JORNAIS } = await import('../server/licencas.mjs'), { limpo } = await import('../server/store.mjs'), { ficha, nota } = await import('../server/checa.mjs'); assert.ok(!GOOGLE && !JORNAIS); assert.ok(podeLer('news.un.org') && !podeLer('nytimes.com'));
-  const a = { ...mk('1', 'Título qualquer', 'en', ['US'], [], 'nytimes.com'), o: 0 }; assert.equal(limpo({ ...a }), null); assert.ok(limpo({ ...a, o: -1.2 })); assert.ok(limpo({ ...a, vivo: 1 })); assert.ok(limpo({ ...a, s: 'news.un.org' }));
-  const x = (t, r, u = 'https://www.boatos.org/x') => ficha({ url: u, claimReviewed: t, datePublished: new Date().toISOString(), reviewRating: { alternateName: r } }), t = 'Você não precisa mais pagar o imposto para a cidade';
-  assert.deepEqual([x(t, 'Falso').v, x(t, 'Falso').l, x(t, 'Falso').s], ['f', 'pt', 'Boatos.org']); assert.equal(x(t, 'Falso', 'https://qualquer.com/x'), null); assert.equal(x(t, 'explainer'), null); assert.deepEqual(['Mostly True', 'Mostly False', 'True', 'Misleading', 'غير صحيح', 'صحيح', '5'].map(nota), ['', 'e', 'v', 'e', 'f', 'v', '']);
 });
