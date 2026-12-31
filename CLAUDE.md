@@ -37,7 +37,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Tradução das manchetes | `scripts/traduz.mjs` e `tradutor.mjs` (robô), `TR` em `public/js/data.js`, `versao()` em `util.js` |
 | Conexões / Minha página | `public/js/conexoes.js` / `minha.js` |
 | Assuntos, alianças, comparar, ajustes, fontes, sobre | `public/js/paginas.js` |
-| Previsão do tempo mundial / Sol e Lua por lugar | `public/js/clima.js`, dados em `met.js` / `astro.js` |
+| Previsão do tempo mundial / Sol e Lua por lugar | `public/js/clima.js` (Open-Meteo) / `astro.js` |
 | Laboratório de mercados | `public/js/lab.js` (painéis da TradingView e contas próprias) |
 | Planeta: eventos, clima, céu | `public/js/planeta.js`; dados do robô em `server/ceu.mjs` |
 | Mercados | `public/js/mercados.js` |
@@ -56,7 +56,6 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Membros dos blocos (OTAN, BRICS...) | `content/blocos.mjs`, idem |
 | Destaques do dia | `content/editorial.mjs` (somem do site 40 h depois da data `FEITO`) |
 | O que entra e em qual editoria | `public/js/core/themes.js`, `classify.js`, `geo.js`, `wire.js` (servem ao robô e ao navegador) |
-| Tirar um veículo do site / de onde o robô pode ler notícias | `public/js/core/fora.js` / `server/licencas.mjs` |
 | Fontes de notícia | `scripts/fontes-ao-vivo.mjs` (gera `public/data/fontes.json`), `server/rss.mjs`, `server/gdelt.mjs` |
 
 ## Cuidados
@@ -73,7 +72,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - As notícias de cada assunto ficam em `temas.json`, que chega depois da abertura; página nova que use `D.world.tags[x].a` precisa entrar na lista de espera em `app.vai()` (`main.js`).
 - A primeira página abre no modo essencial; o completo fica a um toque (`M.cfg('capa')`).
 - Páginas pesadas são baixadas só quando abertas (`tarde()` em `main.js`; use `Pagina.com(m => ...)`). Jogo que move a câmera precisa se ligar ao desenho com `G.jogo(f)`, senão o globo desenha 8 vezes por segundo.
-- Mercados: todo gráfico de linha usa `graf()` (`public/js/graf.js`), que desenha na largura real; mapa plano é `mundo()` (`mapa.js`). Painéis da TradingView precisam de `color-scheme:light` no `iframe`, senão ficam brancos no tema escuro. Séries: `A`+país (bolsa), `J`+país (juro curto), `K`+país (10 anos), `F`+moeda (unidades por dólar), `C`+moeda digital (ou `CXAU`, ouro do dia), `j10` (EUA, 10 anos); as matérias-primas usam o próprio nome (`cafe`), por mês.
+- Mercados: todo gráfico de linha usa `graf()` (`public/js/graf.js`), que desenha na largura real; mapa plano é `mundo()` (`mapa.js`). Painéis da TradingView precisam de `color-scheme:light` no `iframe`, senão ficam brancos no tema escuro. Séries: `A`+país (bolsa), `J`+país (juro curto), `K`+país (10 anos), `F`+moeda (unidades por dólar); as demais têm o código do FRED.
 - O globo só pinta o que a folha deixa à mostra (`recorte()` em `main.js`), sempre a partir do estado real da folha. Nunca ligue o recorte à mão em uma página: ao abrir um jogo, metade do globo sumiria.
 - Órbita: conta quando qualquer parte do desenho do satélite passa por qualquer parte do território, ilhas pequenas incluídas, medindo todo o caminho entre dois quadros (`G.toca`, com `G.graus` para converter pontos da tela). Nunca só o centro do satélite ou do país. Nenhum país se repete até completar o globo; o progresso fica em `orbGlobo`, no navegador da pessoa.
 - A Terra é pintada uma vez numa textura (`pronta` em `globe.js`: dia, noite, relevo e luz) e refeita em fatias a cada 3 minutos; a cada quadro só se lê essa textura. Foi o que destravou o Órbita (3 vezes menos trabalho por quadro). Efeito novo na superfície entra em `SURFACE` se for fixo, ou em `leveMat` se mudar a cada quadro, e aí precisa ser barato.
@@ -84,7 +83,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - O globo economiza: para quando a página o cobre inteiro, desenha pouco quando ninguém mexe e baixa a qualidade sozinho em aparelho lento (`nivel` em `globe.js`). Animação nova precisa entrar em `mexendo()` se exigir velocidade máxima.
 - Tudo aparece no idioma de quem lê: `legivel()` em `util.js` decide, `limpa()` em `data.js` tira das listas o que ainda não tem tradução e o fio ao vivo guarda até o robô traduzir. Lista nova de notícias precisa passar por isso.
 - O mapa de ruas vem do servidor do OpenStreetMap: crédito sempre à vista e nunca navegar nele com robô ou teste automático (nos testes, bloqueie `tile.openstreetmap.org`). O satélite é o Sentinel-2 cloudless 2016 da EOX (CC BY 4.0); os anos seguintes não permitem uso comercial.
-- A página Checar nunca dá sentença própria: só diz "falso" quando a agência de checagem diz, na manchete ou na ficha do Data Commons (`ficha()` em `server/checa.mjs`, só agências da lista `AGENCIAS`).
+- A página Checar nunca dá sentença própria: só diz "falso" quando a manchete de uma agência de checagem diz.
 - Celular deitado (`deitado()` em `main.js`, até 500 px de altura): o menu de baixo vira coluna na lateral, a leitura fica de um lado e o globo do outro. Em pé, as editorias ficam numa faixa própria, nunca por cima do globo. Os nomes do globo só aparecem na parte livre da tela (`G.margem` e `G.margemE`).
 - Telas: até 999 px é o layout de celular e tablet (`largo()` em `main.js` e as regras do fim de `app.css`); a folha usa `@container folha` para se ajustar à própria largura, e a letra cresce com a tela.
 - A voz é uma só no site inteiro: a **Duda**, sintética, criada para o Perigeu e escolhida pelo dono (`content/voz/duda.flac`). A tarefa `gravar` a repete com dois modelos abertos: Qwen3-TTS (quase todos os idiomas) e VoxCPM2 (árabe e hindi, bem mais lento). O que ela lê sai de `resumos.mjs`, em `roteiro.json`. A voz do aparelho não entra nunca: sem gravação, o botão de ouvir some. Gravação com duração estranha é refeita. Os modelos são baixados a cada rodada em que falta gravar, de propósito: guardados, tomariam o espaço (10 GB) do acervo de notícias.
@@ -94,10 +93,8 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - No endereço, `#br` abre um país e `#capa` uma página. Um link `#br/<notícia>` abre o país com aquela notícia no alto (`acha()` em `core/partilha.js`). Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.
 - Todo texto vindo de fora (manchetes, nomes de sites) passa por `esc()` e todo link por `safe()` antes de virar HTML.
-- Direitos autorais: guardamos manchete, link, fonte e horário; nunca o texto, um trecho ou a foto da reportagem. A fonte aparece sempre: esconder piora. No lugar da foto entra `figura()` (`util.js`), um mapa desenhado por nós em `mapa.js` (`<mapa-pais>`). Resumo não pode repetir 10 palavras seguidas de uma manchete (`repete()` em `confere.mjs`). Texto de postagem sem título é cortado em 140 letras (`wire.js`).
-- Veículo que pedir para sair: escreva o endereço dele em `public/js/core/fora.js`; vale para o robô, o acervo e o fio ao vivo.
-- Fontes de notícia só com permissão para site que fatura (pedido do dono, 31/12/2026): GDELT, Bluesky e os sites de `LIVRES`, em `server/licencas.mjs`. Google Notícias e feeds de jornais ficam desligados ali; não religue sem o dono pedir. Fonte nova entra em `LIVRES` só depois de ler as regras dela.
-- Dados só com permissão para site que fatura (31/12/2026): previsão do MET Norway, clima da NASA POWER e cidades do GeoNames (`public/js/met.js`; lista feita por `scripts/cidades.mjs`); mercados do Banco Mundial, OCDE, Banco Central Europeu, Tesouro dos EUA e currency-api (`server/mercado.mjs`). Open-Meteo, FRED e Binance saíram: não volte a eles. O crédito de cada fonte fica à vista na página.
-- Painéis da TradingView: a página deles oferece os widgets de graça, mas os termos gerais proíbem uso comercial sem acordo. Peça a confirmação por escrito antes do primeiro anúncio. O logotipo deles não pode ser escondido.
+- Guardamos manchete, link, fonte e horário; nunca o texto da reportagem.
+- Decisão do dono (31/12/2026): fotos dos jornais, Google Notícias, feeds, Open-Meteo, FRED e Binance ficam. Não corte fonte, foto, volume nem dado sem ele escolher antes. O risco de processo se reduz sem tirar nada: manchete com fonte e link, foto aberta do site do veículo (nunca copiada para cá) com crédito (`img()` e `credito()` em `util.js`; `ms` é o dono da foto quando não é o da notícia) e pedido de remoção atendido em `public/js/core/fora.js` (`FORA` tira o veículo; `SEM_FOTO`, só as fotos dele).
+- Google Notícias, Open-Meteo, FRED e Binance não permitem uso comercial nos planos gratuitos: antes de pôr anúncio, patrocínio ou assinatura paga no site, fale com o dono sobre essas fontes.
 - Repositório público: nenhuma chave ou senha em arquivo.
 - O campo de e-mail só aparece com `LISTA` preenchida, e só em português. O site não guarda o e-mail: abre a assinatura do Substack já preenchida. Mudou o serviço? Atualize `bo.aviso` e `bo.priv` (privacidade).

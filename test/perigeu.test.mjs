@@ -58,7 +58,7 @@ test('glossário encontra termos nas manchetes', () => { assert.ok(GLOSSARY.leng
 test('postagem de jornal vira notícia, e o que não é notícia fica de fora', () => {
   const src = { s: 'reuters.com', l: 'en' }, post = (title, extra = {}) => ({ text: title, createdAt: new Date().toISOString(), embed: { external: { uri: 'https://reut.rs/x', title, description: '', thumb: { ref: { $link: 'bafy' } } } }, ...extra });
   const a = toItem(post('BREAKING: Ukraine and Russia agree to ceasefire talks in Geneva'), 'did:plc:x', 'r1', src, countriesIn);
-  assert.equal(a.k, 'g'); assert.deepEqual(a.c.slice(0, 2), ['UA', 'RU']); assert.ok(!a.t.startsWith('BREAKING')); assert.equal(a.m, undefined); // foto de jornal não entra assert.equal(a.vivo, 1);
+  assert.equal(a.k, 'g'); assert.deepEqual(a.c.slice(0, 2), ['UA', 'RU']); assert.ok(!a.t.startsWith('BREAKING')); assert.ok(a.m.includes('did:plc:x/bafy')); assert.equal(a.vivo, 1);
   assert.equal(toItem(post('Ten best Christmas recipes from Italy to try at home'), 'd', 'r', src, countriesIn), null);
   assert.equal(toItem(post('Ukraine and Russia agree to ceasefire talks', { reply: {} }), 'd', 'r', src, countriesIn), null);
   assert.deepEqual(toItem(post('Parliament passes budget bill after long debate on taxes'), 'd', 'r', { ...src, h: 'CA' }, countriesIn).c, ['CA']);
@@ -95,27 +95,14 @@ test('compartilhar: postagem cabe no X e o link acha a notícia', async () => {
   assert.ok(tamX(s) <= 280 && s.startsWith('A Geórgia está') && s.includes('1) ') && !s.includes('3) ')); assert.ok(!postX('Cuba', '3', []).includes('puxa')); assert.equal(tamX('aé日'), 4);
   const g = { i: 'x', a: [{ i: 'x' }, { i: 'y' }] }, d = { stories: [], items: [{ i: 'z' }] }; assert.equal(acha(d, 'y', [g]), g); assert.equal(acha(d, 'z', [g]).i, 'z'); assert.equal(acha(d, 'sumiu', [g]), null);
 });
-test('direitos: sem foto, sem quem pediu para sair, sem trecho longo e sem cópia nos resumos', async () => {
-  const { saiu } = await import('../public/js/core/fora.js'), { limpo } = await import('../server/store.mjs'), { repete } = await import('../server/confere.mjs');
-  const r = parseRss('<rss><item><title>Oi</title><link>https://a.com/1</link><media:content url="https://a.com/f.jpg"/></item></rss>')[0]; assert.ok(!JSON.stringify(r).includes('f.jpg'));
-  assert.ok(saiu('jornal.com', ['jornal.com']) && saiu('blog.jornal.com', ['jornal.com']) && saiu('jornal.com/brasil', ['jornal.com']) && !saiu('outrojornal.com', ['jornal.com']));
-  const g = u => 'https://news.google.com/rss/articles/' + u, a = () => ({ ...mk('1', 'Título qualquer', 'pt', ['BR'], [], 'a.com'), m: 'https://a.com/f.jpg', n: 2, x: [{ s: 'b.com', u: 'https://b.com/1', l: 'pt' }] });
-  assert.equal(limpo(a()).m, undefined); assert.equal(limpo(a(), ['a.com']).s, 'b.com'); assert.equal(limpo(a(), ['a.com', 'b.com']), null); assert.equal(limpo({ ...a(), u: g(1) }, [], false).u, 'https://b.com/1'); assert.equal(limpo({ ...a(), u: g(1), x: undefined }, [], false), null); assert.ok(limpo({ ...a(), u: g(1) }, [], true, true).u.includes('google'));
-  const post = { text: 'Ukraine and Russia agree to ceasefire talks in Geneva after weeks of pressure from the United States and the European Union while fighting continues along the front line near Kharkiv', createdAt: new Date().toISOString() }; assert.ok(toItem(post, 'd', 'r', { s: 'x.com', l: 'en' }, countriesIn).t.length <= 140);
-  const h = ['Governo anuncia novo pacote de obras para reduzir o preço da energia no país ainda este ano']; assert.ok(repete(h[0], h) > 10); assert.match(confere(h[0] + '.', h, 'pt'), /cópia/); assert.equal(confere('Um pacote de obras foi anunciado pelo governo. A meta é baratear a energia.', h, 'pt'), '');
+
+test('pedidos de veículos: vazio não tira nada; com pedido, sai só o que foi pedido', async () => {
+  const { FORA, SEM_FOTO, dono, saiu } = await import('../public/js/core/fora.js'), { atende, Store, slim } = await import('../server/store.mjs');
+  assert.ok(Array.isArray(FORA) && Array.isArray(SEM_FOTO)); const a = () => ({ i: '1', t: 'T', s: 'g1.globo.com', u: 'u1', l: 'pt', n: 3, m: 'https://s2.glbimg.com/a.jpg', x: [{ s: 'bbc.com', u: 'u2', l: 'en' }, { s: 'dw.com', u: 'u3', l: 'de' }] });
+  assert.deepEqual(atende(a(), [], []), a()); assert.ok(saiu('g1.globo.com', ['globo.com']) && !saiu('oglobo.com', ['globo.com']));
+  const b = atende(a(), ['globo.com'], []); assert.equal(b.s, 'bbc.com'); assert.equal(b.m, undefined); assert.equal(b.x.length, 1);
+  assert.equal(atende({ ...a(), x: undefined }, ['globo.com'], []), null); const c = atende(a(), [], ['globo.com']); assert.equal(c.s, 'g1.globo.com'); assert.equal(c.m, undefined);
+  const s = new Store(), n = { t: 'Mesma manchete do dia', k: 'p', c: ['BR'], g: [], w: 1, d: 1, l: 'pt', o: 0 }; s.add({ ...n, i: 'a', s: 'x.com', u: '1' }); s.add({ ...n, i: 'b', s: 'y.com', u: '2', m: 'https://y.com/f.jpg' }); assert.equal(slim(s.items.get('a')).ms, 'y.com');
+  s.add({ ...n, i: 'c', s: 'reuters.com', u: '3' }); assert.equal(s.items.get('a').s, 'reuters.com'); assert.equal(s.items.get('a').ms, 'y.com');
+  assert.equal(dono(a()), 's2.glbimg.com'); assert.equal(dono({ ...a(), m: 'https://ichef.bbc.com/x.jpg' }), 'bbc.com'); assert.equal(dono({ s: 'z.com', m: 'https://cdn.z/x.jpg' }), 'z.com');
 });
-test('licenças: sem Google, sem feed de jornal e só com checagens de agência conhecida', async () => {
-  const { podeLer, GOOGLE, JORNAIS } = await import('../server/licencas.mjs'), { limpo } = await import('../server/store.mjs'), { ficha, nota } = await import('../server/checa.mjs'); assert.ok(!GOOGLE && !JORNAIS); assert.ok(podeLer('news.un.org') && !podeLer('nytimes.com'));
-  const a = { ...mk('1', 'Título qualquer', 'en', ['US'], [], 'nytimes.com'), o: 0 }; assert.equal(limpo({ ...a }), null); assert.ok(limpo({ ...a, o: -1.2 })); assert.ok(limpo({ ...a, vivo: 1 })); assert.ok(limpo({ ...a, s: 'news.un.org' }));
-  const x = (t, r, u = 'https://www.boatos.org/x') => ficha({ url: u, claimReviewed: t, datePublished: new Date().toISOString(), reviewRating: { alternateName: r } }), t = 'Você não precisa mais pagar o imposto para a cidade';
-  assert.deepEqual([x(t, 'Falso').v, x(t, 'Falso').l, x(t, 'Falso').s], ['f', 'pt', 'Boatos.org']); assert.equal(x(t, 'Falso', 'https://qualquer.com/x'), null); assert.equal(x(t, 'explainer'), null); assert.deepEqual(['Mostly True', 'Mostly False', 'True', 'Misleading', 'غير صحيح', 'صحيح', '5'].map(nota), ['', 'e', 'v', 'e', 'f', 'v', '']);
-});
-test('tempo: previsão do MET Norway vira horas e dias no horário do lugar', async () => {
-  const { arruma, codigo } = await import('../public/js/met.js'), z = Date.parse('2026-12-31T19:20:00Z'), i = t => ({ details: { air_temperature: t, relative_humidity: 50, wind_speed: 10, air_pressure_at_sea_level: 1010, cloud_area_fraction: 10, wind_from_direction: 90, dew_point_temperature: 10 } });
-  const ts = [...Array.from({ length: 60 }, (_, k) => ({ time: new Date(Date.parse('2026-12-31T19:00Z') + k * 36e5).toISOString(), data: { instant: i(20 + k % 24 / 4), next_1_hours: { summary: { symbol_code: 'rain' }, details: { precipitation_amount: .5 } } } })), ...Array.from({ length: 20 }, (_, k) => ({ time: new Date(Date.parse('2027-01-03T07:00Z') + k * 216e5).toISOString(), data: { instant: i(15), next_6_hours: { summary: { symbol_code: 'clearsky_day' }, details: { precipitation_amount: 0, air_temperature_max: 30, air_temperature_min: 12 } } } }))];
-  const f = arruma({ properties: { timeseries: ts } }, [-46.6, -23.5], 'America/Sao_Paulo', z);
-  assert.equal(f.utc_offset_seconds, -10800); assert.equal(f.daily.time[0], '2026-12-31'); assert.equal(f.daily.time[1], '2027-01-01'); assert.equal(f.daily.precipitation_sum[1], 12); assert.equal(f.chuva24.toFixed(1), '12.5'); assert.equal(f.current.wind_speed_10m, 36); assert.equal(f.current.is_day, 1); assert.equal(f.daily.temperature_2m_max.at(-1), 30); assert.match(f.sol.nasce, /T05:/);
-  assert.deepEqual(['clearsky_day', 'lightrainshowersandthunder_day', 'heavysnow', 'lightrain', 'cloudy'].map(codigo), [0, 95, 73, 51, 3]);
-});
-test('mercados: nenhuma fonte que proíbe uso comercial', () => { for (const f of ['server/mercado.mjs', 'server/index.mjs', 'public/js/bolsa.js', 'public/js/mercados.js', 'public/js/clima.js', 'public/js/met.js', 'public/js/pais.js', 'public/js/planeta.js']) assert.doesNotMatch(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /open-meteo\.com|stlouisfed\.org|binance\.vision/, f); });
-test('mercados: lê CSV com aspas', async () => { const { leCsv } = await import('../server/mercado.mjs'); assert.deepEqual(leCsv('Date,"10 Yr"\n12/30/2026,5.06\n'), [{ Date: '12/30/2026', '10 Yr': '5.06' }]); });
