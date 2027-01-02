@@ -51,6 +51,7 @@ carregando=Caricamento del pianeta
 erro.dados=Le notizie non si sono caricate. Controlla la connessione e ricarica la pagina.
 erro.globo=Il browser non ha aperto il globo 3D. Le notizie restano qui in prima pagina.
 erro.pais=Le notizie non si sono caricate.
+erro.pagina=Questa pagina non si è caricata. Controlla la connessione.
 tentar=Riprova
 buscando=Cerco le notizie.
 fechar=Chiudi

@@ -51,6 +51,7 @@ carregando=Cargando el planeta
 erro.dados=Las noticias no cargaron. Revisa la conexión y recarga la página.
 erro.globo=Tu navegador no abrió el globo 3D. Las noticias siguen aquí en la portada.
 erro.pais=Las noticias no cargaron.
+erro.pagina=Esta página no se cargó. Revisa la conexión.
 tentar=Intentar de nuevo
 buscando=Buscando las noticias.
 fechar=Cerrar

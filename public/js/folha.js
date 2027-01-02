@@ -18,6 +18,8 @@ export const mostraAba = () => { const a = $('.abas [aria-selected=true]', el), 
 export function fecha() { for (const f of aoFechar) f(); ctx = null; el.hidden = true; el.innerHTML = ''; document.body.classList.remove('aberta'); volta?.isConnected && volta.focus?.({ preventScroll: true }); volta = null; }
 
 // ---------- componentes ----------
+/** Aviso de página que não carregou, com o botão para tentar outra vez. */
+export const falhou = (id, x = '') => `<p class="txt">${t('erro.pagina')}</p><p class="ac"><button class="bt" data-act="vai" data-id="${id}" data-x="${esc(x)}">${t('tentar')}</button></p>`;
 export const paises = ids => `<div class="paises">${ids.filter(i => D.byId[i]).map(i => `<button data-act="pais" data-id="${i}">${flag(i)}${esc(C(i).n)}</button>`).join('')}</div>`;
 export const est = x => Array.isArray(x.a) && 'd1' in x;
 /** Botões de uma notícia: entender, cobertura, salvar, compartilhar. */

@@ -51,6 +51,7 @@ carregando=Chargement de la planète
 erro.dados=Les informations n'ont pas pu être chargées. Vérifiez la connexion et rechargez la page.
 erro.globo=Votre navigateur n'a pas ouvert le globe 3D. Les informations restent disponibles ici.
 erro.pais=Les informations n'ont pas pu être chargées.
+erro.pagina=Cette page ne s'est pas chargée. Vérifiez la connexion.
 tentar=Réessayer
 buscando=Recherche des informations.
 fechar=Fermer

@@ -51,6 +51,7 @@ carregando=Loading the planet
 erro.dados=The news did not load. Check your connection and reload the page.
 erro.globo=Your browser could not open the 3D globe. The news is still here on the front page.
 erro.pais=The news did not load.
+erro.pagina=This page did not load. Check your connection.
 tentar=Try again
 buscando=Fetching the news.
 fechar=Close
