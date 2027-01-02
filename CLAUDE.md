@@ -50,7 +50,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Fio ao vivo: conexão / tela | `public/js/live.js` / `public/js/fio.js` |
 | Assistir, 60 dias | `public/js/tv.js`, `tempo.js` |
 | Uso com a mão no celular: puxar para fechar, barra do polegar, volta ao ponto da leitura | `public/js/mao.js` |
-| Jogos | `public/js/jogos/`: `nucleo.js` (pontos, níveis, medalhas, sorteio da edição), `central.js`, `orbita.js`, `quiz.js`, `onde.js`, `mesa.js` (grupos, palavra, mais ou menos, linha do tempo), `rapidos.js` (silhueta, manchete incompleta), `novos.js` (sobe ou desce, memória, intruso). Missões e conquistas: `MIS` e `CONQ` em `nucleo.js`. `daEdicao()` escolhe os seis da edição. Material da edição: `server/jogos.mjs` |
+| Jogos | `public/js/jogos/`: `nucleo.js` (pontos, níveis, medalhas, sorteio da edição), `central.js`, `orbita.js`, `quiz.js`, `onde.js`, `mesa.js` (grupos, palavra, mais ou menos, linha do tempo), `rapidos.js` (silhueta, manchete incompleta), `novos.js` (sobe ou desce, memória, intruso). Missões e conquistas: `MIS` e `CONQ` em `nucleo.js`. `daEdicao()` escolhe os seis da edição; `edicao.js` tira os que ficaram sem material e serve a lista à central e à primeira página completa. Jogo que não consegue se montar chama `faltou()`, nunca `ctx.vai('jogos')`. Material da edição: `server/jogos.mjs` |
 | Ouvir as notícias | `public/js/voz.js`, `tocador.js`; gravação em `scripts/voz.py` |
 | Resumos por IA | `scripts/resumos.mjs`, conferência em `server/confere.mjs` |
 | Seguir, salvar e ajustes (só no navegador) | `public/js/meu.js` |

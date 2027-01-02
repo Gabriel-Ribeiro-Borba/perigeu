@@ -118,3 +118,7 @@ test('dados: correlação por posição e indicadores completos', async () => {
 test('tabela: separador combina com a vírgula decimal e aspas ficam protegidas', async () => {
   const { csv } = await import('../public/js/core/planilha.js'), s = csv([['País', 'Valor'], ['A "b"; c', 1.5]], ','); assert.ok(s.includes('"A ""b""; c";1,5'), s);
 });
+test('jogos do dia: o que ficou sem material sai e outro entra, sem mexer nos demais', async () => {
+  const s = readFileSync(new URL('../public/js/jogos/nucleo.js', import.meta.url), 'utf8'), J = s.match(/export const JOGOS = .*;/)[0].slice(7), f = s.match(/export function daEdicao.*/)[0].slice(7);
+  for (let e = 0; e < 11; e++) { const da = new Function('edicao', `${J}${f};return daEdicao`)(() => e), a = da(); assert.equal(new Set(a.lista).size, 6); for (const x of a.lista.slice(1)) { const b = da(() => true, k => k !== x); assert.equal(b.lista.length, 6); assert.ok(!b.lista.includes(x) && b.depois.includes(x) && b.lista.includes(b.destaque)); assert.ok(a.lista.every(k => k === x || b.lista.includes(k))); } assert.ok(!da(k => k !== 'orbita').lista.includes('orbita')); }
+});
