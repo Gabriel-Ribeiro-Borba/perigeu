@@ -110,6 +110,10 @@ test('agenda: tipo do evento e eleição sem dia certo', async () => {
   const { tipo, monta } = await import('../server/agenda.mjs'); assert.equal(tipo('2027 Nigerian general election', 40, 'NG'), 'geral'); assert.equal(tipo('next Italian general election', 40, 'IT'), null); assert.equal(tipo('2027 Solar eclipse', 1), 'eclsol');
   const n = { a: { en: '2027 Nigerian general election', pt: 'Eleições' }, b: { en: '2027 Spanish general election' } }, l = monta([{ e: 'b', d: '2027-08-31', fama: 9, pais: 'ES' }, { e: 'a', d: '2027-02-20', fama: 9, pais: 'NG' }], n); assert.deepEqual(l.map(x => [x.q, x.mes]), [['a', undefined], ['b', 1]]);
 });
+test('jogos do dia: o que ficou sem material sai e outro entra, sem mexer nos demais', async () => {
+  const s = readFileSync(new URL('../public/js/jogos/nucleo.js', import.meta.url), 'utf8'), J = s.match(/export const JOGOS = .*;/)[0].slice(7), f = s.match(/export function daEdicao.*/)[0].slice(7);
+  for (let e = 0; e < 11; e++) { const da = new Function('edicao', `${J}${f};return daEdicao`)(() => e), a = da(); assert.equal(new Set(a.lista).size, 6); for (const x of a.lista.slice(1)) { const b = da(() => true, k => k !== x); assert.equal(b.lista.length, 6); assert.ok(!b.lista.includes(x) && b.depois.includes(x) && b.lista.includes(b.destaque)); assert.ok(a.lista.every(k => k === x || b.lista.includes(k))); } assert.ok(!da(k => k !== 'orbita').lista.includes('orbita')); }
+});
 test('dados: correlação por posição e indicadores completos', async () => {
   const { spearman } = await import('../public/js/core/planilha.js'), { IND } = await import('../public/js/indicadores.js'), { v } = JSON.parse(readFileSync(new URL('../public/data/indicadores.json', import.meta.url), 'utf8'));
   assert.equal(spearman([[1, 10], [2, 20], [3, 900]]), 1); assert.equal(spearman([[1, 3], [2, 2], [3, 1]]), -1);

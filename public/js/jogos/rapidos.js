@@ -1,5 +1,5 @@
 // Jogos rápidos da edição: Silhueta (que país tem este formato?) e Manchete com lacuna (que palavra falta?).
-import { avanca, gira, C, D, material, resultado, som, sorte, t, tela } from './nucleo.js'; import { $, $$, esc, flag, fold } from '../util.js'; import { silhueta as desenho } from '../mapa.js';
+import { lacunas, faltou } from './edicao.js'; import { avanca, gira, C, D, material, resultado, som, sorte, t, tela } from './nucleo.js'; import { $, $$, esc, flag } from '../util.js'; import { silhueta as desenho } from '../mapa.js';
 const N = 6;
 function rodadas(ctx, nome, l, refaz) {
   const g = []; let i = 0; const passo = () => {
@@ -10,13 +10,9 @@ function rodadas(ctx, nome, l, refaz) {
 export async function silhueta(ctx) {
   const j = await material(), r = sorte('silhueta'), gr = D.geo.list.filter(c => c.area > 25000 && c.pop?.[1] > 1e6 && c.id !== 'AQ'), l = [];
   for (const c of gira('silhueta', gr, 12)) { if (l.length === N) break; const d = await desenho(c.id, 260, 170); if (!d) continue; const o = r.mix([c, ...r.mix(gr.filter(z => z.id !== c.id && z.reg === c.reg)).slice(0, 3)]); if (o.length < 4) continue; l.push({ p: t('si.pergunta'), x: `<svg class="forma" viewBox="0 0 260 170" role="img" aria-label="${esc(t('si.alt', { x: c.reg }))}">${d}</svg>`, o: o.map(z => ({ h: esc(z.n), ok: z.id === c.id })), certa: C(c.id).n, pais: c.id }); }
-  l.length ? rodadas(ctx, 'silhueta', l, () => silhueta(ctx)) : ctx.vai('jogos');
+  l.length ? rodadas(ctx, 'silhueta', l, () => silhueta(ctx)) : faltou(ctx, 'silhueta');
 }
-/** Palavra que vale esconder: minúscula, longa e que apareça uma vez só na manchete. */
-const candidatas = s => (s.match(/(?<=^|[\s“"'(])[\p{Ll}]{6,}(?=$|[\s,.;:!?”"')])/gu) || []).filter(w => s.split(w).length === 2);
-export const temLacuna = l => !['ja', 'zh', 'ar', 'hi'].includes(l);
 export async function lacuna(ctx) {
-  const j = await material(), r = sorte('lacuna'), v = new Set(), h = r.mix(j.meus).filter(a => a.t.length > 40 && a.t.length < 130 && candidatas(a.t).length && !v.has(fold(a.t).slice(0, 30)) && v.add(fold(a.t).slice(0, 30))), lingua = a => h.filter(b => b.l === a.l), l = [];
-  for (const a of h) { if (l.length === N) break; const w = r.um(candidatas(a.t)), falsas = [...new Set(r.mix(lingua(a).filter(b => b !== a).flatMap(b => candidatas(b.t))).filter(x => !a.t.includes(x) && x.slice(0, 4) !== w.slice(0, 4) && x.slice(-1) === w.slice(-1) && Math.abs(x.length - w.length) < 4))].slice(0, 3); if (falsas.length < 3) continue; l.push({ p: t('la.pergunta'), x: `<p class="txt lac">${flag(a.c)} ${esc(a.t).replace(esc(w), '<b aria-label="…">______</b>')}</p>`, o: r.mix([w, ...falsas]).map(x => ({ h: esc(x), ok: x === w })), certa: w, pais: a.c }); }
-  l.length > 2 ? rodadas(ctx, 'lacuna', l, () => lacuna(ctx)) : ctx.vai('jogos');
+  const l = lacunas(await material(), N).map(({ a, w, o }) => ({ p: t('la.pergunta'), x: `<p class="txt lac">${flag(a.c)} ${esc(a.t).replace(esc(w), '<b aria-label="…">______</b>')}</p>`, o: o.map(x => ({ h: esc(x), ok: x === w })), certa: w, pais: a.c }));
+  l.length > 2 ? rodadas(ctx, 'lacuna', l, () => lacuna(ctx)) : faltou(ctx, 'lacuna');
 }
