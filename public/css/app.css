@@ -461,7 +461,7 @@ noti-foto svg{background:var(--mar)}noti-foto path{stroke-linejoin:round}noti-fo
 :is(#fio,#home,.nota,#tv) noti-foto{--mar:#1d1f22;--terra:#ffffff2e;--costa:#ffffff59;--ink:#fff;--c:var(--ct)}
 #fiol button{grid-template-columns:4.25rem minmax(0,1fr)}#fiol .pic{width:4.25rem;height:3.1875rem}
 .cf{display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:0 .75rem;align-items:start}.contam li{grid-template-columns:9.375rem auto minmax(0,1fr)}.nota .pic{float:inline-end;width:3.5rem;height:2.625rem;margin:3px 0 2px 8px}#qlist .nt{align-items:start}#qlist .nt .pic{width:3.25rem;height:2.4375rem;grid-row:1/3}#manchete .mini{width:9rem;height:6.25rem;margin-top:5px}.dia .pic{width:4.25rem;height:3.1875rem}.dia li{flex-basis:16rem}
-.scard>.foto .grande{aspect-ratio:21/9;max-height:26vh}.tensao .mini{margin-top:0}
+#manchete .ouvir{clear:both}.scard>.foto .grande{aspect-ratio:21/9;max-height:26vh}.tensao .mini{margin-top:0}
 @media(max-width:999px){.contam li{grid-template-columns:auto minmax(0,1fr)}.contam .v{grid-column:1/-1}#manchete .mini{width:6.5rem;height:4.75rem}}
 .dia button{grid-template-columns:4.25rem minmax(0,1fr)!important}
 noti-foto .anel{fill:none;stroke:var(--c,var(--ink));stroke-width:2}
