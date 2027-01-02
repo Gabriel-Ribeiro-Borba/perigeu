@@ -13,7 +13,7 @@ export function entende(q) {
   const alvo = resto.join(' '); for (const k in TAGS) if (fold(tag(k)) === alvo || k === alvo.replace(/\s/g, '')) g = k; return { orig: q, palavras: resto, frases, paises: [...new Set(paises)], g, vazio: !resto.length && !frases.length && !paises.length };
 }
 /** Linha do arquivo: [título, site, idioma, países, editoria, assunto, hora, endereço, portais, id]. */
-export const vira = r => ({ i: r[9] || 'q' + r[7], t: r[0], s: r[1], l: r[2], c: r[3].match(/../g) || [], k: r[4], g: [r[5]], d: r[6], u: r[7], n: r[8] });
+export const vira = r => ({ i: r[9] || 'q' + r[7], t: r[0], s: r[1], l: r[2], c: r[3].match(/../g) || [], k: r[4], g: [r[5]], d: r[6], u: r[7], n: r[8], arq: 1 });
 const PAL = s => fold(s).replace(/\s*\(.*\)/, '').trim(), memoria = new Map();
 /** O mesmo termo em outros idiomas, pelos títulos da Wikipédia: "vacina" também encontra "vaccine", "vacuna", "Impfstoff". */
 export async function outrosIdiomas(q) {

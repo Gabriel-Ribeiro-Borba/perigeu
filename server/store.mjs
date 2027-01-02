@@ -241,12 +241,14 @@ export class Store {
     const mt = ds.reduce((s, k) => s + tot[k], 0) / ds.length, mean = {}; for (const i in R) mean[i] = ds.reduce((s, k) => s + (R[i][k]?.n || 0), 0) / ds.length;
     const idx = this.index(), out = [];
     for (const k of ds) { const c = {}, sc = [], l = [], f = tot[k] / mt || 1; for (const i in R) { const r = R[i][k]; if (!r) continue; const q = lead(r), n = Math.round(r.n * 96); if (n) l.push([i, n, q]); if (mean[i] < .12) continue; const x = r.n / f / mean[i]; if (x > 1.15) c[i] = [+Math.min(9, x).toFixed(1), q]; sc.push([i, x, (x - 1) * Math.log(1 + r.n * 6), q]); }
-      const top = []; for (const [i, x, , q] of sc.sort((a, b) => b[2] - a[2])) { if (top.length >= 4 || x < 1.3) break; const a = (idx.get(i) || []).filter(a => Math.floor(a.d / D) === k && a.c[0] === i && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => rank(b) - rank(a))[0]; if (a) top.push({ c: i, r: +x.toFixed(1), k: q, i: a.i, t: a.t, u: a.u, s: a.s, l: a.l }); }
+      const top = []; for (const [i, x, , q] of sc.sort((a, b) => b[2] - a[2])) { if (top.length >= 4 || x < 1.3) break; const a = (idx.get(i) || []).filter(a => Math.floor(a.d / D) === k && a.c[0] === i && ['pt', 'en', 'es'].includes(a.l)).sort((a, b) => rank(b) - rank(a))[0]; if (a) top.push({ c: i, r: +x.toFixed(1), k: q, i: a.i, t: a.t, u: a.u, s: a.s, l: a.l, ...(a.m && { m: a.m, ...(a.ms && a.ms !== a.s && { ms: a.ms }) }) }); }
       out.push({ d: k, c, top, l: l.sort((a, b) => b[1] - a[1]) }); }
     return { gen: Math.round(now), days: out };
   }
   /** Arquivo pesquisável: um pacote por dia, com linhas enxutas [título, site, idioma, países, editoria, assunto, hora, endereço, portais]. */
   arquivo(now = Date.now() / 1000) { const o = {}; for (const a of this.items.values()) { if (now - a.d > (DIAS + 1) * D) continue; const k = Math.floor(a.d / D); (o[k] ||= []).push(a); } for (const k in o) o[k] = equilibra(o[k].sort((a, b) => rank(b) - rank(a)), 7000).map(a => [a.t, a.s, a.l, a.c.slice(0, 4).join(''), a.k, a.g[0], a.d, a.u, a.n || 1, a.i]); return o; }
+  /** As fotos das notícias do arquivo, à parte e em blocos de 4 horas, para a página só baixar as que vai mostrar: id → foto, ou [foto, dono]. */
+  fotos(arq) { const o = {}; for (const r of Object.values(arq).flat()) { const a = this.items.get(r[9]), b = o[Math.floor(r[6] / 14400)] ||= {}; if (a?.m) b[a.i] = a.ms && a.ms !== a.s ? [a.m, a.ms] : a.m; } return o; }
   country(iso, now = Date.now() / 1000, idx) {
     const list = ((idx || this.index()).get(iso) || []), dk = Math.floor(now / D);
     const recent = list.filter(a => now - a.d < 1.6 * D).sort((a, b) => rank(b) - rank(a)).slice(0, 260);

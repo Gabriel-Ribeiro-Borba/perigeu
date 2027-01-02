@@ -23,6 +23,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Todo texto da tela | `public/i18n/<idioma>.txt` (linhas `chave=texto`; `{x}` são lacunas). Texto novo entra em `pt`, `en` e `es`, e nos outros oito quando for da interface; `npm test` acusa o que faltar |
 | Navegação, busca, tela inicial | `public/js/main.js` |
 | Folha de leitura e cartões de notícia | `public/js/folha.js` |
+| Imagem de cada notícia (foto do veículo ou, sem ela, mapa do lugar) | `figura()` em `public/js/util.js`; foto quebrada, fotos do arquivo e desenho em `imagem.js`; o mapa é `regiao()` em `mapa.js` |
 | Primeira página e cobertura completa | `public/js/capa.js` |
 | Página do país | `public/js/pais.js`, silhueta em `mapa.js` |
 | Pesquisa por palavra / dossiê Entenda | `public/js/pesquisa.js` / `entenda.js` (busca no arquivo de 60 dias em `arquivo.js`) |
@@ -75,6 +76,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - Os jogos mudam a cada 12 horas (9h e 21h de Brasília) e são iguais para todos: o sorteio usa o número da edição (`sorte()`). O material fica congelado em `data/ia/jogos.json` durante a edição.
 - O arquivo da pesquisa é um pacote por dia (`public/data/b/<dia>.json`), com no máximo 7.000 manchetes cada, para o site não passar do limite de 1 GB do GitHub Pages.
 - Os servidores do Bluesky às vezes aceitam a conexão e não mandam nada; `live.js` e `atualizar.mjs` trocam de servidor sozinhos. Mantenha essa troca.
+- Toda notícia aparece com imagem (pedido do dono, 02/01/2027): lista nova usa `figura()` ou `horaFoto()`. Foto do veículo sempre que houver; sem foto, ou se ela não abrir, entra um mapa do lugar citado, nunca a foto de outro fato. A exceção são as checagens, que não têm país nem foto. As fotos do arquivo de 60 dias ficam à parte, em `public/data/f/<bloco de 4 horas>.json`, para a página só baixar as que mostra.
 - As notícias de cada assunto ficam em `temas.json`, que chega depois da abertura; página nova que use `D.world.tags[x].a` precisa entrar na lista de espera em `app.vai()` (`main.js`).
 - A primeira página abre no modo essencial; o completo fica a um toque (`M.cfg('capa')`).
 - Páginas pesadas são baixadas só quando abertas (`tarde()` em `main.js`; use `Pagina.com(m => ...)`). Jogo que move a câmera precisa se ligar ao desenho com `G.jogo(f)`, senão o globo desenha 8 vezes por segundo.
@@ -90,13 +92,18 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - Tudo aparece no idioma de quem lê: `legivel()` em `util.js` decide, `limpa()` em `data.js` tira das listas o que ainda não tem tradução e o fio ao vivo guarda até o robô traduzir. Lista nova de notícias precisa passar por isso.
 - O mapa de ruas vem do servidor do OpenStreetMap: crédito sempre à vista e nunca navegar nele com robô ou teste automático (nos testes, bloqueie `tile.openstreetmap.org`). O satélite é o Sentinel-2 cloudless 2016 da EOX (CC BY 4.0); os anos seguintes não permitem uso comercial.
 - A página Checar nunca dá sentença própria: só diz "falso" quando a manchete de uma agência de checagem diz.
-- Celular deitado (`deitado()` em `main.js`, até 500 px de altura): o menu de baixo vira coluna na lateral, a leitura fica de um lado e o globo do outro. Em pé, as editorias ficam numa faixa própria, nunca por cima do globo. Os nomes do globo só aparecem na parte livre da tela (`G.margem` e `G.margemE`).
+- Celular deitado (`deitado()` em `main.js`, até 500 px de altura e pelo menos 500 px de largura; mais estreito que isso é celular em pé com o teclado aberto ou em tela dividida): o menu de baixo vira coluna na lateral, a leitura fica de um lado e o globo do outro. Em pé, as editorias ficam numa faixa própria, nunca por cima do globo. Os nomes do globo só aparecem na parte livre da tela (`G.margem` e `G.margemE`).
 - As notícias abrem antes do globo (`G` começa como `nulo()` em `main.js`; em rede lenta a manchete aparece em metade do tempo). Página que não depende do globo entra em `SOLEITURA`; as outras esperam `globoVem`.
 - Voltar devolve a pessoa ao ponto da leitura, usando como âncora o que estava no alto da tela (`Mao.guarda` antes de trocar de página, `Mao.volta` no `popstate`). Página nova aberta por `app.vai()` já ganha isso. Notícia, país e jornal abertos de dentro de uma página fecham para ela, não para o globo.
 - Telas: até 999 px é o layout de celular e tablet (`largo()` em `main.js` e as regras do fim de `app.css`); a folha usa `@container folha` para se ajustar à própria largura, e a letra cresce com a tela.
 - A voz é uma só no site inteiro: a **Duda**, sintética, criada para o Perigeu e escolhida pelo dono (`content/voz/duda.flac`). A tarefa `gravar` a repete com dois modelos abertos: Qwen3-TTS (quase todos os idiomas) e VoxCPM2 (árabe e hindi, bem mais lento). O que ela lê sai de `resumos.mjs`, em `roteiro.json`. A voz do aparelho não entra nunca: sem gravação, o botão de ouvir some. Gravação com duração estranha é refeita. Os modelos são baixados a cada rodada em que falta gravar, de propósito: guardados, tomariam o espaço (10 GB) do acervo de notícias.
 - `geo.js`: país cujo nome contém o de outro (República Democrática do Congo, Sudão do Sul, Guiné-Bissau) entra em `COMPOSTOS`.
 - Os jogos não repetem: listas fixas (países, capitais, palavras, gráficos) saem por `gira()` em `nucleo.js`, que só repete um item depois de usar todos.
+- Monitor grande: acima de 1700 px a letra cresce até 2,1 rem, então medida fixa em `px` fica pequena demais. Use `rem` (regras no fim de `app.css`). A largura da folha está em dois lugares que precisam combinar: `#folha` em `app.css` e `folhaW()` em `main.js`.
+- Página que não carregou mostra `falhou()` (`folha.js`), com o botão de tentar de novo; nunca diga "nada encontrado" quando foi a rede que falhou.
+- Siglas e nomes populares de países na busca (EUA, Holanda, Inglaterra) ficam em `APELIDOS`, em `main.js`.
+- A letra escolhida em Ajustes (até 130%) não muda o `rem` do `@media`, só o do `@container`. Regra que depende de o texto caber usa `@container folha` ou `@container topo` com `rem`.
+- O crédito do mapa (`#credito`) é obrigatório e precisa ficar sobre a parte do globo que a folha deixa à mostra.
 - Medidas de coluna em `grid-template-columns` vão em `rem`: a letra cresce com a tela, e coluna em `px` deixa texto colado.
 - No endereço, `#br` abre um país e `#capa` uma página. Um link `#br/<notícia>` abre o país com aquela notícia no alto (`acha()` em `core/partilha.js`). Página nova não pode ter nome de duas letras (por isso Assistir é `#assistir`).
 - `content/capitais.json` guarda coordenada e fuso das capitais; `public/i18n/capitais.json`, os nomes delas nos outros idiomas.

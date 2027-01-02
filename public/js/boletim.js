@@ -4,7 +4,7 @@ import { I, t } from './i18n.js';
 import { app, cabecalho, ctx, el, mostra, reg, textoIA } from './folha.js';
 import { destaques } from './capa.js';
 import { varre } from './trad.js';
-import { $, C, esc, flag, fonte, legivel, link, safe, tag, title, tt, versao } from './util.js';
+import { $, C, esc, figura, flag, fonte, legivel, link, safe, tag, title, tt, versao } from './util.js';
 /** Endereço da newsletter do dono, sem barra no fim (exemplo: 'https://perigeu.substack.com'). Vazio: o campo de e-mail não aparece em lugar nenhum. */
 export const LISTA = 'https://perigeu.substack.com';
 /** A edição sai em português; em outro idioma, não oferecemos. */
@@ -21,6 +21,6 @@ export async function textos(l) { const S = await shots(); return l.map(x => { c
 export async function pagina(q) {
   const me = { tipo: 'boletim' }; mostra(cabecalho(t('n.boletim'), t('bo.d'), `<span>${new Date().toLocaleDateString(I.loc, { weekday: 'long', day: 'numeric', month: 'long' })}</span>`, 'g') + `<div class="pag corpo" id="corpo"><p class="txt">${t('buscando')}</p></div>`, me); app.alta();
   const l = await textos(await tres()); if (ctx !== me) return; l.forEach(({ x }) => reg.set(x.i, x));
-  $('#corpo', el).innerHTML = `${l.length ? l.map(({ x, o, i }, n) => `<section class="tensao g"><p class="chapeu">${n + 1}. ${flag(x.c[0])} ${esc(C(x.c[0]).n)} <span>${esc(tag(x.g[0]))}</span></p><h3 ${tt(x)}>${esc(title(x))}</h3>${o ? `<p class="txt">${esc(o)}</p>` : ''}${i ? `<p class="txt"><b>${t('sh.i')}</b> ${esc(i)}</p>` : ''}<div class="ac"><a href="${safe(link(x))}" target="_blank" rel="noopener">${t('lerem', { s: esc(fonte(x) || '') })}</a><button data-act="historia" data-i="${esc(x.i)}">${t('manchete.leia')}</button><button data-act="passa" data-i="${esc(x.i)}">${t('evento.passa')}</button></div></section>`).join('') + (l.some(y => y.ia) ? `<p class="small">${t('sh.ia')}</p>` : '') : `<p class="txt">${t('bo.vazio')}</p>`}${campo()}<div id="mesa"></div>`;
+  $('#corpo', el).innerHTML = `${l.length ? l.map(({ x, o, i }, n) => `<section class="tensao g">${figura(x, 'mini')}<p class="chapeu">${n + 1}. ${flag(x.c[0])} ${esc(C(x.c[0]).n)} <span>${esc(tag(x.g[0]))}</span></p><h3 ${tt(x)}>${esc(title(x))}</h3>${o ? `<p class="txt">${esc(o)}</p>` : ''}${i ? `<p class="txt"><b>${t('sh.i')}</b> ${esc(i)}</p>` : ''}<div class="ac"><a href="${safe(link(x))}" target="_blank" rel="noopener">${t('lerem', { s: esc(fonte(x) || '') })}</a><button data-act="historia" data-i="${esc(x.i)}">${t('manchete.leia')}</button><button data-act="passa" data-i="${esc(x.i)}">${t('evento.passa')}</button></div></section>`).join('') + (l.some(y => y.ia) ? `<p class="small">${t('sh.ia')}</p>` : '') : `<p class="txt">${t('bo.vazio')}</p>`}${campo()}<div id="mesa"></div>`;
   varre(el); if (q === 'editor') (await import('./editor.js')).mesa($('#mesa', el), l);
 }
