@@ -118,3 +118,8 @@ test('dados: correlação por posição e indicadores completos', async () => {
 test('tabela: separador combina com a vírgula decimal e aspas ficam protegidas', async () => {
   const { csv } = await import('../public/js/core/planilha.js'), s = csv([['País', 'Valor'], ['A "b"; c', 1.5]], ','); assert.ok(s.includes('"A ""b""; c";1,5'), s);
 });
+test('fotos do arquivo: um bloco de 4 horas, com o dono quando não é o veículo da notícia', async () => {
+  const { Store } = await import('../server/store.mjs'), s = new Store(null), d = 1798800000, n = { k: 'p', c: ['BR'], g: ['governo'], w: 1, d, l: 'pt', o: 0 };
+  s.add({ ...n, i: 'a', t: 'Primeira manchete com foto própria', s: 'x.com', u: '1', m: 'https://x.com/f.jpg' }); s.add({ ...n, i: 'b', t: 'Segunda manchete sem foto nenhuma', s: 'y.com', u: '2' }); s.add({ ...n, i: 'c', t: 'Terceira manchete com foto de outro', s: 'x.com', u: '3', m: 'https://z.com/f.jpg', ms: 'z.com' });
+  assert.deepEqual(s.fotos(s.arquivo(d + 60)), { [Math.floor(d / 14400)]: { a: 'https://x.com/f.jpg', c: ['https://z.com/f.jpg', 'z.com'] } });
+});

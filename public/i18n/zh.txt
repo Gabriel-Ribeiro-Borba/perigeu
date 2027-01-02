@@ -575,6 +575,7 @@ fo.vivo=实时流中的媒体
 fo.t=GDELT 项目跟踪60多种语言的数万家媒体，每15分钟读取一次。Google 新闻按国家和栏目再增加数千家。此外，Perigeu 还直接阅读下列报纸。
 fo.sai=您来自报社或通讯社？可申请更改或删除内容
 foto.de=图片：{s}
+foto.mapa=地图：Perigeu
 fo.lista=直接阅读
 fo.lidas=已读取 {n} 条
 fo.fora=上一轮无响应

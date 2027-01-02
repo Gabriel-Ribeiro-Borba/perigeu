@@ -710,6 +710,7 @@ fo.vivo=jornais no fio ao vivo
 fo.t=O Projeto GDELT acompanha dezenas de milhares de portais em mais de 60 idiomas e é lido a cada 15 minutos. O Google Notícias reúne outros milhares, por país e por seção. Além deles, o Perigeu lê direto os jornais abaixo.
 fo.sai=É de um jornal ou agência? Peça para mudar ou tirar algo
 foto.de=Foto: {s}
+foto.mapa=Mapa: Perigeu
 fo.lista=Leitura direta
 fo.lidas={n} itens lidos
 fo.fora=sem resposta na última rodada

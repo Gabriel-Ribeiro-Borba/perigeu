@@ -575,6 +575,7 @@ fo.vivo=社がライブ配信中
 fo.t=GDELTプロジェクトは60以上の言語で数万の媒体を追い、15分ごとに読み込みます。Googleニュースは国や分野別にさらに数千を加えます。加えて、下の新聞はPerigeuが直接読んでいます。
 fo.sai=新聞社・通信社の方へ：変更や削除のご依頼
 foto.de=写真：{s}
+foto.mapa=地図：Perigeu
 fo.lista=直接読み込み
 fo.lidas={n} 件読み込み
 fo.fora=前回は応答なし

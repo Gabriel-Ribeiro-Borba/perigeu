@@ -710,6 +710,7 @@ fo.vivo=newsrooms in the live feed
 fo.t=The GDELT Project monitors tens of thousands of outlets in more than 60 languages and is read every 15 minutes. Google News adds thousands more, by country and section. On top of that, Perigeu reads the newspapers below directly.
 fo.sai=Work for a newspaper or agency? Ask us to change or remove something
 foto.de=Photo: {s}
+foto.mapa=Map: Perigeu
 fo.lista=Read directly
 fo.lidas={n} items read
 fo.fora=no answer in the last round

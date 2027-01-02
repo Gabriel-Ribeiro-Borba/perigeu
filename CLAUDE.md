@@ -23,6 +23,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 | Todo texto da tela | `public/i18n/<idioma>.txt` (linhas `chave=texto`; `{x}` são lacunas). Texto novo entra em `pt`, `en` e `es`, e nos outros oito quando for da interface; `npm test` acusa o que faltar |
 | Navegação, busca, tela inicial | `public/js/main.js` |
 | Folha de leitura e cartões de notícia | `public/js/folha.js` |
+| Imagem de cada notícia (foto do veículo ou, sem ela, mapa do lugar) | `figura()` em `public/js/util.js`; foto quebrada, fotos do arquivo e desenho em `imagem.js`; o mapa é `regiao()` em `mapa.js` |
 | Primeira página e cobertura completa | `public/js/capa.js` |
 | Página do país | `public/js/pais.js`, silhueta em `mapa.js` |
 | Pesquisa por palavra / dossiê Entenda | `public/js/pesquisa.js` / `entenda.js` (busca no arquivo de 60 dias em `arquivo.js`) |
@@ -75,6 +76,7 @@ O dono pediu para tirar a "cara de IA". Mantenha: papel branco e tinta, letras B
 - Os jogos mudam a cada 12 horas (9h e 21h de Brasília) e são iguais para todos: o sorteio usa o número da edição (`sorte()`). O material fica congelado em `data/ia/jogos.json` durante a edição.
 - O arquivo da pesquisa é um pacote por dia (`public/data/b/<dia>.json`), com no máximo 7.000 manchetes cada, para o site não passar do limite de 1 GB do GitHub Pages.
 - Os servidores do Bluesky às vezes aceitam a conexão e não mandam nada; `live.js` e `atualizar.mjs` trocam de servidor sozinhos. Mantenha essa troca.
+- Toda notícia aparece com imagem (pedido do dono, 02/01/2027): lista nova usa `figura()` ou `horaFoto()`. Foto do veículo sempre que houver; sem foto, ou se ela não abrir, entra um mapa do lugar citado, nunca a foto de outro fato. A exceção são as checagens, que não têm país nem foto. As fotos do arquivo de 60 dias ficam à parte, em `public/data/f/<bloco de 4 horas>.json`, para a página só baixar as que mostra.
 - As notícias de cada assunto ficam em `temas.json`, que chega depois da abertura; página nova que use `D.world.tags[x].a` precisa entrar na lista de espera em `app.vai()` (`main.js`).
 - A primeira página abre no modo essencial; o completo fica a um toque (`M.cfg('capa')`).
 - Páginas pesadas são baixadas só quando abertas (`tarde()` em `main.js`; use `Pagina.com(m => ...)`). Jogo que move a câmera precisa se ligar ao desenho com `G.jogo(f)`, senão o globo desenha 8 vezes por segundo.

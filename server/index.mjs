@@ -43,9 +43,9 @@ const EXTRAS = {
 
 async function api(req, res, path, q) {
   if (path === 'world') { if (!worldGz) { dirty = true; await rebuild(); } return json(res, 200, worldGz, true); }
-  if (EXTRAS[path] || /^[bx]\/\d+$/.test(path)) {
+  if (EXTRAS[path] || /^[bfx]\/\d+$/.test(path)) {
     const k = '*' + path, c = pages.get(k); if (c && Date.now() - c.at < 6e5) return json(res, 200, c.b, true);
-    const [dir, n] = path.split('/'), d = EXTRAS[path] ? await EXTRAS[path]() : dir === 'b' ? store.arquivo(Date.now() / 1000)[n] : conexoes().pacotes[n]; if (!d) return json(res, 404, { error: 'Ainda não há esse arquivo.' });
+    const [dir, n] = path.split('/'), d = EXTRAS[path] ? await EXTRAS[path]() : dir === 'b' ? store.arquivo(Date.now() / 1000)[n] : dir === 'f' ? store.fotos(store.arquivo(Date.now() / 1000))[n] : conexoes().pacotes[n]; if (!d) return json(res, 404, { error: 'Ainda não há esse arquivo.' });
     const b = await gzip(JSON.stringify(d)); pages.set(k, { b, at: Date.now() }); return json(res, 200, b, true);
   }
   if (path === 'stream') { res.writeHead(200, { ...HEAD, 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' }); res.write('retry: 5000\n\n'); clients.add(res); req.on('close', () => clients.delete(res)); return; }

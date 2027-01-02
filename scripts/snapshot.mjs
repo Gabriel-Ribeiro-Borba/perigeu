@@ -28,6 +28,7 @@ if (SITE) { const leve = { ...mundo, tags: Object.fromEntries(Object.entries(mun
 writeFileSync(out + 'tempo.json', lean(s.timeline(now)));
 // arquivo para a pesquisa: um pacote por dia
 const arq = s.arquivo(now); rmSync(out + 'b', { recursive: true, force: true }); mkdirSync(out + 'b', { recursive: true }); if (SITE) { for (const k in arq) writeFileSync(`${out}b/${k}.json`, `[${arq[k].map(x => JSON.stringify(x)).join(',\n')}]`); }
+rmSync(out + 'f', { recursive: true, force: true }); if (SITE) { mkdirSync(out + 'f', { recursive: true }); const fs = s.fotos(arq); for (const k in fs) writeFileSync(`${out}f/${k}.json`, JSON.stringify(fs[k])); }
 writeFileSync(out + 'arquivo.json', JSON.stringify(Object.keys(arq).map(Number).sort((a, b) => b - a).map(k => [k, arq[k].length])));
 // conexões: lista leve de todos os pares e, em 32 pacotes, as manchetes e o resumo de cada um
 const NX = 32, geo = JSON.parse(readFileSync(root + 'public/data/countries.json')), [cx, man] = s.conexoes(now, idx), xs = Array.from({ length: NX }, () => ({})); cx.forEach((c, i) => { const k = c.a + c.b, q = r('r:' + k); if (q.r) c.s = 1; xs[i % NX][k] = { ...q, a: man[k] }; });

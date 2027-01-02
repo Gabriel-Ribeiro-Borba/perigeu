@@ -575,6 +575,7 @@ fo.vivo=redazioni nel flusso dal vivo
 fo.t=Il progetto GDELT segue decine di migliaia di testate in oltre 60 lingue e viene letto ogni 15 minuti. Google News ne aggiunge altre migliaia, per paese e sezione. Inoltre Perigeu legge direttamente i giornali qui sotto.
 fo.sai=Lavori per un giornale o un’agenzia? Chiedi di modificare o togliere qualcosa
 foto.de=Foto: {s}
+foto.mapa=Mappa: Perigeu
 fo.lista=Lettura diretta
 fo.lidas={n} elementi letti
 fo.fora=nessuna risposta nell'ultimo giro

@@ -575,6 +575,7 @@ fo.vivo=rédactions dans le direct
 fo.t=Le projet GDELT suit des dizaines de milliers de médias dans plus de 60 langues et est lu toutes les 15 minutes. Google Actualités en ajoute des milliers, par pays et par rubrique. Perigeu lit aussi directement les journaux ci-dessous.
 fo.sai=Vous travaillez pour un journal ou une agence ? Demandez une modification ou un retrait
 foto.de=Photo : {s}
+foto.mapa=Carte : Perigeu
 fo.lista=Lecture directe
 fo.lidas={n} éléments lus
 fo.fora=sans réponse au dernier passage

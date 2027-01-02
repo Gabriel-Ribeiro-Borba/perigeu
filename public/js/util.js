@@ -46,12 +46,19 @@ export const link = x => { const u = cru(x); return versao(x).auto && u ? gt(u) 
 export const fonte = x => { const v = versao(x); return v.s || x.s || x.a?.[0]?.s; };
 /** Marca uma manchete para a tradução automática do navegador. */
 export const tt = x => { const v = versao(x); return `${I.dir === 'rtl' ? 'dir="auto" ' : ''}data-tt="${esc(v.i || x.i)}" data-tl="${esc(v.l || I.l)}"${v.l && v.l !== I.l && !I.google ? ` lang="${esc(v.l)}"` : ''}`; };
-export const foto = x => M.cfg('dados') || !D.auto ? null : x.m || (x.a || []).find(a => a.m)?.m;
+/** Fotos do arquivo de 60 dias já baixadas (pacotes f/, ver imagem.js): id da notícia → [foto, dono]. */
+export const FT = new Map();
+export const foto = x => { if (M.cfg('dados') || !D.auto) return null; if (!x.m && FT.has(x.i)) [x.m, x.ms] = FT.get(x.i); return x.m || (x.a || []).find(a => a.m)?.m; };
 const daFoto = x => { const a = x.m && x.s ? x : (x.a || []).find(a => a.m) || x, s = a.ms || a.s; return { s, u: a.ms ? (a.x || []).find(y => y.s === s)?.u : a.u }; };
 /** Crédito da foto: o veículo que a publicou, com o link da reportagem. */
 export const credito = x => { const f = daFoto(x); return !f.s ? '' : `<p class="cred">${t('foto.de', { s: f.u ? `<a href="${safe(f.u)}" target="_blank" rel="noopener">${esc(f.s)}</a>` : esc(f.s) })}</p>`; };
 /** Foto da notícia, sempre carregada do site do veículo. A grande leva o crédito embaixo; a pequena, ao passar o mouse. */
-export const img = (x, cls = '') => { const m = foto(x); if (!m) return ''; const i = `<img class="${cls}" src="${safe(m)}" alt="" title="${esc(t('foto.de', { s: daFoto(x).s || '' }))}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`; return cls === 'grande' ? `<div class="foto">${i}${credito(x)}</div>` : i; };
+export const retrato = (x, grande) => `<img class="${grande ? 'grande' : ''}" src="${safe(x.m || foto(x))}" alt="" title="${esc(t('foto.de', { s: daFoto(x).s || '' }))}" loading="lazy" decoding="async" referrerpolicy="no-referrer">${grande ? credito(x) : ''}`;
+/** A imagem de uma notícia, em qualquer lista: a foto ou, sem ela, o mapa do lugar (imagem.js). Toda lista nova de notícias usa isto.
+ *  cls: 'grande' (com crédito à vista), 'mini', 'cart' ou 'pic' (o menor, embaixo da hora). */
+export const figura = (x, cls = '') => { const m = foto(x), g = cls === 'grande', c = [].concat(x.c || x.a?.[0]?.c || []).filter(i => D.byId[i]).slice(0, 4); return `<noti-foto class="${g ? 'foto' : cls} ${x.k || ''}" data-c="${c}" data-i="${esc(x.i)}"${x.arq && !m && !M.cfg('dados') ? ` data-d="${Math.floor(x.d / 14400)}" data-s="${esc(x.s)}" data-u="${esc(x.u)}"` : ''}>${m ? retrato(x, g) : ''}</noti-foto>`; };
+/** Coluna da hora com a imagem embaixo, para as listas de linhas. */
+export const horaFoto = (hora, x) => `<div class="hf">${hora}${figura(x, 'pic')}</div>`;
 /** Atualiza uma lista (itens com data-i) mexendo só no que mudou: não pisca, não perde foto nem tradução. */
 export function refaz(ol, itens, html) {
   const tem = new Map([...ol.children].map(e => [e.dataset.i, e])), fica = new Set(itens.map(a => String(a.i))); for (const [i, e] of tem) if (!i || !fica.has(i)) e.remove();
